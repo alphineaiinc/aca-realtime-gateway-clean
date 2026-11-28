@@ -33,6 +33,16 @@ const {
 
 const { getSession } = require("../voice/voiceSessionStore");
 
+const {
+  accumulate: accumulateCallerNumber,
+  assess: assessCallerNumber,
+  captureValue: callerNumberCaptureValue,
+  looksLikeDateOrTime,
+  truncatePreservingNumbers,
+  redactDigitRuns,
+  digitCount,
+} = require("../voice/callerNumberPolicy");
+
 console.log("🧩 [twilio->tts] resolved module:", require.resolve("../../tts"));
 console.log("🧩 [twilio->tts] typeof synthesizeSpeech:", typeof synthesizeSpeech);
 
@@ -603,7 +613,7 @@ function normalizeVoiceReply(reply) {
   text = trimmedParts.join(" ").trim() || text;
 
   if (text.length > VOICE_MAX_REPLY_CHARS) {
-    text = text.slice(0, VOICE_MAX_REPLY_CHARS).replace(/[,\s]+$/g, "").trim();
+    text = truncatePreservingNumbers(text, VOICE_MAX_REPLY_CHARS).replace(/[,\s]+$/g, "").trim();
     if (!/[.!?]$/.test(text)) text += ".";
   }
 
@@ -664,7 +674,7 @@ if (branch === "ack") {
     branch,
   });
 
-  console.log("💬  Voice reply:", shapedReply);
+  console.log("💬  Voice reply:", redactDigitRuns(shapedReply));
 
   let regionCode = null;
   try {
@@ -678,7 +688,7 @@ if (branch === "ack") {
     console.log("🗣️ [twilio] about to call synthesizeSpeech", {
       callSid: activeCallSid,
       streamSid: activeStreamSid,
-      replyPreview: String(shapedReply || "").slice(0, 120),
+      replyPreview: redactDigitRuns(String(shapedReply || "").slice(0, 120)),
       hasReply: !!shapedReply,
       langCode: tenantLangCode,
       tenantId,
@@ -1150,39 +1160,19 @@ function appendPhoneDigits(ws, text) {
     ? stripPhoneIntro(raw)
     : raw;
 
-  const incomingDigits = normalizePhoneDigits(source);
-  if (!incomingDigits) return ws.__phoneDigits || "";
-
-  const current = ws.__phoneDigits || "";
-
-  if (!current) {
-    ws.__phoneDigits = incomingDigits;
-    return ws.__phoneDigits;
-  }
-
-  // avoid duplicate re-append of the same chunk
-  if (current.endsWith(incomingDigits)) {
-    return current;
-  }
-
-  // append only the non-overlapping tail
-  let overlap = 0;
-  const maxOverlap = Math.min(current.length, incomingDigits.length);
-
-  for (let i = maxOverlap; i >= 1; i -= 1) {
-    if (current.slice(-i) === incomingDigits.slice(0, i)) {
-      overlap = i;
-      break;
-    }
-  }
-
-  ws.__phoneDigits = current + incomingDigits.slice(overlap);
+  ws.__phoneCaptureState = accumulateCallerNumber(ws.__phoneCaptureState, {
+    text: source,
+    source: ws.__pendingVoiceSource === "interim" ? "interim" : "final",
+    seq: ws.__pendingVoiceSeq || 0,
+  });
+  ws.__phoneDigits = ws.__phoneCaptureState.digits;
   return ws.__phoneDigits;
 }
 
 function resetPhoneCapture(ws) {
   ws.__capturingPhone = false;
   ws.__phoneDigits = "";
+  ws.__phoneCaptureState = null;
   ws.__phoneCaptureStartedAt = 0;
   ws.__phoneCaptureLastUpdatedAt = 0;
 }
@@ -1199,15 +1189,88 @@ function resetPhoneCapture(ws) {
 // This is a trimmed + corrected core around dispatchPendingVoiceTurn
 // Paste this ONLY replacing your dispatchPendingVoiceTurn function
 
+function armPhoneCaptureSettle() {
+  clearPendingVoiceTurn(ws);
+  // Reuses ws.__voiceTurnTimer so every existing cancellation (new final,
+  // speech-end interim, playback start, stop, close) also cancels the settle.
+  ws.__voiceTurnTimer = setTimeout(() => {
+    onPhoneCaptureSettled().catch((err) => {
+      console.error(`${VOICE_LOG_PREFIX} phone_settle_error`, {
+        callSid: activeCallSid,
+        error: err?.message || String(err),
+      });
+    });
+  }, PHONE_CAPTURE_STALL_MS);
+}
+
+async function onPhoneCaptureSettled() {
+  ws.__voiceTurnTimer = null;
+  if (!streamActive || !ws.__capturingPhone) return;
+
+  if (isPlaybackLocked(ws)) {
+    armPhoneCaptureSettle();
+    return;
+  }
+
+  const value = callerNumberCaptureValue(ws.__phoneCaptureState);
+  const assessment = ws.__phoneCaptureState?.overflow
+    ? { status: "too_long" }
+    : assessCallerNumber(value, null);
+
+  if (assessment.status === "complete") {
+    resetPhoneCapture(ws);
+    ws.__phoneCaptureReady = value;
+    await dispatchPendingVoiceTurn();
+    return;
+  }
+
+  await askForCallbackNumberAgain(assessment.status);
+}
+
+async function askForCallbackNumberAgain(reason) {
+  resetPhoneCapture(ws);
+  clearPendingVoiceTurn(ws);
+  ws.__pendingVoiceTranscript = "";
+  ws.__pendingVoiceTranscriptStartedAt = 0;
+  ws.__streamingInterim = "";
+  ws.__streamingFinal = "";
+
+  let text = "Sorry, I didn't get the whole number. Can you say the full number again?";
+  if (reason === "too_long") {
+    text = "That seems longer than a phone number. Can you say the number again?";
+  } else if (reason === "ambiguous") {
+    text = "Sorry, I couldn't confirm that number. Can you say it again?";
+  }
+
+  await synthesizeAndSendReply(
+    ws,
+    activeCallSid,
+    activeStreamSid,
+    tenantId,
+    tenantLangCode,
+    text,
+    "main"
+  );
+}
+
 async function dispatchPendingVoiceTurn() {
   console.log("[voice][dispatch_enter]", {
   callSid: activeCallSid,
-  pending: ws.__pendingVoiceTranscript,
-  stable: ws.__lastStableTranscript,
+  pending: redactDigitRuns(ws.__pendingVoiceTranscript),
+  stable: redactDigitRuns(ws.__lastStableTranscript),
   speaking: ws.__isSpeaking,
   speakUntil: ws.__speakUntil,
 });
   let finalVoiceText = normalizeIncomingVoiceText(ws.__pendingVoiceTranscript);
+
+  // A settled or completed phone capture is dispatched exactly once, as the
+  // captured value, without re-reading the raw pending chunk.
+  let phoneCaptured = false;
+  if (ws.__phoneCaptureReady) {
+    finalVoiceText = ws.__phoneCaptureReady;
+    ws.__phoneCaptureReady = "";
+    phoneCaptured = true;
+  }
  const session = getCurrentSession();
 
 if (
@@ -1227,121 +1290,89 @@ if (
 
   
 
-  const incomingDigits = normalizePhoneDigits(finalVoiceText);
+  const incomingDigits = phoneCaptured ? "" : normalizePhoneDigits(finalVoiceText);
 
   // =========================
   // PHONE CAPTURE (NON-BLOCKING)
   // =========================
-  if (!ws.__capturingPhone && startsPhoneCapture(finalVoiceText, expectedSlot)) {
+  if (!phoneCaptured && !ws.__capturingPhone && startsPhoneCapture(finalVoiceText, expectedSlot)) {
     ws.__capturingPhone = true;
     ws.__phoneCaptureStartedAt = now;
     ws.__phoneCaptureLastUpdatedAt = now;
     ws.__phoneDigits = "";
+    ws.__phoneCaptureState = null;
   }
 
-  if (ws.__capturingPhone) {
-    if (incomingDigits) {
-  appendPhoneDigits(ws, finalVoiceText);
-  ws.__phoneCaptureLastUpdatedAt = now;
-} else {
-  // 🚀 STOP phone capture if no digits are present
-  resetPhoneCapture(ws);
-}
-    let digits = ws.__phoneDigits || "";
+  if (!phoneCaptured && ws.__capturingPhone) {
+    const seq = ws.__pendingVoiceSeq || 0;
+    const lastSeq = ws.__phoneCaptureState?.last?.seq;
 
-    if (digits.length === 11 && digits.startsWith("1")) {
-      digits = digits.slice(1);
-      ws.__phoneDigits = digits;
-    }
-
-   if (digits.length >= 10) {
-  finalVoiceText = digits.slice(0, 10);
-  resetPhoneCapture(ws);
-} else {
-  pushTwilioDebug("dispatch_skipped_incomplete", {
-    callSid: activeCallSid,
-    text: finalVoiceText,
-    reason: "phone_accumulating",
-    expectedSlot,
-  });
-
-  // ✅ BLOCK ONLY numeric-only fragments
-  // 🚀 keep phone capture active until full number is collected
-// 🚀 STRICT phone capture lock (final fix)
-
-const digitsNow = normalizePhoneDigits(finalVoiceText);
-
-// Detect true intent switch
-const looksLikeNewIntent =
-  /\b(book|appointment|cancel|change|reschedule|help|question|start over)\b/i.test(
-    finalVoiceText
-  );
-
-// Detect conversational noise (should NOT trigger dispatch)
-const isPhoneConversationNoise =
-  /\b(phone|number|said|told|did you|get it|hear me)\b/i.test(finalVoiceText);
-
-// 🔴 HARD LOCK until phone is complete
-if (ws.__capturingPhone && (ws.__phoneDigits || "").length < 10) {
-    // 🔥 ADD THIS BLOCK RIGHT HERE (TOP OF PHONE CAPTURE BLOCK)
-  const digits = (ws.__phoneDigits || "").replace(/\D/g, "");
-
-  if (digits.length >= 10) {
-    resetPhoneCapture(ws);
-
-    await synthesizeAndSendReply(
-      ws,
-      activeCallSid,
-      activeStreamSid,
-      tenantId,
-      tenantLangCode,
-      "Got it. Let me confirm your booking.",
-      "main"
-    );
-
-    ws.__pendingVoiceTranscript = digits;
-    ws.__pendingVoiceTranscriptStartedAt = Date.now();
-    return;
-  }
-
-  const noNewDigits = !incomingDigits;
-  const stalledForMs = Date.now() - (ws.__phoneCaptureLastUpdatedAt || ws.__phoneCaptureStartedAt || Date.now());
-
-  const askingAboutPhone =
-    /\b(phone|number|did you get|are you there|hello|can you hear me)\b/i.test(finalVoiceText);
-
-  if (!looksLikeNewIntent) {
-    if (noNewDigits && (askingAboutPhone || stalledForMs >= PHONE_CAPTURE_STALL_MS)) {
-      resetPhoneCapture(ws);
-
-      await synthesizeAndSendReply(
-        ws,
-        activeCallSid,
-        activeStreamSid,
-        tenantId,
-        tenantLangCode,
-        "I only got part of the number. Could you please repeat the full 10-digit phone number?",
-        "main"
-      );
-
-      ws.__pendingVoiceTranscript = "";
-      ws.__pendingVoiceTranscriptStartedAt = 0;
-      ws.__streamingInterim = "";
-      ws.__streamingFinal = "";
+    if (seq === lastSeq || seq === ws.__phoneCaptureNoDigitSeq) {
+      // Re-dispatch of a chunk already handled: keep waiting for the caller.
+      armPhoneCaptureSettle();
       return;
     }
 
-    return;
-  }
-}
-}
+    const capturedSoFar = callerNumberCaptureValue(ws.__phoneCaptureState);
+    const chunkHasNumber = !!incomingDigits && !looksLikeDateOrTime(finalVoiceText);
+
+    if (!chunkHasNumber) {
+      const looksLikeNewIntent =
+        /\b(book|appointment|cancel|change|reschedule|help|question|start over)\b/i.test(
+          finalVoiceText
+        );
+
+      if (assessCallerNumber(capturedSoFar, null).status === "complete") {
+        // The caller moved on after a complete number: dispatch it now.
+        finalVoiceText = capturedSoFar;
+        phoneCaptured = true;
+        resetPhoneCapture(ws);
+      } else if (looksLikeNewIntent) {
+        resetPhoneCapture(ws);
+      } else {
+        ws.__phoneCaptureNoDigitSeq = seq;
+        await askForCallbackNumberAgain("partial");
+        return;
+      }
+    } else {
+      appendPhoneDigits(ws, finalVoiceText);
+      ws.__phoneCaptureLastUpdatedAt = now;
+
+      const value = callerNumberCaptureValue(ws.__phoneCaptureState);
+      const assessment = ws.__phoneCaptureState?.overflow
+        ? { status: "too_long" }
+        : assessCallerNumber(value, null);
+
+      if (
+        assessment.status === "too_long" ||
+        (assessment.status === "ambiguous" && assessment.final)
+      ) {
+        await askForCallbackNumberAgain(assessment.status);
+        return;
+      }
+
+      if (assessment.status === "complete" && assessment.final) {
+        finalVoiceText = value;
+        phoneCaptured = true;
+        resetPhoneCapture(ws);
+      } else {
+        pushTwilioDebug("dispatch_skipped_incomplete", {
+          callSid: activeCallSid,
+          chars: digitCount(value),
+          reason: "phone_accumulating",
+          expectedSlot,
+        });
+        armPhoneCaptureSettle();
+        return;
+      }
+    }
   }
 
   // =========================
   // INCOMPLETE IDENTITY GUARD
   // =========================
 
-  if (/^(my name is|i am|this is)$/i.test(finalVoiceText.trim())) {
+  if (!phoneCaptured && /^(my name is|i am|this is)$/i.test(finalVoiceText.trim())) {
   pushTwilioDebug("dispatch_skipped_incomplete", {
     callSid: activeCallSid,
     text: finalVoiceText,
@@ -1365,6 +1396,7 @@ if (ws.__capturingPhone && (ws.__phoneDigits || "").length < 10) {
 }
 
   if (
+  !phoneCaptured &&
   /^(it is|it's|its|for|um it is|um it's|yeah it is|yes it is)$/i.test(
     finalVoiceText.trim()
   )
@@ -1389,7 +1421,7 @@ if (ws.__capturingPhone && (ws.__phoneDigits || "").length < 10) {
   // =========================
   // TURN STABILITY
   // =========================
-  if (shouldWaitForMoreSpeech(ws, expectedSlot)) {
+  if (!phoneCaptured && shouldWaitForMoreSpeech(ws, expectedSlot)) {
     clearPendingVoiceTurn(ws);
 
     ws.__voiceTurnTimer = setTimeout(async () => {
@@ -1423,7 +1455,7 @@ if (ws.__dispatchInFlight) {
 if (!isMeaningfulVoiceUtterance(finalVoiceText)) {
   console.log("[voice][dispatch_blocked_not_meaningful]", {
     callSid: activeCallSid,
-    text: finalVoiceText,
+    text: redactDigitRuns(finalVoiceText),
   });
   return;
 }
@@ -1433,7 +1465,7 @@ if (!isMeaningfulVoiceUtterance(finalVoiceText)) {
   try {
     pushTwilioDebug("dispatch_turn", {
       callSid: activeCallSid,
-      text: finalVoiceText.slice(0, 120),
+      text: redactDigitRuns(finalVoiceText.slice(0, 120)),
     });
 
     const finalResult = handleTranscriptFinal(activeCallSid, finalVoiceText);
@@ -1451,7 +1483,7 @@ try {
   console.log("[voice][handleCallerTurn_result]", {
     callSid: activeCallSid,
     hasTurnResult: !!turnResult,
-    replyText: turnResult?.replyText || null,
+    replyText: redactDigitRuns(turnResult?.replyText || null),
     lastAskedSlot: turnResult?.lastAskedSlot || null,
     workflowStatus: turnResult?.workflowStatus || null,
   });
@@ -1732,6 +1764,8 @@ ws.__sttStream = createStreamingTranscriber({
 
   ws.__streamingFinal = mergedFinal;
   ws.__pendingVoiceTranscript = mergedFinal;
+  ws.__pendingVoiceSeq = (ws.__pendingVoiceSeq || 0) + 1;
+  ws.__pendingVoiceSource = "final";
   ws.__pendingVoiceTranscriptStartedAt =
     ws.__pendingVoiceTranscriptStartedAt || Date.now();
   ws.__lastVoiceInputAt = Date.now();
@@ -1786,6 +1820,8 @@ ws.__sttStream = createStreamingTranscriber({
 
     if (ws.__streamingInterim && !ws.__streamingFinal) {
       ws.__pendingVoiceTranscript = ws.__streamingInterim;
+      ws.__pendingVoiceSeq = (ws.__pendingVoiceSeq || 0) + 1;
+      ws.__pendingVoiceSource = "interim";
       ws.__pendingVoiceTranscriptStartedAt =
         ws.__pendingVoiceTranscriptStartedAt || Date.now();
 

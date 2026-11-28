@@ -1,6 +1,7 @@
 // src/voice/slotEnforcement.js
 
 const { getBusinessSlotProfile } = require("./businessSlotProfiles");
+const { isComplete: isCallerNumberComplete } = require("./callerNumberPolicy");
 
 function isMeaningful(value) {
   if (value === null || value === undefined) return false;
@@ -14,8 +15,7 @@ function normalizePhoneDigits(value) {
 }
 
 function isPhoneComplete(value) {
-  const digits = normalizePhoneDigits(value);
-  return digits.length >= 10;
+  return isCallerNumberComplete(value);
 }
 
 function getSlotValue(slots, key) {

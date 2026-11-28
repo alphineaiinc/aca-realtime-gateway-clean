@@ -22,6 +22,15 @@ const {
   normalizeBusinessType,
 } = require("./businessSlotProfiles");
 
+const {
+  renderSpoken,
+  toStoredForm,
+  looksLikeDateOrTime,
+  truncatePreservingNumbers,
+  redactDigitRuns,
+  redactForLog,
+} = require("./callerNumberPolicy");
+
 const PREMIUM_TONE = {
   slot: {
     date: [
@@ -238,7 +247,7 @@ function logClusterState(prefix, session) {
       clusterId: session?.clusterId || null,
       businessType: session?.businessType || null,
       requiredSlots: session?.requiredSlots || [],
-      extractedSlots: session?.slots || {},
+      extractedSlots: redactForLog(session?.slots || {}),
     });
   } catch (_) {}
 }
@@ -521,7 +530,7 @@ function handleTranscriptFinal(callSid, text) {
   session.finalTranscriptBuffer = text;
   session.lastUserSpeechAt = Date.now();
 
-  logEvent(callSid, "TRANSCRIPT_FINAL", { text });
+  logEvent(callSid, "TRANSCRIPT_FINAL", { text: redactDigitRuns(text) });
 
   if (!text || text.trim().length < 3) {
     logDecision(callSid, "Ignoring short/invalid transcript");
@@ -564,11 +573,7 @@ function titleCase(text) {
 }
 
 function formatPhone(phone) {
-  const digits = String(phone || "").replace(/\D/g, "");
-  if (digits.length === 10) {
-    return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
-  }
-  return String(phone || "");
+  return renderSpoken(phone);
 }
 
 function buildConversationTranscript(session) {
@@ -736,8 +741,15 @@ function extractPhoneValue(text) {
   const value = normalizeText(text);
   if (!value) return "";
 
-  const phone = value.match(/(?:\+?\d[\d\s()-]{6,}\d)/);
-  return phone ? normalizeText(phone[0]) : "";
+  for (const match of value.matchAll(/(?:\+?\d[\d\s()-]{6,}\d)/g)) {
+    const candidate = normalizeText(match[0]);
+    if (looksLikeDateOrTime(candidate)) continue;
+    if (!candidate.startsWith("+") && /\bplus\s*$/i.test(value.slice(0, match.index))) {
+      return `+${candidate}`;
+    }
+    return candidate;
+  }
+  return "";
 }
 
 function extractEmailValue(text) {
@@ -962,6 +974,15 @@ function normalizeExtractedSlotsForSession(session, rawSlots = {}) {
 
   if (!normalized.phone && normalized.phone_number) {
     normalized.phone = normalized.phone_number;
+  }
+
+  if (normalized.phone !== undefined && normalized.phone !== null && normalizeText(normalized.phone)) {
+    const storedPhone = toStoredForm(normalizeText(normalized.phone));
+    if (storedPhone === null) {
+      delete normalized.phone;
+    } else {
+      normalized.phone = storedPhone;
+    }
   }
 
   if (!normalized.name && normalized.full_name) {
@@ -1245,8 +1266,8 @@ function handleProcessingResult(callSid, brainResult) {
     logDecision(callSid, "Empty processing reply replaced with fallback", {
       workflowStatus: session.workflowStatus,
       lastAskedSlot: session.lastAskedSlot,
-      slots: session.slots || {},
-      fallbackReplyText: replyText,
+      slots: redactForLog(session.slots || {}),
+      fallbackReplyText: redactDigitRuns(replyText),
     });
   }
 
@@ -1559,16 +1580,16 @@ logDecision(callSid, "Cluster slots normalized", {
   clusterId: session.clusterId,
   businessType: session.businessType,
   requiredSlots: session.requiredSlots,
-  extractedSlots: newSlots,
-  sessionSlots: session.slots,
+  extractedSlots: redactForLog(newSlots),
+  sessionSlots: redactForLog(session.slots),
 });
 
   
 // 📊 ADD THIS DEBUG RIGHT HERE
 logDecision(callSid, "Normalized slot aliases", {
   businessType: session.businessType,
-  slots: session.slots,
-  newSlots,
+  slots: redactForLog(session.slots),
+  newSlots: redactForLog(newSlots),
 });
 
  const missingRequired = getMissingRequiredSlots(
@@ -1581,7 +1602,7 @@ logDecision(callSid, "Required slot resolution", {
   clusterId: session.clusterId,
   businessType: session.businessType,
   requiredSlots: session.requiredSlots,
-  extractedSlots: session.slots,
+  extractedSlots: redactForLog(session.slots),
   missingRequired,
 });
 
@@ -1664,7 +1685,7 @@ if (coreComplete && !has("name")) {
   if (expectedSlot && justFilledValue) {
     logDecision(callSid, "Slot captured", {
       slot: expectedSlot,
-      value: justFilledValue,
+      value: redactDigitRuns(justFilledValue),
     });
   }
 
@@ -1689,8 +1710,8 @@ if (coreComplete && !has("name")) {
     clusterId: session.clusterId,
     businessType: session.businessType,
     workflowStatus: session.workflowStatus,
-    slots: session.slots,
-    replyText,
+    slots: redactForLog(session.slots),
+    replyText: redactDigitRuns(replyText),
   });
 
   return {
@@ -1732,7 +1753,15 @@ if (coreComplete && !has("name")) {
   replyText = normalizeText(replyText);
 
   if (replyText.length > 120) {
-    replyText = replyText.slice(0, 120);
+    const cutReply = truncatePreservingNumbers(replyText, 120);
+    const phoneDigits = String(session.slots?.phone || "").replace(/\D/g, "");
+    const lostPhone =
+      phoneDigits &&
+      replyText.replace(/\D/g, "").includes(phoneDigits) &&
+      !cutReply.replace(/\D/g, "").includes(phoneDigits);
+    replyText = lostPhone
+      ? `I have your number as ${renderSpoken(session.slots.phone)}. Is that right?`
+      : cutReply;
   }
 
   if (!isUsableReply(replyText)) {
@@ -1744,9 +1773,9 @@ if (coreComplete && !has("name")) {
       clusterId: session.clusterId,
       intent: session.active_intent,
       workflowStatus: session.workflowStatus,
-      slots: session.slots,
+      slots: redactForLog(session.slots),
       nextMissingSlot: session.lastAskedSlot,
-      fallbackReplyText: replyText,
+      fallbackReplyText: redactDigitRuns(replyText),
     });
   }
 
@@ -1803,11 +1832,11 @@ if (coreComplete && !has("name")) {
     clusterId: session.clusterId,
     intent: session.active_intent,
     workflowStatus: session.workflowStatus,
-    slots: session.slots,
+    slots: redactForLog(session.slots),
     nextMissingSlot: session.lastAskedSlot,
-    deterministicSlots,
-    holisticSlots,
-    conversationTranscript: buildConversationTranscript(session),
+    deterministicSlots: redactForLog(deterministicSlots),
+    holisticSlots: redactForLog(holisticSlots),
+    conversationTranscript: redactDigitRuns(buildConversationTranscript(session)),
   });
 
   return {
