@@ -1,6 +1,12 @@
 // src/voice/workflowStateEngine.js
 "use strict";
 
+const { assess: assessCallerNumber } = require("./callerNumberPolicy");
+
+function isPhoneSlotComplete(value) {
+  return assessCallerNumber(value, null).status === "complete";
+}
+
 function safeObject(v) {
   return v && typeof v === "object" && !Array.isArray(v) ? v : {};
 }
@@ -196,7 +202,8 @@ function getNextMissingSlot(intentSchema, slots, fallbackRequiredSlots = []) {
   for (const slot of required) {
     if (
       !isFilled(slots[slot]) ||
-      (slot === "time" && /^(am|pm)$/i.test(slots[slot]))
+      (slot === "time" && /^(am|pm)$/i.test(slots[slot])) ||
+      (slot === "phone" && !isPhoneSlotComplete(slots[slot]))
     ) {
       return slot;
     }
@@ -303,6 +310,10 @@ function shouldKeepExistingSlot(existingValue, newValue, slotName, extraction) {
 
   if (/time/i.test(slotName)) {
     return existing.includes(incoming) || incoming.includes(existing);
+  }
+
+  if (slotName === "phone") {
+    return isPhoneSlotComplete(existingValue) && !isPhoneSlotComplete(newValue);
   }
 
   return false;

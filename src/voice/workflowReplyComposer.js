@@ -2,6 +2,7 @@
 "use strict";
 
 const OpenAI = require("openai");
+const { renderSpoken } = require("./callerNumberPolicy");
 
 const client = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -96,7 +97,7 @@ function buildConfirmationText(confirmationSlots = {}) {
     } else if (slot.includes("time")) {
       parts.push(`time ${value}`);
     } else if (slot.includes("phone")) {
-      parts.push(`contact number ${value}`);
+      parts.push(`contact number ${renderSpoken(value)}`);
     } else if (
       slot.includes("type") ||
       slot.includes("reason") ||
