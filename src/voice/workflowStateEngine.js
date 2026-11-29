@@ -1,6 +1,12 @@
 // src/voice/workflowStateEngine.js
 "use strict";
 
+function isPhoneSlotComplete(value) {
+  // Restored from frozen PR #178: a stored phone counts as filled only when
+  // the central policy assesses it complete.
+  return require("./callerNumberPolicy").assess(value, null).status === "complete";
+}
+
 function safeObject(v) {
   return v && typeof v === "object" && !Array.isArray(v) ? v : {};
 }
@@ -163,7 +169,12 @@ function normalizeSlotValue(slotName, value, clusterSchema) {
     return value;
   }
 
-  if (type === "string" || type === "date" || type === "time" || type === "phone") {
+  if (type === "phone") {
+    const policy = require("./callerNumberPolicy");
+    return policy.isComplete(value) ? policy.toStoredForm(value) : null;
+  }
+
+  if (type === "string" || type === "date" || type === "time") {
     return String(value).trim();
   }
 
@@ -196,7 +207,8 @@ function getNextMissingSlot(intentSchema, slots, fallbackRequiredSlots = []) {
   for (const slot of required) {
     if (
       !isFilled(slots[slot]) ||
-      (slot === "time" && /^(am|pm)$/i.test(slots[slot]))
+      (slot === "time" && /^(am|pm)$/i.test(slots[slot])) ||
+      (slot === "phone" && !isPhoneSlotComplete(slots[slot]))
     ) {
       return slot;
     }
