@@ -12,10 +12,11 @@ CREATE TABLE public.aca_whatsapp_conversations (
  PRIMARY KEY(account_id,number_id,tenant_id,sender),
  FOREIGN KEY(account_id,number_id,tenant_id,sender) REFERENCES public.aca_whatsapp_consents(account_id,number_id,tenant_id,sender)
 );
+ALTER TABLE public.aca_whatsapp_inbound ADD UNIQUE(account_id,message_id,tenant_id);
 CREATE TABLE public.aca_whatsapp_replies (
  account_id text NOT NULL,message_id text NOT NULL,tenant_id integer NOT NULL,body text NOT NULL CHECK(length(body) BETWEEN 1 AND 4000),
  state text NOT NULL DEFAULT 'disabled' CHECK(state='disabled'), PRIMARY KEY(account_id,message_id),
- FOREIGN KEY(account_id,message_id) REFERENCES public.aca_whatsapp_inbound(account_id,message_id)
+ FOREIGN KEY(account_id,message_id,tenant_id) REFERENCES public.aca_whatsapp_inbound(account_id,message_id,tenant_id)
 );
 REVOKE ALL ON public.aca_whatsapp_conversations,public.aca_whatsapp_replies FROM PUBLIC;
 COMMIT;
