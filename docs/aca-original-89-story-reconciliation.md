@@ -21,15 +21,15 @@ Canonical source: docs/aca-original-89-story-register.md at eca309c3217b86fe2bd6
 | ACA-015 | Fix phone-number accumulation edge cases. | V | 7263180251 and 7263328628: capture and accumulation regression PASS; offline scope |
 | ACA-016 | Prevent repeated questions. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-017 | Support caller corrections. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
-| ACA-018 | Validate dates, times, and time zones. | P | PR185 4102f7c0: explicit temporal validation committed; CI 46315792996 job 141512246582: 3/3 PASS; natural-language/timezone conversion remains partial |
+| ACA-018 | Validate dates, times, and time zones. | P | PR185 4102f7c0: 3/3 PASS; PR186 31a63445: CI 46316388993, 7/7 scheduling tests PASS, tenant-local relative dates and DST guards; broader interpretation/runtime integration remains partial |
 | ACA-019 | Verify workflow state transitions. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-020 | Implement clarification and recovery behavior. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-021 | Verify confirmation summaries. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-022 | Support yes/no/corrections during confirmation. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-023 | Verify booking and request persistence. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-024 | Prevent duplicate transactions. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
-| ACA-025 | Integrate authoritative availability checking where needed. | P | Original requirement authoritative availability; no actual provider acceptance established |
-| ACA-026 | Support cancellation and rescheduling where configured. | P | Configured cancellation/rescheduling acceptance not established |
+| ACA-025 | Integrate authoritative availability checking where needed. | P | PR186 31a63445: CI 46316388993, 7/7 PASS; trusted synthetic availability evidence binding and expiry, no runtime provider adapter connected; actual authoritative availability pending |
+| ACA-026 | Support cancellation and rescheduling where configured. | P | PR186 31a63445: CI 46316388993, 7/7 PASS; configured staff-review request boundary, no booking mutation; authorized provider-backed cancellation/rescheduling and session integration acceptance pending |
 | ACA-027 | Implement customer/business notifications. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-028 | Verify successful completion state. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-029 | Repair tenant resolution. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
