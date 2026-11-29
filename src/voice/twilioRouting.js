@@ -5,7 +5,16 @@ const twilio = require("twilio");
 const { isValidatedRoutingContext } = require("./tenantResolver");
 const { readNoticePolicy, noticeBoundHash, issueNoticeToken, matchesNoticeLanguage } = require("./voiceNoticePolicy");
 const sid = (value, prefix) => typeof value === "string" && new RegExp(`^${prefix}[a-fA-F0-9]{32}$`).test(value);
-function createTwilioRouting({ query, resolve, env = process.env }) {
+function createTwilioRouting({ query, resolve, env = process.env, entitlementGate = require("../brain/subscriptionEntitlement").inactiveGate, enforceEntitlement = false }) {
+  // Immutable server-side composition. No request or environment flag can
+  // activate enforcement. Existing service remains unchanged until release.
+  async function admitted(context) {
+    if (!isValidatedRoutingContext(context)) return false;
+    if (enforceEntitlement === false) return true;
+    if (enforceEntitlement !== true) return false;
+    try { return (await entitlementGate(context.tenantId))?.allowed === true; }
+    catch { return false; }
+  }
   // Separate encryption key/domain from Twilio's request-signature computation.
   function tokenKey() {
     return crypto.hkdfSync("sha256", env.TWILIO_AUTH_TOKEN, "aca-029", "stream-token-retry-v1", 32);
@@ -84,6 +93,7 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
     catch { return unavailable(res); }
     if (!context || context.reason === "ROUTING_UNAVAILABLE") return unavailable(res);
     if (!context.ok) return res.status(403).send("Call routing unavailable");
+    if (!(await admitted(context))) return res.status(403).send("Call routing unavailable");
     const notice = readNoticePolicy(env);
     const noticeText = notice?.textFor(context.languageCode);
     if (!noticeText) return unavailable(res);
@@ -137,6 +147,7 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
       const grant = result.rows[0];
       const context = await resolve({ calledNumber: grant.called_number, callSid: start.callSid, accountSid: start.accountSid });
       if (!isValidatedRoutingContext(context) || context.tenantId !== grant.tenant_id || !notice.textFor(context.languageCode) || !matchesNoticeLanguage(token, context.languageCode)) return null;
+      if (!(await admitted(context))) return null;
       return context;
     } catch { return null; }
   }
