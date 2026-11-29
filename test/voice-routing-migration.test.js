@@ -30,13 +30,16 @@ test("migration enforces routing constraints, atomic grants, and reversible roll
     const resolve = createTenantResolver({ query });
     assert.equal((await resolve({ calledNumber: "+14165550101" })).tenantId, 7);
     assert.equal((await resolve({ calledNumber: "+14165550102" })).tenantId, 9);
-    const env = { TWILIO_AUTH_TOKEN: "synthetic", TWILIO_ACCOUNT_SID: `AC${"a".repeat(32)}`,
+    const env = { ACA_VOICE_NOTICE_VERSION: "migration-fixture-v1",
+      ACA_VOICE_NOTICE_TEXT_BY_LANGUAGE: JSON.stringify({"fr-CA":"Synthetic notice fixture", "en-GB":"Synthetic notice fixture"}),
+      TWILIO_AUTH_TOKEN: "synthetic", TWILIO_ACCOUNT_SID: `AC${"a".repeat(32)}`,
       TWILIO_VOICE_WEBHOOK_URL: "https://example.test/twilio/voice", TWILIO_STREAM_URL: "wss://example.test/ws/twilio-stream" };
     const routing = createTwilioRouting({ query, resolve, env });
     const body = { AccountSid: env.TWILIO_ACCOUNT_SID, CallSid: `CA${"b".repeat(32)}`, To: "+14165550101" };
     const response = { status(code) { this.code = code; return this; }, type() { return this; }, send(xml) { this.xml = xml; return this; } };
     await routing.voiceWebhook({ body, headers: { "x-twilio-signature": twilio.getExpectedTwilioSignature(env.TWILIO_AUTH_TOKEN, env.TWILIO_VOICE_WEBHOOK_URL, body) } }, response);
     assert.equal(response.code, 200);
+    assert.ok(response.xml.indexOf("<Say ") >= 0 && response.xml.indexOf("</Say>") < response.xml.indexOf("<Connect>"));
     const start = { accountSid: body.AccountSid, callSid: body.CallSid, streamSid: `MZ${"c".repeat(32)}`,
       customParameters: { routingToken: response.xml.match(/name="routingToken" value="([^"]+)"/)[1] } };
     const signedRequest = { body, headers: { "x-twilio-signature": twilio.getExpectedTwilioSignature(env.TWILIO_AUTH_TOKEN, env.TWILIO_VOICE_WEBHOOK_URL, body) } };
