@@ -27,3 +27,9 @@ test("independent repeated final chunks remain intact", () => {
   const first = policy.accumulate(null,{text:"555",source:"final",seq:1,segment:1});
   assert.equal(policy.captureValue(policy.accumulate(first,{text:"555",source:"final",seq:2,segment:2})), "555555");
 });
+
+test("spoken English callback digits are redacted without removing ordinary single number words",()=>{
+ assert.equal(policy.redactDigitRuns("four one six five five five zero one zero zero"),"[redacted spoken digits]");
+ assert.equal(policy.redactDigitRuns("ONE two, three-four"),"[redacted spoken digits]");
+ assert.equal(policy.redactDigitRuns("one appointment"),"one appointment");
+});
