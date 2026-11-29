@@ -14,9 +14,9 @@ test("admitted Asterisk media transports audio in both directions",async()=>{
  const admitted=await gateway.consume("media",await gateway.issue("signal"));assert.ok(admitted);
  const socket=new EventEmitter();socket.readyState=1;socket.bufferedAmount=0;
  let sent,received,closed=0;socket.send=(b,o)=>{assert.equal(o.binary,true);sent=b};socket.close=()=>{};
- assert.throws(()=>attachAsteriskMedia({socket,admitted:{tenantId:1},onAudio(){},onClose(){}}),/ADMISSION_REQUIRED/);
- const bridge=attachAsteriskMedia({socket,admitted,onAudio:b=>received=b,onClose:()=>closed++});
- assert.throws(()=>attachAsteriskMedia({socket,admitted,onAudio(){},onClose(){}}),/ADMISSION_REQUIRED/);
+ await assert.rejects(()=>attachAsteriskMedia({socket,admitted:{tenantId:1},onAudio(){},onClose(){}}),/ADMISSION_REQUIRED/);
+ const bridge=await attachAsteriskMedia({socket,admitted,onAudio:b=>received=b,onClose:()=>closed++});
+ await assert.rejects(()=>attachAsteriskMedia({socket,admitted,onAudio(){},onClose(){}}),/ADMISSION_REQUIRED/);
  const audio=Buffer.alloc(160,255),control=event=>socket.emit("message",Buffer.from(JSON.stringify(event)),false);
  assert.equal(bridge.sendAudio(audio),false);
  control({event:"MEDIA_START",format:"ulaw",optimal_frame_size:160});
