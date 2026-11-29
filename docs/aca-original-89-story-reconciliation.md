@@ -80,10 +80,10 @@ Canonical source: docs/aca-original-89-story-register.md at eca309c3217b86fe2bd6
 | ACA-074 | Add monitoring and alerts. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-075 | Establish rollback procedures. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-076 | Conduct pilot acceptance testing. | B | 7201588594; actual pilot/provider/customer prerequisite not available under current authorization |
-| ACA-077 | Calculate real operating costs. | P | 7201588594; 7201542934; missing or partial acceptance evidence |
-| ACA-078 | Define subscription pricing. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
-| ACA-079 | Integrate a suitable payment provider. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
-| ACA-080 | Implement subscription lifecycle. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
+| ACA-077 | Calculate real operating costs. | P | 7201588594; 7201542934; missing or partial acceptance evidence; PR192 receipt 7263761903: actual PostgreSQL metered customer charge estimate PASS; supplier invoice allocation and currency evidence not reconciled; no actual operating cost claim. |
+| ACA-078 | Define subscription pricing. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance; PR192 receipt 7263761903: immutable pricing and tenant scoped estimate PASS; adopted commercial subscription pricing remains separate. |
+| ACA-079 | Integrate a suitable payment provider. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance; PR193 receipt 7263793451: synthetic existing provider event observations PASS; live settlement acceptance remains open, no provider transactions. |
+| ACA-080 | Implement subscription lifecycle. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance; PR193 receipt 7263793451: 1/1 PostgreSQL observations PASS; PR194 exact 098d4b4b CI 46318705180: 4/4 synthetic entitlement decision tests PASS; default disabled, no actual service admission wiring or creation/renewal/cancellation execution. |
 | ACA-081 | Prepare commercial agreements. | P | 7201588594; 7201542934; missing or partial acceptance evidence |
 | ACA-082 | Build product demonstrations. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-083 | Establish customer support operations. | U | Customer support operational acceptance evidence not retrieved |
