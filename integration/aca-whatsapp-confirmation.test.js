@@ -1,6 +1,9 @@
 "use strict";
 const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
 const {Pool}=require("pg");
+const {createReminderScheduler}=require("../src/messaging/whatsappReminderScheduler");
+const {createReminderFixture}=require("../src/messaging/whatsappReminderFixture");
+const {createWhatsAppWebhook,buildTextPayload}=require("../src/messaging/whatsappChannel");
 const {createHmac}=require("node:crypto");
 const {createDeliveryFixture}=require("../src/messaging/whatsappDeliveryFixture");
 const {createStaffOverview}=require("../src/messaging/whatsappStaffOverview");
@@ -9,7 +12,7 @@ const {createWhatsAppConversationProcessor}=require("../src/messaging/whatsappCo
 test("durable multi-turn confirmation and tenant-bound replies",async t=>{
  const pool=new Pool({connectionString:"postgres://restore_fixture:restore_fixture_only@127.0.0.1:5432/restore_fixture"});t.after(()=>pool.end());
  await pool.query("CREATE TABLE master_tenants(id integer PRIMARY KEY); INSERT INTO master_tenants VALUES(1),(2); CREATE TABLE voice_workflow_definitions(workflow_id text,version integer,is_active boolean,schema_json jsonb,PRIMARY KEY(workflow_id,version)); CREATE TABLE tenant_workflow_configs(tenant_id integer,workflow_id text,workflow_version integer,is_active boolean); CREATE TABLE kb_entries(id serial PRIMARY KEY,tenant_id integer,query_text text,answer text)");
- for(const p of ["009_customer_requests.sql","draft_aca_whatsapp_inbound.sql","draft_aca_whatsapp_conversation.sql","draft_aca_whatsapp_delivery.sql"])await pool.query(fs.readFileSync("migrations/"+p,"utf8"));
+ for(const p of ["009_customer_requests.sql","draft_aca_whatsapp_inbound.sql","draft_aca_whatsapp_conversation.sql","draft_aca_whatsapp_delivery.sql","draft_aca_whatsapp_reminders.sql"])await pool.query(fs.readFileSync("migrations/"+p,"utf8"));
  const schema={cluster_id:"fixture",version:1,slot_definitions:{detail:{type:"string"},name:{type:"string"}},intents:[{intent:"capture_request",required_slots:["detail","name"],optional_slots:[],confirmation_slots:["detail","name"]}],intake_profile:{required:["detail","name"],optional:[],slotQuestions:{detail:"What request?",name:"What name?"}}};
  await pool.query("INSERT INTO voice_workflow_definitions VALUES('fixture',1,true,$1)",[JSON.stringify(schema)]);
  await pool.query("INSERT INTO tenant_workflow_configs VALUES(1,'fixture',1,true),(2,'fixture',1,true); INSERT INTO aca_whatsapp_bindings VALUES('100','200',1,true),('100','201',2,true); INSERT INTO aca_whatsapp_consents VALUES('100','200',1,'14165550101',true,now()),('100','201',2,'14165550101',true,now()); INSERT INTO kb_entries(tenant_id,query_text,answer) VALUES(1,'hours','Tenant one hours'),(2,'hours','Tenant two hours')");
@@ -60,6 +63,29 @@ test("durable multi-turn confirmation and tenant-bound replies",async t=>{
  assert.equal((await signed(payload)).status,"denied");
  assert.equal((await signed({...payload,observationId:"fixture_late",outcome:"not_delivered"})).status,"denied");
  assert.equal((await delivery.reserve(target)).status,"denied");
+ const requestId=(await pool.query("SELECT id::text FROM aca_customer_requests")).rows[0].id;
+ const owner=(await pool.query("SELECT tenant_id,sender FROM aca_whatsapp_request_owners")).rows[0];assert.deepEqual(owner,{tenant_id:1,sender:"14165550101"});
+ await pool.query("INSERT INTO aca_whatsapp_consents VALUES('100','200',1,'14165550102',true,now())");
+ await assert.rejects(pool.query("INSERT INTO aca_whatsapp_reminder_fixture(account_id,number_id,tenant_id,sender,request_id,due_at) VALUES('100','200',1,'14165550102',$1,now())",[requestId]),e=>e.code==="23503");
+ const schedule=createReminderScheduler({pool,syntheticEnabled:true}),dueAt=new Date(Date.now()+60000).toISOString();
+ assert.equal((await schedule({tenantId:2,requestId,dueAt})).status,"denied");
+ const schedules=await Promise.all([schedule({tenantId:1,requestId,dueAt}),schedule({tenantId:1,requestId,dueAt})]);assert.equal(schedules.filter(x=>x.status==="scheduled_disabled").length,1);
+ const processDue=createReminderFixture({pool,syntheticEnabled:true});assert.equal((await processDue(1)).status,"empty");
+ await pool.query("UPDATE aca_whatsapp_reminder_fixture SET due_at=now()-interval '1 second'");
+ assert.equal((await processDue(1)).status,"ready_disabled");assert.equal((await processDue(1)).status,"empty");
+ const express=require("express"),app=express(),secret="synthetic_webhook_secret_not_a_provider_key",verifyToken="synthetic_verification_token_only_fixture";
+ app.use("/hook",createWhatsAppWebhook({syntheticEnabled:true,secret,verifyToken,store}));
+ const server=app.listen(0,"127.0.0.1");await new Promise(resolve=>server.once("listening",resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const url="http://127.0.0.1:"+server.address().port+"/hook";
+ const challenge=await fetch(url+"?hub.mode=subscribe&hub.verify_token="+verifyToken+"&hub.challenge=123");assert.equal(challenge.status,200);assert.equal(await challenge.text(),"123");
+ assert.equal((await fetch(url+"?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=123")).status,403);
+ const raw=JSON.stringify({object:"whatsapp_business_account",entry:[{id:"100",changes:[{field:"messages",value:{messaging_product:"whatsapp",metadata:{phone_number_id:"200"},messages:[{from:"14165550101",id:"wamid.httpfixture",type:"text",text:{body:"fixture"}}]}}]}]});
+ const post=signature=>fetch(url,{method:"POST",headers:{"content-type":"application/json","x-hub-signature-256":signature},body:raw});
+ assert.equal((await post("sha256="+"0".repeat(64))).status,403);
+ const signature="sha256="+createHmac("sha256",secret).update(raw).digest("hex");
+ assert.equal((await post(signature)).status,200);assert.equal((await post(signature)).status,200);
+ assert.equal((await pool.query("SELECT count(*)::int n FROM aca_whatsapp_inbound WHERE message_id='wamid.httpfixture'")).rows[0].n,1);
+ assert.equal(buildTextPayload({recipient:"14165550101",text:"fixture"}).text.body,"fixture");
  await add("unprocessed","fixture");await assert.rejects(pool.query("INSERT INTO aca_whatsapp_replies(account_id,message_id,tenant_id,body) VALUES('100','wamid.unprocessed',2,'wrong')"),e=>e.code==="23503");
  assert.equal((await pool.query("SELECT count(*)::int n FROM aca_whatsapp_replies WHERE state<>'disabled'")).rows[0].n,0);
 });

@@ -32,7 +32,7 @@ function createWhatsAppConversationProcessor({pool,syntheticEnabled=false,extrac
     const details=Object.fromEntries(allowed.filter(k=>Object.hasOwn(checked.slots,k)).map(k=>[k,checked.slots[k]]));
     if(Object.values(details).some(v=>!(typeof v==="string"&&v.trim()&&v.length<=4000)&&!(typeof v==="number"&&Number.isFinite(v))))throw Error("INVALID_DETAILS");
     const requestKey=createHash("sha256").update(JSON.stringify([m.account_id,m.number_id,m.message_id])).digest("hex");
-    await c.query("WITH saved AS (INSERT INTO public.aca_customer_requests(tenant_id,channel,channel_request_key,workflow_id,workflow_version,intent,details) VALUES($1,'whatsapp',$2,$3,$4,$5,$6::jsonb) RETURNING id,tenant_id) INSERT INTO public.aca_request_outbox(request_id,tenant_id) SELECT id,tenant_id FROM saved",[tenantId,requestKey,row.workflow_id,row.workflow_version,checked.intent,JSON.stringify(details)]);
+    await c.query("WITH saved AS (INSERT INTO public.aca_customer_requests(tenant_id,channel,channel_request_key,workflow_id,workflow_version,intent,details) VALUES($1,'whatsapp',$2,$3,$4,$5,$6::jsonb) RETURNING id,tenant_id) , owned AS (INSERT INTO public.aca_whatsapp_request_owners(request_id,tenant_id,account_id,number_id,sender) SELECT id,tenant_id,$7,$8,$9 FROM saved) INSERT INTO public.aca_request_outbox(request_id,tenant_id) SELECT id,tenant_id FROM saved",[tenantId,requestKey,row.workflow_id,row.workflow_version,checked.intent,JSON.stringify(details),m.account_id,m.number_id,m.sender]);
     reply="Your request has been recorded. Fulfillment is not confirmed.";status="confirmed";
    }else if(/^CONFIRM\s/i.test(text)){
     reply="Confirmation expired or invalid. Please review your request again.";
