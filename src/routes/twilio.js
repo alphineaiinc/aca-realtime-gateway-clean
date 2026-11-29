@@ -1229,8 +1229,8 @@ if (
       if (ws.__callbackInputVersion !== dispatchedVersion) {
         const source = stripPhoneIntro(finalVoiceText);
         if (policy.parse(source).digits) {
-          if (/\\b(?:correction|actually|start over|my number is)\\b/i.test(finalVoiceText)) ws.__callbackState = null;
-          ws.__callbackState = policy.accumulate(ws.__callbackState, {text: source, seq: dispatchedVersion});
+          if (/\b(?:correction|actually|start over|my number is)\b/i.test(finalVoiceText)) ws.__callbackState = null;
+          ws.__callbackState = policy.accumulate(ws.__callbackState, {text: source, seq: dispatchedVersion, source: ws.__callbackPendingSource || "final", segment: ws.__callbackPendingSegment ?? null});
         }
         ws.__callbackInputVersion = dispatchedVersion;
         ws.__phoneCaptureLastUpdatedAt = now;
@@ -1678,6 +1678,8 @@ ws.__sttStream = createStreamingTranscriber({
   }
 
   ws.__streamingFinal = mergedFinal;
+  ws.__callbackPendingSource = "final";
+  ws.__callbackPendingSegment = ws.__callbackSpeechSegment ?? 0;
   ws.__pendingVoiceTranscript = mergedFinal;
   ws.__pendingVoiceTranscriptStartedAt =
     ws.__pendingVoiceTranscriptStartedAt || Date.now();
@@ -1699,6 +1701,8 @@ ws.__sttStream = createStreamingTranscriber({
 
   onSpeechStart: () => {
     if (!streamActive || !routingReady || guard.closed) return;
+    ws.__callbackSpeechSegment = (ws.__callbackSpeechSegment || 0) + 1;
+    clearPendingVoiceTurn(ws);
     inputVersion += 1;
     handleSpeechInterrupted(activeCallSid);
     console.log("[stt][speech_start]", {
@@ -1736,6 +1740,8 @@ ws.__sttStream = createStreamingTranscriber({
       inputVersion += 1;
       pendingVersion += 1;
       cancelSpeech(activeCallSid);
+      ws.__callbackPendingSource = "interim";
+      ws.__callbackPendingSegment = ws.__callbackSpeechSegment ?? 0;
       ws.__pendingVoiceTranscript = ws.__streamingInterim;
       ws.__pendingVoiceTranscriptStartedAt =
         ws.__pendingVoiceTranscriptStartedAt || Date.now();
