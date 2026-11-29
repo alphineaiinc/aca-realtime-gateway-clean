@@ -15,7 +15,7 @@ const store = require("../src/voice/voiceSessionStore");
 const account = `AC${"a".repeat(32)}`;
 const call = (n) => `CA${String(n).padStart(32, "0")}`;
 const stream = `MZ${"c".repeat(32)}`;
-const env = { TWILIO_AUTH_TOKEN: "synthetic-auth-token", TWILIO_ACCOUNT_SID: account,
+const env = { ACA_VOICE_NOTICE_VERSION: "fixture-v1", ACA_VOICE_NOTICE_TEXT_BY_LANGUAGE: JSON.stringify({"fr-CA":"Synthetic French fixture", "en-GB":"Synthetic English fixture"}), TWILIO_AUTH_TOKEN: "synthetic-auth-token", TWILIO_ACCOUNT_SID: account,
   TWILIO_VOICE_WEBHOOK_URL: "https://example.test/twilio/voice", TWILIO_STREAM_URL: "wss://example.test/ws/twilio-stream" };
 function schema(id = "reusable_intake") {
   return { cluster_id: id, version: 1,
@@ -23,7 +23,7 @@ function schema(id = "reusable_intake") {
     intents: [{ intent: "capture_request", required_slots: ["request"], optional_slots: [], confirmation_slots: ["request"] }],
     intake_profile: { required: ["request"], optional: [], slotQuestions: { request: "What would you like help with?" } } };
 }
-function fixture() {
+function fixture(configuration = env) {
   const phones = new Map([
     ["+14165550101", [{ tenant_id: 7, is_active: true, preferred_lang: "fr-CA", region: "CA" }]],
     ["+14165550102", [{ tenant_id: 9, is_active: true, preferred_lang: "en-GB", region: "GB" }]],
@@ -56,7 +56,7 @@ function fixture() {
     throw new Error("Unexpected DB query");
   }
   const resolve = createTenantResolver({ query });
-  return { phones, workflows, grants, calls, resolve, routing: createTwilioRouting({ query, resolve, env }), advance: (n) => { now += n; } };
+  return { phones, workflows, grants, calls, resolve, routing: createTwilioRouting({ query, resolve, env: configuration }), advance: (n) => { now += n; } };
 }
 async function issue(f, n = 1, to = "+14165550101") {
   const body = { AccountSid: account, CallSid: call(n), To: to };
@@ -64,6 +64,7 @@ async function issue(f, n = 1, to = "+14165550101") {
   const res = { status(code) { this.code = code; return this; }, type() { return this; }, send(value) { xml = value; return this; } };
   await f.routing.voiceWebhook({ body, headers: { "x-twilio-signature": twilio.getExpectedTwilioSignature(env.TWILIO_AUTH_TOKEN, env.TWILIO_VOICE_WEBHOOK_URL, body) } }, res);
   assert.equal(res.code, 200, xml);
+  assert.ok(xml.indexOf("<Say ") >= 0 && xml.indexOf("</Say>") < xml.indexOf("<Connect>"), xml);
   const token = xml.match(/name="routingToken" value="([^"]+)"/)[1];
   assert.ok(xml.includes('name="calledNumber" value="+14165550101"') || to !== "+14165550101");
   return { callSid: body.CallSid, accountSid: account, streamSid: stream, customParameters: { routingToken: token } };
@@ -527,4 +528,26 @@ test("HTTP infrastructure failures advertise retry without Streams and recover s
   healthy = true;
   const recovered = await fetch(url, { method: "POST", headers, body: new URLSearchParams(body) });
   assert.equal(recovered.status, 200); assert.ok((await recovered.text()).includes("<Stream")); assert.equal(f.grants.size, 1);
+});
+
+test("notice missing, invalid or missing tenant language denies grant issuance", async () => {
+  for (const config of [{...env, ACA_VOICE_NOTICE_VERSION: undefined},
+    {...env, ACA_VOICE_NOTICE_TEXT_BY_LANGUAGE: '{"fr-CA":"<bad>"}'},
+    {...env, ACA_VOICE_NOTICE_TEXT_BY_LANGUAGE: '{"en-GB":"fixture"}'}]) {
+    const f = fixture(config);
+    const body = { AccountSid: account, CallSid: call(900), To: "+14165550101" };
+    const res = { status(code){this.code=code;return this;}, type(){return this;}, send(value){this.xml=value;return this;} };
+    await f.routing.voiceWebhook({body,headers:{"x-twilio-signature":twilio.getExpectedTwilioSignature(env.TWILIO_AUTH_TOKEN,env.TWILIO_VOICE_WEBHOOK_URL,body)}},res);
+    assert.equal(res.code,503); assert.equal(f.grants.size,0); assert.ok(!res.xml.includes("<Stream"));
+  }
+});
+test("notice revocation and revision changes deny old stream capability", async () => {
+  const config = {...env};
+  const f = fixture(config);
+  const start = await issue(f,901);
+  delete config.ACA_VOICE_NOTICE_VERSION;
+  assert.equal(await f.routing.consumeStart(start),null);
+  config.ACA_VOICE_NOTICE_VERSION = "fixture-v2";
+  assert.equal(await f.routing.consumeStart(start),null);
+  assert.equal([...f.grants.values()][0].used,undefined);
 });

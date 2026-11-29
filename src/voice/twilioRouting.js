@@ -3,7 +3,7 @@ const crypto = require("node:crypto");
 const { logEvent } = require("./voiceLogger");
 const twilio = require("twilio");
 const { isValidatedRoutingContext } = require("./tenantResolver");
-const hash = (token) => crypto.createHash("sha256").update(token).digest("hex");
+const { readNoticePolicy, noticeBoundHash } = require("./voiceNoticePolicy");
 const sid = (value, prefix) => typeof value === "string" && new RegExp(`^${prefix}[a-fA-F0-9]{32}$`).test(value);
 function createTwilioRouting({ query, resolve, env = process.env }) {
   // Separate encryption key/domain from Twilio's request-signature computation.
@@ -84,6 +84,9 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
     catch { return unavailable(res); }
     if (!context || context.reason === "ROUTING_UNAVAILABLE") return unavailable(res);
     if (!context.ok) return res.status(403).send("Call routing unavailable");
+    const notice = readNoticePolicy(env);
+    const noticeText = notice?.textFor(context.languageCode);
+    if (!noticeText) return unavailable(res);
     const candidate = crypto.randomBytes(32).toString("base64url");
     let token;
     try {
@@ -97,15 +100,17 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
           AND existing.called_number = EXCLUDED.called_number AND existing.consumed_at IS NULL
           AND existing.expires_at > CURRENT_TIMESTAMP
         RETURNING token_hash, token_ciphertext`,
-      [hash(candidate), context.callSid, context.accountSid, context.tenantId, context.calledNumber, seal(candidate)]);
+      [noticeBoundHash(candidate, notice), context.callSid, context.accountSid, context.tenantId, context.calledNumber, seal(candidate)]);
       if (grants.rows.length !== 1) {
         // Acknowledge already-consumed/expired/conflicting replay without a Stream.
         return res.status(200).type("text/xml").send(new twilio.twiml.VoiceResponse().toString());
       }
       token = open(grants.rows[0].token_ciphertext);
-      if (hash(token) !== grants.rows[0].token_hash) throw new Error("INVALID_GRANT");
+      if (noticeBoundHash(token, notice) !== grants.rows[0].token_hash) throw new Error("INVALID_GRANT");
     } catch { return unavailable(res); }
     const response = new twilio.twiml.VoiceResponse();
+    // Twilio executes Say before Connect; no caller media is streamed by this response until then.
+    response.say({ language: context.languageCode }, noticeText);
     const stream = response.connect().stream({ url: config.stream, name: "aca-live-stream",
       statusCallback: config.streamStatus,
       statusCallbackMethod: "POST" });
@@ -118,6 +123,8 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
   async function consumeStart(start) {
     if (!configuration() || !start || !sid(start.callSid, "CA") ||
         start.accountSid !== env.TWILIO_ACCOUNT_SID || !sid(start.streamSid, "MZ")) return null;
+    const notice = readNoticePolicy(env);
+    if (!notice) return null;
     const token = start.customParameters?.routingToken;
     if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
     try {
@@ -125,11 +132,11 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
       const result = await query(`UPDATE public.voice_stream_grants SET consumed_at = CURRENT_TIMESTAMP
         WHERE token_hash = $1 AND consumed_at IS NULL AND expires_at > CURRENT_TIMESTAMP
           AND call_sid = $2 AND account_sid = $3 RETURNING tenant_id, called_number`,
-      [hash(token), start.callSid, start.accountSid]);
+      [noticeBoundHash(token, notice), start.callSid, start.accountSid]);
       if (result.rows.length !== 1) return null;
       const grant = result.rows[0];
       const context = await resolve({ calledNumber: grant.called_number, callSid: start.callSid, accountSid: start.accountSid });
-      if (!isValidatedRoutingContext(context) || context.tenantId !== grant.tenant_id) return null;
+      if (!isValidatedRoutingContext(context) || context.tenantId !== grant.tenant_id || !notice.textFor(context.languageCode)) return null;
       return context;
     } catch { return null; }
   }
