@@ -1,0 +1,35 @@
+name: ACA subscription reconciliation acceptance
+on:
+  pull_request:
+    branches: [aca-cm-001-durable-subscription]
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    if: github.head_ref == 'aca-cm-001-lifecycle-reconciliation' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lifecycle_fixture
+          POSTGRES_PASSWORD: lifecycle_fixture_only
+          POSTGRES_DB: lifecycle_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lifecycle_fixture -d lifecycle_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          git rev-parse HEAD
+          node --test integration/aca-subscription-reconciliation.test.js
