@@ -105,6 +105,44 @@ function installHarness(t, { byRequest = {}, byPath = {} }) {
   return loaded;
 }
 
+// ---------------------------------------------------------------------------
+// Lineage B verified-routing adapter (ACA-CM-001)
+// ---------------------------------------------------------------------------
+// Lineage B admits a session only with a routing context minted by the real
+// tenant resolver (voiceSessionStore.createSession refuses anything else).
+// The real resolver is loaded once, outside the per-test cache reset, so its
+// private WeakSet of validated contexts stays stable across harness installs.
+// It is still supplied to each harness explicitly via byPath and is NOT in
+// REAL_ALLOWED, so AC-18's refusal of an unstubbed tenantResolver is kept.
+// Contexts are minted only through createTenantResolver over synthetic rows;
+// nothing in this file forges or marks a context as validated.
+const realTenantResolver = require("../src/voice/tenantResolver");
+const SYNTH_TENANT_ID = 7001;
+const SYNTH_CALLED_NUMBER = "+1" + "416" + "555" + "0100";
+
+async function mintRoutingContext({ callSid, schema, calledNumber, region = null, lang = null }) {
+  const resolve = realTenantResolver.createTenantResolver({
+    query: async (sql) => ({
+      rows: sql.includes("tenant_phone_numbers")
+        ? [{ tenant_id: SYNTH_TENANT_ID, is_active: true, preferred_lang: lang, region }]
+        : [{ workflow_id: schema.cluster_id, workflow_version: schema.version, is_active: true,
+            definition_active: true, schema_json: schema }],
+    }),
+  });
+  const context = await resolve({ calledNumber: calledNumber || SYNTH_CALLED_NUMBER, callSid });
+  if (!realTenantResolver.isValidatedRoutingContext(context)) {
+    throw new Error(`harness: synthetic routing context refused (${context && context.reason})`);
+  }
+  return context;
+}
+
+// T-B call setup is synchronous, so validated contexts are minted up front,
+// one per synthetic callSid, for each schema variant the suite uses.
+const CONTROLLER_CONTEXTS = new Map();
+function controllerVariant(opts) {
+  return JSON.stringify((opts && opts.extraRequired) || []);
+}
+
 function captureConsole(t) {
   const records = [];
   for (const level of ["log", "warn", "error", "info"]) {
@@ -177,6 +215,34 @@ async function startRouteCall(t, opts = {}) {
     }),
     handleSpeak: () => {},
     handleSpeechComplete: () => {},
+    // Lineage B speech-ownership API: owner identity is tracked on the
+    // session so the route's stale-owner checks run against real identities.
+    claimSpeech(sid) {
+      const session = store.getSession(sid);
+      if (!session) return null;
+      const owner = {};
+      session.__speechOwner = owner;
+      return owner;
+    },
+    isSpeechCurrent(sid, owner) {
+      const session = store.getSession(sid);
+      return !!session && !!owner && session.__speechOwner === owner;
+    },
+    cancelSpeech(sid) {
+      const session = store.getSession(sid);
+      if (!session) return false;
+      session.__speechOwner = null;
+      return true;
+    },
+    handleSpeechFailed(sid, owner) {
+      const session = store.getSession(sid);
+      if (!session || (owner !== undefined && session.__speechOwner !== owner)) return false;
+      session.__speechOwner = null;
+      return true;
+    },
+    handleSpeechInterrupted(sid) {
+      return sessionControllerStub.cancelSpeech(sid);
+    },
     handleCallEnded: (sid) => store.removeSession(sid),
     async handleCallerTurn(args) {
       env.calls.push(args.transcript);
@@ -184,14 +250,38 @@ async function startRouteCall(t, opts = {}) {
     },
   };
 
+  // Lineage B: the stream is admitted only with a verified routing context.
+  const routeSchema = clusterSchema();
+  const calledCandidate = opts.customParameters && opts.customParameters.calledNumber;
+  const routingContext = await mintRoutingContext({
+    callSid,
+    schema: routeSchema,
+    calledNumber: realTenantResolver.normalizePhoneNumber(calledCandidate) || SYNTH_CALLED_NUMBER,
+    region: opts.region || null,
+    lang: (opts.profile && opts.profile.language_code) || null,
+  });
+  const realStreamSecurity = require("../src/voice/streamSecurity");
+  const streamSecurity = { ...realStreamSecurity, acquireStream: realStreamSecurity.createStreamSecurity() };
+
   installHarness(t, {
     byRequest: {
       dotenv: { config: () => ({ parsed: {} }) },
-      express: { Router: () => ({ get() {}, post() {}, use() {} }) },
+      express: {
+        Router: () => ({ get() {}, post() {}, use() {}, all() {} }),
+        // Lineage B registers signed form-callback parsers at module load.
+        urlencoded: () => (req, res, next) => next(),
+      },
       twilio: { twiml: { VoiceResponse: class {} } },
-      ws: {},
+      ws: { OPEN: 1 },
+      "../voice/twilioRouting": {
+        getRouting: () => ({
+          consumeStart: async (start) => (start && start.callSid === callSid ? routingContext : null),
+        }),
+      },
     },
     byPath: {
+      "src/voice/tenantResolver.js": realTenantResolver,
+      "src/voice/streamSecurity.js": streamSecurity,
       "retriever.js": { retrieveAnswer: async () => null },
       "tts.js": {
         async synthesizeSpeech(text) {
@@ -230,6 +320,18 @@ async function startRouteCall(t, opts = {}) {
     on(event, fn) {
       handlers[event] = fn;
     },
+    // Lineage B stream admission guard (src/voice/streamSecurity.js) API.
+    once(event, fn) {
+      if (event === "close") ws.__onceClose = fn;
+      else handlers[event] = fn;
+    },
+    close() {
+      if (ws.readyState === 3) return;
+      ws.readyState = 3;
+      if (ws.__onceClose) ws.__onceClose();
+      if (handlers.close) handlers.close();
+    },
+    terminate() {},
     send() {},
   };
   await route.handleTwilioStream(ws, { headers: {} });
@@ -288,27 +390,54 @@ function digitsOf(text) {
 // T-B: real controller and engine
 // ---------------------------------------------------------------------------
 function clusterSchema({ extraRequired = [] } = {}) {
+  const required = ["party_size", "date", "time", "name", "phone", ...extraRequired];
+  const slotDefinitions = {
+    intent: { type: "string" },
+    party_size: { type: "integer" },
+    date: { type: "date" },
+    time: { type: "time" },
+    name: { type: "string" },
+    phone: { type: "phone" },
+    special_requests: { type: "string" },
+  };
   return {
     cluster_id: "restaurant",
+    // Lineage B workflow-schema contract (clusterSchemaLoader.validateWorkflowSchema).
+    version: 1,
     businessType: "restaurant",
-    slot_definitions: {
-      intent: { type: "string" },
-      party_size: { type: "integer" },
-      date: { type: "date" },
-      time: { type: "time" },
-      name: { type: "string" },
-      phone: { type: "phone" },
-      special_requests: { type: "string" },
-    },
+    slot_definitions: slotDefinitions,
     intents: [
       {
         intent: "reservation",
-        required_slots: ["party_size", "date", "time", "name", "phone", ...extraRequired],
+        required_slots: required,
         optional_slots: [],
+        confirmation_slots: required,
       },
     ],
+    intake_profile: {
+      required,
+      optional: [],
+      slotQuestions: Object.fromEntries(
+        Object.keys(slotDefinitions).map((slot) => [slot, "Synthetic question for " + slot + "?"])
+      ),
+    },
   };
 }
+
+const { before } = require("node:test");
+const CONTROLLER_POOL_SIZE = 48;
+before(async () => {
+  for (const extraRequired of [[], ["special_requests"]]) {
+    const variant = controllerVariant({ extraRequired });
+    const schema = clusterSchema({ extraRequired });
+    const pool = [];
+    for (let i = 0; i < CONTROLLER_POOL_SIZE; i += 1) {
+      const callSid = "CA_SYNTH_B" + (extraRequired.length ? "X" : "D") + String(i).padStart(4, "0");
+      pool.push(await mintRoutingContext({ callSid, schema }));
+    }
+    CONTROLLER_CONTEXTS.set(variant, pool);
+  }
+});
 
 function loadController(t, opts = {}) {
   const records = captureConsole(t);
@@ -335,14 +464,8 @@ function loadController(t, opts = {}) {
   installHarness(t, {
     byRequest: { openai: OpenAIStub, dotenv: { config: () => ({ parsed: {} }) } },
     byPath: {
-      "src/voice/tenantResolver.js": {
-        resolveTenantFromVoiceContext: async () => ({
-          ok: true,
-          tenantId: "tenant-synthetic",
-          clusterId: "restaurant",
-          businessId: null,
-        }),
-      },
+      // Lineage B: real resolver (validated-context checks), supplied explicitly.
+      "src/voice/tenantResolver.js": realTenantResolver,
       "src/voice/clusterSchemaLoader.js": { loadClusterSchema: async () => schema },
       "src/voice/workflowExtractor.js": {
         extractWorkflowTurn: async () =>
@@ -354,12 +477,16 @@ function loadController(t, opts = {}) {
   const engine = require("../src/voice/workflowStateEngine");
   const slotEnforcement = require("../src/voice/slotEnforcement");
   const store = require("../src/voice/voiceSessionStore");
-  return { controller, engine, slotEnforcement, store, env, records, schema };
+  const variant = controllerVariant(opts.schema);
+  return { controller, engine, slotEnforcement, store, env, records, schema, variant };
 }
 
 function startControllerCall(ctx, slots, lastAskedSlot = "phone") {
-  const callSid = "CA_SYNTH_" + "B" + Math.random().toString(36).slice(2, 8);
-  const session = ctx.controller.handleCallStarted(callSid, { tenantId: "tenant-synthetic" });
+  const pool = CONTROLLER_CONTEXTS.get(ctx.variant);
+  if (!pool || !pool.length) throw new Error("harness: verified routing context pool exhausted");
+  const routingContext = pool.shift();
+  const callSid = routingContext.callSid;
+  const session = ctx.controller.handleCallStarted(callSid, { routingContext, source: "twilio" });
   session.slots = { ...slots };
   session.active_intent = "reservation";
   session.lastAskedSlot = lastAskedSlot;
@@ -717,7 +844,8 @@ test("AC-10(a) T-B engine: an incomplete phone does not reach ready_for_confirma
 
 test(
   "AC-10(b) T-B handleCallerTurn: a slot_corrections phone replaces the stored number",
-  { todo: "expected failure on main: holistic first-match inference (lineage B commit 03f57b6b owns it); asserted only in the AC-14 scratch check" },
+  // Reassessed for ACA-CM-001: the PR #178 "expected failure on main" no longer
+  // applies; lineage B passes this assertion, so it is enforced (no todo).
   async (t) => {
     const ctx = loadController(t);
     const { callSid, session } = startControllerCall(ctx, BOOKING);
