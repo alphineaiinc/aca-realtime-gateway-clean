@@ -1631,6 +1631,11 @@ ws.__sttStream = createStreamingTranscriber({
       cancelSpeech(activeCallSid);
     }
 
+    if (!ws.__callbackSegmentOpen) {
+      ws.__callbackSpeechSegment = (ws.__callbackSpeechSegment || 0) + 1;
+      ws.__callbackSegmentOpen = true;
+      ws.__streamingFinal = "";
+    }
     ws.__speechActive = true;
     ws.__lastSpeechStartAt = ws.__lastSpeechStartAt || Date.now();
     ws.__streamingInterim = cleaned;
@@ -1678,8 +1683,11 @@ ws.__sttStream = createStreamingTranscriber({
   }
 
   ws.__streamingFinal = mergedFinal;
+  if (!ws.__callbackSegmentOpen) ws.__callbackSpeechSegment = (ws.__callbackSpeechSegment || 0) + 1;
   ws.__callbackPendingSource = "final";
-  ws.__callbackPendingSegment = ws.__callbackSpeechSegment ?? 0;
+  ws.__callbackPendingSegment = ws.__callbackSpeechSegment;
+  ws.__callbackSegmentOpen = false;
+  ws.__streamingInterim = "";
   ws.__pendingVoiceTranscript = mergedFinal;
   ws.__pendingVoiceTranscriptStartedAt =
     ws.__pendingVoiceTranscriptStartedAt || Date.now();
@@ -1702,6 +1710,9 @@ ws.__sttStream = createStreamingTranscriber({
   onSpeechStart: () => {
     if (!streamActive || !routingReady || guard.closed) return;
     ws.__callbackSpeechSegment = (ws.__callbackSpeechSegment || 0) + 1;
+    ws.__callbackSegmentOpen = true;
+    ws.__streamingFinal = "";
+    ws.__streamingInterim = "";
     clearPendingVoiceTurn(ws);
     inputVersion += 1;
     handleSpeechInterrupted(activeCallSid);
