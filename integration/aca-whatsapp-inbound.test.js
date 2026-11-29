@@ -3,6 +3,7 @@ const {test}=require("node:test"),assert=require("node:assert/strict"),fs=requir
 const {createHmac}=require("node:crypto");
 const {Pool}=require("pg");
 const {createWhatsAppIngress}=require("../src/messaging/whatsappIngress");
+const {createWhatsAppProcessor}=require("../src/messaging/whatsappProcessor");
 const {createWhatsAppStore}=require("../src/messaging/whatsappStore");
 test("signed WhatsApp ingress with actual PostgreSQL consent and replay protection",async t=>{
  const pool=new Pool({connectionString:"postgres://restore_fixture:restore_fixture_only@127.0.0.1:5432/restore_fixture"});
@@ -19,6 +20,19 @@ test("signed WhatsApp ingress with actual PostgreSQL consent and replay protecti
  const wrong=raw("wamid.other","201");assert.equal((await accept(wrong,sign(wrong))).status,"denied");
  const results=await Promise.all(Array.from({length:8},()=>accept(b,sign(b))));
  assert.equal(results.filter(x=>x.status==="recorded").length,1);assert.equal(results.filter(x=>x.status==="duplicate").length,7);
+ const schema={cluster_id:"fixture",version:1,slot_definitions:{detail:{type:"string"}},intents:[{intent:"capture_request",required_slots:["detail"],optional_slots:[],confirmation_slots:["detail"]}],intake_profile:{required:["detail"],optional:[],slotQuestions:{detail:"What is your request?"}}};
+ await pool.query("CREATE TABLE public.voice_workflow_definitions(workflow_id text,version integer,is_active boolean,schema_json jsonb,PRIMARY KEY(workflow_id,version)); CREATE TABLE public.tenant_workflow_configs(tenant_id integer,workflow_id text,workflow_version integer,is_active boolean)");
+ await pool.query("INSERT INTO voice_workflow_definitions VALUES('fixture',1,true,$1)",[JSON.stringify(schema)]);
+ await pool.query("INSERT INTO tenant_workflow_configs VALUES(1,'fixture',1,true)");
+ const fail=createWhatsAppProcessor({pool,enabled:true,extract:async()=>{throw Error("synthetic interruption")}});
+ assert.equal((await fail(1)).status,"unavailable");
+ assert.equal((await pool.query("SELECT pending_text FROM aca_whatsapp_inbound")).rows[0].pending_text,"synthetic request");
+ const process=createWhatsAppProcessor({pool,enabled:true,extract:async x=>{assert.equal(x.tenantId,1);return {intent:"capture_request",slot_updates:{detail:x.text}}}});
+ assert.equal((await process(2)).status,"empty");
+ assert.equal((await process(1)).status,"staff_review");
+ assert.equal((await process(1)).status,"empty");
+ assert.equal((await pool.query("SELECT workflow_status FROM aca_whatsapp_inbound")).rows[0].workflow_status,"ready_for_confirmation");
+ await pool.query("DROP TABLE tenant_workflow_configs; DROP TABLE voice_workflow_definitions");
  await pool.query("UPDATE aca_whatsapp_consents SET active=false");
  const revoked=raw("wamid.revoked");assert.equal((await accept(revoked,sign(revoked))).status,"denied");
  assert.equal(await store.recordInbound({account:"100",number:"200",sender:"14165550101",tenantId:1,messageId:"wamid.stale"}),"denied");
