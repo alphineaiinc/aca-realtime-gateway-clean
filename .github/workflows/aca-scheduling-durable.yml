@@ -1,0 +1,36 @@
+name: ACA durable scheduling acceptance
+on:
+  pull_request:
+    branches: [aca-cm-001-scheduling-runtime]
+permissions:
+  contents: read
+jobs:
+  durable:
+    if: github.head_ref == 'aca-cm-001-scheduling-durable' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: schedule_fixture
+          POSTGRES_PASSWORD: schedule_fixture_only
+          POSTGRES_DB: schedule_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U schedule_fixture -d schedule_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          git rev-parse HEAD
+          node --check src/voice/sessionController.js
+          node --test integration/aca-scheduling-durable.test.js
