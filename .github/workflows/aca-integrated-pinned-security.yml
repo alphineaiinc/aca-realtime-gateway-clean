@@ -1,0 +1,42 @@
+name: ACA integrated pinned security evidence
+on:
+  pull_request:
+    branches: [aca-cm-001-integrated-callback-privacy]
+permissions:
+  contents: read
+jobs:
+  codeql:
+    if: github.head_ref == 'aca-cm-001-integrated-security-evidence' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '6b45b538252797e4ae18a73d4885b547f8592c01'
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = '6b45b538252797e4ae18a73d4885b547f8592c01' && git rev-parse HEAD
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          upload: never
+          output: codeql-results
+      - run: |
+          python3 - <<'PY'
+          import json, pathlib
+          files = list(pathlib.Path('codeql-results').glob('*.sarif'))
+          assert files, 'Missing SARIF'
+          count = sum(len(run.get('results', [])) for file in files for run in json.loads(file.read_text())['runs'])
+          print('Total findings:', count)
+          assert count == 0, 'Findings require disposition'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aca-integrated-codeql-6b45b538252797e4ae18a73d4885b547f8592c01
+          path: codeql-results/*.sarif
+          retention-days: 1
+          if-no-files-found: error
