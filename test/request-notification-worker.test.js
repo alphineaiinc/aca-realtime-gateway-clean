@@ -16,7 +16,8 @@ function fixture(eligible=true){
    state.reserved=true;return {rows:[row]};
   }
   if(sql.includes("SET state=$3"))state.uncertain=true;
-  if(sql.includes("UPDATE public.aca_request_outbox"))state.delivered=true;
+  if(sql.includes("SET state='sent'"))return {rows:[{request_id:1}],rowCount:1};
+  if(sql.includes("UPDATE public.aca_request_outbox")){state.delivered=true;return {rows:[{request_id:1}],rowCount:1};}
   return {rows:[]};
  };
  return {state,pool:{query,connect:async()=>({query,release:()=>state.released++})},row};
