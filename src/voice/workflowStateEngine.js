@@ -163,7 +163,12 @@ function normalizeSlotValue(slotName, value, clusterSchema) {
     return value;
   }
 
-  if (type === "string" || type === "date" || type === "time" || type === "phone") {
+  if (type === "phone") {
+    const policy = require("./callerNumberPolicy");
+    return policy.isComplete(value) ? policy.toStoredForm(value) : null;
+  }
+
+  if (type === "string" || type === "date" || type === "time") {
     return String(value).trim();
   }
 
