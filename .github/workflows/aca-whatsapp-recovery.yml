@@ -1,0 +1,57 @@
+name: ACA WhatsApp and backup restore acceptance
+on:
+  pull_request:
+    branches: [aca-cm-001-sip-attachment-revalidation]
+permissions:
+  contents: read
+jobs:
+  isolated:
+    if: github.head_ref == 'aca-cm-001-whatsapp-recovery' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: restore_fixture
+          POSTGRES_PASSWORD: restore_fixture_only
+          POSTGRES_DB: restore_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U restore_fixture -d restore_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          git rev-parse HEAD
+          node --test integration/aca-whatsapp-inbound.test.js
+      - name: Actual PostgreSQL backup and restore
+        env:
+          PGPASSWORD: restore_fixture_only
+          PGUSER: restore_fixture
+        run: |
+          set -eu
+          c="${{ job.services.postgres.id }}"
+          docker exec "$c" psql -v ON_ERROR_STOP=1 -d restore_fixture -c "CREATE TABLE public.voice_workflow_definitions(workflow_id text,version integer,PRIMARY KEY(workflow_id,version)); INSERT INTO public.voice_workflow_definitions VALUES('fixture',1)"
+          docker exec -i "$c" psql -v ON_ERROR_STOP=1 -d restore_fixture < migrations/009_customer_requests.sql
+          docker exec "$c" psql -v ON_ERROR_STOP=1 -d restore_fixture -c "INSERT INTO aca_customer_requests(tenant_id,call_sid,workflow_id,workflow_version,intent,details) VALUES(1,'synthetic','fixture',1,'request','{}'); INSERT INTO aca_request_outbox(request_id,tenant_id) SELECT id,tenant_id FROM aca_customer_requests"
+          docker exec "$c" pg_dump -Fc -d restore_fixture > "$RUNNER_TEMP/aca-synthetic.dump"
+          test -s "$RUNNER_TEMP/aca-synthetic.dump"
+          sha256sum "$RUNNER_TEMP/aca-synthetic.dump"
+          docker exec "$c" createdb restored_fixture
+          docker exec -i "$c" pg_restore --exit-on-error -d restored_fixture < "$RUNNER_TEMP/aca-synthetic.dump"
+          for db in restore_fixture restored_fixture; do
+            docker exec "$c" psql -X -At -d "$db" -c "SELECT row_to_json(r) FROM aca_customer_requests r ORDER BY id; SELECT row_to_json(o) FROM aca_request_outbox o ORDER BY request_id; SELECT row_to_json(w) FROM aca_whatsapp_inbound w ORDER BY message_id" > "$RUNNER_TEMP/$db.rows"
+          done
+          cmp "$RUNNER_TEMP/restore_fixture.rows" "$RUNNER_TEMP/restored_fixture.rows"
+          docker exec "$c" psql -v ON_ERROR_STOP=1 -d restored_fixture -c "DO \$\$ BEGIN BEGIN INSERT INTO aca_request_outbox(request_id,tenant_id) VALUES(1,2); RAISE EXCEPTION 'unexpected acceptance'; EXCEPTION WHEN unique_violation OR foreign_key_violation THEN NULL; END; END \$\$;"
+          rm -f "$RUNNER_TEMP/aca-synthetic.dump" "$RUNNER_TEMP/"*.rows
+          echo 'Synthetic PostgreSQL restore and row equality PASS'

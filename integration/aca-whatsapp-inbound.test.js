@@ -1,0 +1,26 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const {createHmac}=require("node:crypto");
+const {Pool}=require("pg");
+const {createWhatsAppIngress}=require("../src/messaging/whatsappIngress");
+const {createWhatsAppStore}=require("../src/messaging/whatsappStore");
+test("signed WhatsApp ingress with actual PostgreSQL consent and replay protection",async t=>{
+ const pool=new Pool({connectionString:"postgres://restore_fixture:restore_fixture_only@127.0.0.1:5432/restore_fixture"});
+ t.after(()=>pool.end());
+ await pool.query("CREATE TABLE public.master_tenants(id integer PRIMARY KEY); INSERT INTO public.master_tenants VALUES(1),(2)");
+ await pool.query(fs.readFileSync("migrations/draft_aca_whatsapp_inbound.sql","utf8"));
+ await pool.query("INSERT INTO aca_whatsapp_bindings VALUES('100','200',1,true),('100','201',2,true); INSERT INTO aca_whatsapp_consents VALUES('100','200',1,'14165550101',true,now())");
+ const secret="synthetic_fixture_secret_not_a_provider_secret",store=createWhatsAppStore(pool);
+ const accept=createWhatsAppIngress({enabled:true,secret,...store});
+ const raw=(id="wamid.fixture",number="200")=>Buffer.from(JSON.stringify({object:"whatsapp_business_account",entry:[{id:"100",changes:[{field:"messages",value:{messaging_product:"whatsapp",metadata:{phone_number_id:number},messages:[{from:"14165550101",id,type:"text",text:{body:"synthetic request"}}]}}]}]}));
+ const sign=b=>"sha256="+createHmac("sha256",secret).update(b).digest("hex");
+ const b=raw();assert.equal((await createWhatsAppIngress()(b,sign(b))).status,"disabled");
+ assert.equal((await accept(b,"sha256="+"0".repeat(64))).status,"denied");
+ const wrong=raw("wamid.other","201");assert.equal((await accept(wrong,sign(wrong))).status,"denied");
+ const results=await Promise.all(Array.from({length:8},()=>accept(b,sign(b))));
+ assert.equal(results.filter(x=>x.status==="recorded").length,1);assert.equal(results.filter(x=>x.status==="duplicate").length,7);
+ await pool.query("UPDATE aca_whatsapp_consents SET active=false");
+ const revoked=raw("wamid.revoked");assert.equal((await accept(revoked,sign(revoked))).status,"denied");
+ assert.equal(await store.recordInbound({account:"100",number:"200",sender:"14165550101",tenantId:1,messageId:"wamid.stale"}),"denied");
+ const rows=(await pool.query("SELECT tenant_id,message_id FROM aca_whatsapp_inbound")).rows;assert.deepEqual(rows,[{tenant_id:1,message_id:"wamid.fixture"}]);
+});
