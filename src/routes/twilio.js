@@ -1191,8 +1191,8 @@ async function dispatchPendingVoiceTurn() {
   const dispatchedPendingVersion = pendingVersion;
   console.log("[voice][dispatch_enter]", {
   callSid: activeCallSid,
-  pending: ws.__pendingVoiceTranscript,
-  stable: ws.__lastStableTranscript,
+  pending: Boolean(ws.__pendingVoiceTranscript),
+  stable: Boolean(ws.__lastStableTranscript),
   speaking: ws.__isSpeaking,
   speakUntil: ws.__speakUntil,
 });
@@ -1347,7 +1347,7 @@ if (ws.__dispatchInFlight) {
 if (!isMeaningfulVoiceUtterance(finalVoiceText)) {
   console.log("[voice][dispatch_blocked_not_meaningful]", {
     callSid: activeCallSid,
-    text: finalVoiceText,
+    received: Boolean(finalVoiceText),
   });
   return;
 }
