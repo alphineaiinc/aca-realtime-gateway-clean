@@ -1,5 +1,6 @@
 // src/voice/slotEnforcement.js
 
+const callerNumberPolicy = require("./callerNumberPolicy");
 const { getBusinessSlotProfile } = require("./businessSlotProfiles");
 
 function isMeaningful(value) {
@@ -14,8 +15,7 @@ function normalizePhoneDigits(value) {
 }
 
 function isPhoneComplete(value) {
-  const digits = normalizePhoneDigits(value);
-  return digits.length >= 10;
+  return callerNumberPolicy.isComplete(value);
 }
 
 function getSlotValue(slots, key) {
@@ -58,9 +58,7 @@ function mergeExtractedSlots(existingSlots = {}, extractedSlots = {}) {
     if (!isMeaningful(value)) continue;
 
     if (key === "phone") {
-      const existingDigits = normalizePhoneDigits(merged.phone);
-      const incomingDigits = normalizePhoneDigits(value);
-      merged.phone = incomingDigits || existingDigits || merged.phone;
+      if (callerNumberPolicy.isComplete(value)) merged.phone = callerNumberPolicy.toStoredForm(value);
       continue;
     }
 
