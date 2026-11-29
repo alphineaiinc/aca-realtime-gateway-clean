@@ -1,0 +1,37 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const {Pool}=require("pg");
+const {createCarrierAdmissionStore}=require("../src/voice/carrierAdmissionStore");
+const {createSipGatewayAdapter,claimSipMediaAdmission}=require("../src/voice/sipGatewayAdapter");
+const {carrierCallIdentity}=require("../src/voice/carrierCallIdentity");
+const {readNoticePolicy}=require("../src/voice/voiceNoticePolicy");
+const {createSubscriptionLifecycle}=require("../src/brain/subscriptionLifecycle");
+const {attachAsteriskMedia}=require("../src/voice/asteriskMediaBridge");
+const {EventEmitter}=require("node:events");
+test("actual synthetic durable lifecycle gates authenticated SIP signaling and media",async t=>{
+ const pool=new Pool({connectionString:"postgres://notice_fixture:notice_fixture_only@127.0.0.1:5432/notice_fixture",connectionTimeoutMillis:5000});
+ t.after(()=>pool.end());
+ await pool.query("CREATE TABLE public.master_tenants(id integer PRIMARY KEY); INSERT INTO public.master_tenants VALUES(1),(2); CREATE TABLE public.aca_stripe_invoice_bindings(tenant_id integer,stripe_customer_id text,livemode boolean)");
+ for(const p of ["019_carrier_admission.sql","draft_aca_stripe_customer_identity.sql","draft_aca_subscription_operations.sql"])await pool.query(fs.readFileSync("migrations/"+p,"utf8"));
+ await pool.query("INSERT INTO aca_stripe_customer_identity VALUES(1,'cus_one',false),(2,'cus_two',false); INSERT INTO aca_carrier_bindings VALUES('sip','fixture','+14165550101',1,true),('sip','fixture','+14165550102',2,true)");
+ const lifecycle=createSubscriptionLifecycle({pool,syntheticEnabled:true,policies:[{tenantId:1,priceId:"price_fixture"}],execute:async i=>({...i,subscriptionId:i.subscriptionId||"sub_one",status:i.action==="cancel"?"canceled":"active"})});
+ const store=createCarrierAdmissionStore(pool),env={ACA_VOICE_NOTICE_VERSION:"fixture-v1",ACA_VOICE_NOTICE_TEXT_BY_LANGUAGE:JSON.stringify({"en-GB":"Synthetic fixture"})};
+ let calls=[];const gateway=createSipGatewayAdapter({env,store,lookupBinding:store.lookupBinding,enforceEntitlement:true,entitlementGate:async tenant=>{calls.push(tenant);return lifecycle.authorizeSynthetic(tenant)},verifySignaling:async x=>x.kind==="signal"?x.identity:null,verifyMedia:async x=>x.kind==="media"?x.identity:null,verifyNoticeCompletion:async i=>proofs.get(carrierCallIdentity(i))});
+ const proofs=new Map();
+ function scenario(id,tenant=1){const identity={carrier:"sip",accountId:"fixture",callId:id,calledNumber:tenant===1?"+14165550101":"+14165550102"};const key=carrierCallIdentity(identity);proofs.set(key,{completed:true,callKey:key,tenantId:tenant,language:"en-GB",policyDigest:readNoticePolicy(env).digest,completedAt:Date.now()});return {signal:{kind:"signal",identity},media:{kind:"media",identity},key};}
+ const req=(action,n)=>({tenantId:1,action,operationId:"fixture_operation_"+n});
+ let a=scenario("inactive");assert.equal(await gateway.issue(a.signal),null);
+ assert.equal((await lifecycle(req("create",1))).status,"confirmed");
+ a=scenario("active");const token=await gateway.issue(a.signal);assert.ok(token);
+ const before=calls.length;assert.equal(await gateway.consume(a.signal,token),null);assert.equal(calls.length,before);
+ const admitted=await gateway.consume(a.media,token);assert.equal(admitted.tenantId,1);
+ const socket=new EventEmitter();socket.close=()=>{};socket.send=()=>{};socket.readyState=1;socket.bufferedAmount=0;
+ let frames=0;const bridge=attachAsteriskMedia({socket,admitted,onAudio:()=>frames++,onClose:()=>{}});
+ socket.emit("message",Buffer.from(JSON.stringify({event:"MEDIA_START",format:"ulaw",optimal_frame_size:160})),false);socket.emit("message",Buffer.alloc(160),true);assert.equal(frames,1);bridge.close();assert.equal(claimSipMediaAdmission(admitted),false);
+ assert.equal(await gateway.consume(a.media,token),null);
+ const b=scenario("other",2);assert.equal(await gateway.issue(b.signal),null);assert.equal(calls.at(-1),2);
+ const c=scenario("cancel");const pending=await gateway.issue(c.signal);assert.ok(pending);
+ assert.equal((await lifecycle(req("cancel",2))).status,"confirmed");assert.equal(await gateway.consume(c.media,pending),null);
+ assert.equal(await gateway.issue(scenario("after-cancel").signal),null);
+ assert.equal((await pool.query("SELECT count(*)::int n FROM aca_carrier_grants")).rows[0].n,2);
+});
