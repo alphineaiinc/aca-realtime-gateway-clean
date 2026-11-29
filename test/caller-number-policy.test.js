@@ -803,8 +803,8 @@ test("AC-9 T-B a long composed confirmation never ends mid-number", async (t) =>
   const fullDigits = "234" + NG_NSN;
   const replyDigits = digitsOf(reply.replace(/\b(seven|two)\b/g, ""));
   assert.ok(
-    replyDigits.includes(fullDigits) || !/\d{3}/.test(reply),
-    `reply must contain the full number or no number fragment: ${reply}`
+    replyDigits.includes(fullDigits),
+    `reply must preserve the full callback number: ${reply}`
   );
 });
 
@@ -925,9 +925,6 @@ function sinkSummary(records, debugEvents) {
   return summary;
 }
 
-// Sinks whose content is the caller's raw speech, emitted before any phone
-// logic and unchanged by this issue (disclosed, not widened).
-const RAW_STT_SINKS = new Set(["stt_final", "stt_interim", "stt_speech_end"]);
 
 test("AC-12 T-A route sinks: no affected sink carries the caller's digits; phone_accumulating uses chars", async (t) => {
   const call = await startRouteCall(t, { reply: "Yes, I have plus 234, 803 123 4567." });
@@ -945,7 +942,7 @@ test("AC-12 T-A route sinks: no affected sink carries the caller's digits; phone
     assert.equal(typeof e.chars, "number", "digit-count metadata only");
   }
   const leaking = Object.entries(summary)
-    .filter(([sink, s]) => s.withDigits > 0 && !RAW_STT_SINKS.has(sink))
+    .filter(([sink, s]) => s.withDigits > 0)
     .map(([sink]) => sink);
   assert.deepEqual(leaking, [], "affected sinks carry no caller digits");
 });
