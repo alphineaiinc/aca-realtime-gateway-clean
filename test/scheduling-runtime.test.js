@@ -30,7 +30,7 @@ test("real session controller confirmation invokes trusted adapter and real pers
  Module._load=function(request,parent,isMain){
   if(parent?.filename===target){
    if(request==="./workflowExtractor"||request==="./workflowReplyComposer")return {extractWorkflowTurn:()=>{throw Error("unexpected inference")},composeReply:()=>{throw Error("unexpected inference")}};
-   if(request==="./schedulingRegistry")return {defaultRegistry:registry};
+   if(request==="./schedulingStartup")return {getScheduling:()=>registry};
    if(request==="./confirmedRequestStore")return {saveConfirmedRequest:(...args)=>saveConfirmedRequest(...args,query)};
   }
   return original.apply(this,arguments);
