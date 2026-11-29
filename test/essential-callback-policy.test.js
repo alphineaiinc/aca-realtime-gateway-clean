@@ -17,3 +17,13 @@ test("duplicate sequence does not append digits", () => {
   const state = policy.accumulate(null, {text:"416",seq:1});
   assert.deepEqual(policy.accumulate(state,{text:"416",seq:1}),state);
 });
+
+test("revised interim replaces only its own segment", () => {
+  const interim = policy.accumulate(null,{text:"416",source:"interim",seq:1,segment:1});
+  assert.equal(policy.captureValue(policy.accumulate(interim,{text:"4175550100",source:"final",seq:2,segment:1})), "4175550100");
+  assert.equal(policy.captureValue(policy.accumulate(interim,{text:"5550100",source:"final",seq:2,segment:2})), "4165550100");
+});
+test("independent repeated final chunks remain intact", () => {
+  const first = policy.accumulate(null,{text:"555",source:"final",seq:1,segment:1});
+  assert.equal(policy.captureValue(policy.accumulate(first,{text:"555",source:"final",seq:2,segment:2})), "555555");
+});
