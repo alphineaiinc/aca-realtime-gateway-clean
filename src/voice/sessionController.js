@@ -1713,7 +1713,15 @@ if (coreComplete && session.requiredSlots.includes("name") && !has("name")) {
   replyText = normalizeText(replyText);
 
   if (replyText.length > 120) {
-    replyText = replyText.slice(0, 120);
+    const cutReply = require("./callerNumberPolicy").truncatePreservingNumbers(replyText, 120);
+    const phoneDigits = String(session.slots?.phone || "").replace(/\D/g, "");
+    const lostPhone =
+      phoneDigits &&
+      replyText.replace(/\D/g, "").includes(phoneDigits) &&
+      !cutReply.replace(/\D/g, "").includes(phoneDigits);
+    replyText = lostPhone
+      ? `I have your number as ${require("./callerNumberPolicy").renderSpoken(session.slots.phone)}. Is that right?`
+      : cutReply;
   }
 
   if (!isUsableReply(replyText)) {
