@@ -1,0 +1,36 @@
+name: ACA billing period overview acceptance
+on:
+  pull_request:
+    branches: [aca-cm-001-customer-history]
+permissions:
+  contents: read
+jobs:
+  billing:
+    if: github.head_ref == 'aca-cm-001-billing-period-overview' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: billing_fixture
+          POSTGRES_PASSWORD: billing_fixture_only
+          POSTGRES_DB: billing_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U billing_fixture -d billing_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          git rev-parse HEAD
+          node --check src/routes/billing.js
+          node --test integration/aca-billing-period-overview.test.js
