@@ -692,7 +692,7 @@ if (branch === "ack") {
     console.log("🗣️ [twilio] about to call synthesizeSpeech", {
       callSid: activeCallSid,
       streamSid: activeStreamSid,
-      replyPreview: String(shapedReply || "").slice(0, 120),
+      replyPresent: Boolean(shapedReply),
       hasReply: !!shapedReply,
       langCode: tenantLangCode,
       tenantId,
@@ -1387,7 +1387,7 @@ if (!isMeaningfulVoiceUtterance(finalVoiceText)) {
   try {
     pushTwilioDebug("dispatch_turn", {
       callSid: activeCallSid,
-      text: finalVoiceText.slice(0, 120),
+      received: Boolean(finalVoiceText),
     });
 
     const finalResult = handleTranscriptFinal(activeCallSid, finalVoiceText);
