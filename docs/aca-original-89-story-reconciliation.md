@@ -21,7 +21,7 @@ Canonical source: docs/aca-original-89-story-register.md at eca309c3217b86fe2bd6
 | ACA-015 | Fix phone-number accumulation edge cases. | V | 7263180251 and 7263328628: capture and accumulation regression PASS; offline scope |
 | ACA-016 | Prevent repeated questions. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-017 | Support caller corrections. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
-| ACA-018 | Validate dates, times, and time zones. | P | PR185 4102f7c0: explicit temporal validation committed; targeted CI pending, natural-language/timezone conversion remains partial |
+| ACA-018 | Validate dates, times, and time zones. | P | PR185 4102f7c0: explicit temporal validation committed; CI 46315792996 job 141512246582: 3/3 PASS; natural-language/timezone conversion remains partial |
 | ACA-019 | Verify workflow state transitions. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-020 | Implement clarification and recovery behavior. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-021 | Verify confirmation summaries. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
