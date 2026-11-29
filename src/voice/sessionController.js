@@ -1357,14 +1357,25 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
   session.lastCallerText = utterance;
   if (session.workflowStatus === "ready_for_confirmation" &&
       !session.confirmationBlocked && /^(yes|yes please|correct|that is correct|that's correct|okay|ok)[.!]?$/i.test(utterance)) {
+    let scheduling;
     try {
+      scheduling = await require("./schedulingBoundary").createSchedulingBoundary()(routing, session.active_intent, session.slots);
+      if (scheduling.status === "clarify_schedule") {
+        return { shouldSpeak: true, replyText: "Could you confirm the full date and time, including AM or PM if needed?", replyType: "repair" };
+      }
+      if (scheduling.status === "clarify_reference") {
+        return { shouldSpeak: true, replyText: "Could you provide the booking reference for staff review?", replyType: "repair" };
+      }
+      if (scheduling.status === "unavailable") {
+        return { shouldSpeak: true, replyText: "That time is unavailable. Would you prefer another time?", replyType: "repair" };
+      }
       await require("./confirmedRequestStore").saveConfirmedRequest(routing, session.active_intent, session.slots);
     } catch {
       return { shouldSpeak: true, replyText: "I could not save your request yet. Would you like me to try again?", replyType: "request_save_failed" };
     }
     session.workflowStatus = "details_confirmed";
     session.lastAskedSlot = null;
-    return { shouldSpeak: true, replyText: "Thank you. Your request has been recorded. Availability and fulfillment are not yet confirmed.", replyType: "details_confirmed" };
+    return { shouldSpeak: true, replyText: scheduling.status === "staff_review" ? "Your change request has been recorded for staff review. Your existing booking has not been changed." : "Thank you. Your request has been recorded. Availability and fulfillment are not yet confirmed.", replyType: "details_confirmed" };
   }
   if (session.workflowStatus === "details_confirmed" && /^(yes|correct|okay|ok)[.!]?$/i.test(utterance)) {
     return { shouldSpeak: true, replyText: "Is there anything else I can help with?", replyType: "acknowledgement" };
