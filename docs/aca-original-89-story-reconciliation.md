@@ -60,8 +60,8 @@ Canonical source: docs/aca-original-89-story-register.md at eca309c3217b86fe2bd6
 | ACA-054 | Audit existing dashboard functionality. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-055 | Implement tenant onboarding. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-056 | Build business knowledge/configuration management. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
-| ACA-057 | Display call history and summaries. | P | Dashboard inventory exists; admin /data returns empty entries; tenant call-history acceptance not established |
-| ACA-058 | Display bookings, requests, and leads. | P | Durable request component evidence; dashboard display not established |
+| ACA-057 | Display call history and summaries. | P | Dashboard inventory exists; admin /data returns empty entries; tenant call-history acceptance not established; PR190 917144b0 CI 46317502758: 2/2 PASS, privacy-minimized recorded request history only; all-call history and summaries not implemented or verified by this change. |
+| ACA-058 | Display bookings, requests, and leads. | P | Durable request component evidence; dashboard display not established; PR190 917144b0 CI 46317502758: 2/2 PASS, authenticated request overview and UI committed; actual PostgreSQL and browser acceptance, authoritative booking/lead classifications remain open. |
 | ACA-059 | Implement user roles and permissions. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-060 | Add operational analytics. | I | 7201588594; 7178873594; 7151522037; inventory or component evidence, not full story acceptance |
 | ACA-061 | Audit credentials and secrets. | P | 7201588594; 7201542934; missing or partial acceptance evidence |
