@@ -1,5 +1,6 @@
 // src/voice/slotEnforcement.js
 
+const {temporalSlotValid,isTemporalSlot}=require("./temporalSlotPolicy");
 const callerNumberPolicy = require("./callerNumberPolicy");
 const { getBusinessSlotProfile } = require("./businessSlotProfiles");
 
@@ -29,7 +30,7 @@ function isSlotFilled(slotName, slots) {
     return isPhoneComplete(value);
   }
 
-  return isMeaningful(value);
+  return isMeaningful(value) && (!isTemporalSlot(slotName) || temporalSlotValid(slotName,value));
 }
 
 function getMissingRequiredSlots(businessType, slots) {
