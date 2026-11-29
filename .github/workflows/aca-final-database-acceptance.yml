@@ -1,0 +1,47 @@
+name: ACA six skipped database gates acceptance
+on:
+  pull_request:
+    branches: [aca-cm-001-callback-integrated-corrective]
+permissions:
+  contents: read
+jobs:
+  database:
+    if: github.head_ref == 'aca-cm-001-final-database-acceptance' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: onboarding_test
+          POSTGRES_PASSWORD: onboarding_test_only
+          POSTGRES_DB: onboarding_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U onboarding_test -d onboarding_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Initialize disposable databases
+        run: |
+          git rev-parse HEAD
+          node -e "const {Client}=require('pg');const fs=require('fs');(async()=>{const c=new Client({connectionString:'postgres://onboarding_test:onboarding_test_only@127.0.0.1:5432/onboarding_test'});await c.connect();try{await c.query(fs.readFileSync('migrations/draft_onboarding_challenges.sql','utf8'));await c.query('CREATE DATABASE aca_rate_limit_ci')}finally{await c.end()}})().catch(e=>{console.error(e.message);process.exitCode=1})"
+          node -e "const {Client}=require('pg');(async()=>{const c=new Client({connectionString:'postgres://onboarding_test:onboarding_test_only@127.0.0.1:5432/aca_rate_limit_ci'});await c.connect();try{await c.query(require('fs').readFileSync('migrations/draft_aca_rate_limit_buckets.sql','utf8'))}finally{await c.end()}})().catch(e=>{console.error(e.message);process.exitCode=1})"
+      - name: Onboarding database gates
+        env:
+          RUN_ONBOARDING_STAGING_INTEGRATION: '1'
+          ONBOARDING_STAGING_DATABASE_URL: postgres://onboarding_test:onboarding_test_only@127.0.0.1:5432/onboarding_test
+        run: node --test test/onboarding-postgres.integration.test.js
+      - name: Rate limiting database gates
+        env:
+          RUN_RATE_LIMIT_CI: '1'
+          RATE_LIMIT_CI_DATABASE_URL: postgres://onboarding_test:onboarding_test_only@127.0.0.1:5432/aca_rate_limit_ci
+        run: node --test --test-name-pattern='shared PostgreSQL|billing pre-authentication' test/postgres-rate-limit.integration.test.js
