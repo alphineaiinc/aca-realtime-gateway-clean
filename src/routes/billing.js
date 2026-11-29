@@ -250,4 +250,6 @@ router.get("/document/:id", billingIpRateLimit, authenticate, rateLimit, async(r
 // Read-only metered usage estimate; never issues invoices or accepts client rates.
 router.get("/period-overview", billingIpRateLimit, authenticate, rateLimit,
  require("../brain/billingPeriodOverview").createPeriodOverview((...args)=>pool.query(...args)));
+router.get("/subscriptions", billingIpRateLimit, authenticate, rateLimit,
+ require("../brain/subscriptionOverview").createSubscriptionOverview((...args)=>pool.query(...args)));
 module.exports=router;
