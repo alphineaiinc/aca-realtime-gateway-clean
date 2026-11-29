@@ -1679,10 +1679,7 @@ ws.__sttStream = createStreamingTranscriber({
 
   onInterim: (text) => {
     if (!streamActive || !routingReady || guard.closed) return;
-    console.log("[stt][interim]", {
-  callSid: activeCallSid,
-  text,
-});
+    console.log("[stt][interim]", { received: true });
  if (isPlaybackLocked(ws)) {
   console.log("[voice][dispatch_blocked_playback_lock]", {
     callSid: activeCallSid,
@@ -1708,10 +1705,7 @@ ws.__sttStream = createStreamingTranscriber({
 
   onFinal: (text) => {
     if (!streamActive || !routingReady || guard.closed) return;
-  console.log("[stt][final]", {
-    callSid: activeCallSid,
-    text,
-  });
+  console.log("[stt][final]", { received: true });
 
   if (isPlaybackLocked(ws)) return;
 
@@ -1798,11 +1792,7 @@ ws.__sttStream = createStreamingTranscriber({
 
   onSpeechEnd: () => {
     if (!streamActive || !routingReady || guard.closed) return;
-    console.log("[stt][speech_end]", {
-  callSid: activeCallSid,
-  interim: ws.__streamingInterim,
-  final: ws.__streamingFinal,
-});
+    console.log("[stt][speech_end]", { received: true });
     ws.__speechActive = false;
     ws.__lastSpeechEndAt = Date.now();
 
