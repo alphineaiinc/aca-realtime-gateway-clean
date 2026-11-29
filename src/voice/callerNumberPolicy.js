@@ -307,7 +307,7 @@ function truncatePreservingNumbers(text, max) {
 // separators) with digit-count metadata. Used only on existing log sinks.
 function redactDigitRuns(text) {
   if (text === null || text === undefined) return text;
-  return String(text).replace(NUMBER_SPAN, (span) => {
+  return String(text).replace(/\b(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)(?:[\s,/_-]+(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)){3,}\b/gi, "[redacted spoken digits]").replace(NUMBER_SPAN, (span) => {
     const count = span.replace(/\D/g, "").length;
     return count >= 4 ? `[${count} digits]` : span;
   });
