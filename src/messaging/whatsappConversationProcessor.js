@@ -21,9 +21,9 @@ function createWhatsAppConversationProcessor({pool,syntheticEnabled=false,extrac
    if(schema.cluster_id!==row.workflow_id||schema.version!==row.workflow_version)throw Error("WORKFLOW_MISMATCH");
    const previous=(await c.query("SELECT * FROM public.aca_whatsapp_conversations WHERE account_id=$1 AND number_id=$2 AND tenant_id=$3 AND sender=$4 FOR UPDATE",key)).rows[0];
    const same=previous&&previous.workflow_id===row.workflow_id&&previous.workflow_version===row.workflow_version;
-   let reply,status="staff_review",intent=null,slots={},code=null;
+   let reply,status="staff_review",intent=null,slots={},code=null,escalate=false;
    const text=m.pending_text.trim();
-   if(same&&previous.confirmation_code&&text==="CONFIRM "+previous.confirmation_code){
+   if(same&&previous.confirmation_code&&new Date(previous.confirmation_expires_at).getTime()>Date.now()&&text==="CONFIRM "+previous.confirmation_code){
     // No automatic scheduling action or inferred booking.
     if(schema.scheduling?.intents?.[previous.intent])throw Error("SCHEDULING_REVIEW_REQUIRED");
     const checked=computeWorkflowState({clusterSchema:schema,session:{active_intent:previous.intent,slots:previous.slots},extraction:{}});
@@ -34,6 +34,9 @@ function createWhatsAppConversationProcessor({pool,syntheticEnabled=false,extrac
     const requestKey=createHash("sha256").update(JSON.stringify([m.account_id,m.number_id,m.message_id])).digest("hex");
     await c.query("WITH saved AS (INSERT INTO public.aca_customer_requests(tenant_id,channel,channel_request_key,workflow_id,workflow_version,intent,details) VALUES($1,'whatsapp',$2,$3,$4,$5,$6::jsonb) RETURNING id,tenant_id) INSERT INTO public.aca_request_outbox(request_id,tenant_id) SELECT id,tenant_id FROM saved",[tenantId,requestKey,row.workflow_id,row.workflow_version,checked.intent,JSON.stringify(details)]);
     reply="Your request has been recorded. Fulfillment is not confirmed.";status="confirmed";
+   }else if(/^CONFIRM\s/i.test(text)){
+    reply="Confirmation expired or invalid. Please review your request again.";
+    intent=same?previous.intent:null;slots=same?previous.slots:{};
    }else{
     const kb=await c.query("SELECT answer FROM public.kb_entries WHERE tenant_id=$1 AND lower(query_text)=lower($2) ORDER BY id LIMIT 2",[tenantId,text]);
     if(kb.rows.length===1&&typeof kb.rows[0].answer==="string"&&kb.rows[0].answer.length<=4000&&kb.rows[0].answer.trim()){reply=kb.rows[0].answer;intent=same?previous.intent:null;slots=same?previous.slots:{};}
@@ -42,18 +45,19 @@ function createWhatsAppConversationProcessor({pool,syntheticEnabled=false,extrac
      if(!extraction||typeof extraction.then==="function")throw Error("SYNC_FIXTURE_REQUIRED");
      const state=computeWorkflowState({clusterSchema:schema,session:same?{active_intent:previous.intent,slots:previous.slots}:{},extraction});
      intent=state.intent;slots=state.slots;
-     if(state.handoffRequired||!intent){reply="Your message needs staff review.";}
+     if(state.handoffRequired||!intent){reply="Your message needs staff review.";escalate=true;}
      else if(state.nextMissingSlot){reply=schema.intake_profile.slotQuestions[state.nextMissingSlot];}
      else if(state.confirmationPending&&!schema.scheduling?.intents?.[intent]){
       code=randomBytes(12).toString("hex");
       reply="Review your request: "+JSON.stringify(state.confirmationSlots)+". Reply CONFIRM "+code+" to record it.";
-     }else{reply="Your request needs staff review.";}
+     }else{reply="Your request needs staff review.";escalate=true;}
     }
    }
    if(typeof reply!=="string"||!reply.length||reply.length>4000)throw Error("INVALID_REPLY");
-   await c.query("INSERT INTO public.aca_whatsapp_conversations(account_id,number_id,tenant_id,sender,workflow_id,workflow_version,intent,slots,confirmation_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9) ON CONFLICT(account_id,number_id,tenant_id,sender) DO UPDATE SET workflow_id=EXCLUDED.workflow_id,workflow_version=EXCLUDED.workflow_version,intent=EXCLUDED.intent,slots=EXCLUDED.slots,confirmation_code=EXCLUDED.confirmation_code,updated_at=now()",[...key,row.workflow_id,row.workflow_version,intent,JSON.stringify(slots),code]);
+   await c.query("INSERT INTO public.aca_whatsapp_conversations(account_id,number_id,tenant_id,sender,workflow_id,workflow_version,intent,slots,confirmation_code,confirmation_expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,CASE WHEN $9::text IS NULL THEN NULL ELSE now()+interval '10 minutes' END) ON CONFLICT(account_id,number_id,tenant_id,sender) DO UPDATE SET workflow_id=EXCLUDED.workflow_id,workflow_version=EXCLUDED.workflow_version,intent=EXCLUDED.intent,slots=EXCLUDED.slots,confirmation_code=EXCLUDED.confirmation_code,confirmation_expires_at=EXCLUDED.confirmation_expires_at,updated_at=now()",[...key,row.workflow_id,row.workflow_version,intent,JSON.stringify(slots),code]);
    await c.query("INSERT INTO public.aca_whatsapp_replies(account_id,message_id,tenant_id,body) VALUES($1,$2,$3,$4)",[m.account_id,m.message_id,tenantId,reply]);
    await c.query("UPDATE public.aca_whatsapp_inbound SET state='staff_review',workflow_id=$3,workflow_version=$4,workflow_status=$5 WHERE account_id=$1 AND message_id=$2",[m.account_id,m.message_id,row.workflow_id,row.workflow_version,status]);
+   if(escalate)await c.query("INSERT INTO public.aca_whatsapp_escalations(account_id,message_id,tenant_id) VALUES($1,$2,$3)",[m.account_id,m.message_id,tenantId]);
    await c.query("COMMIT");return {status};
   }catch{if(c)try{await c.query("ROLLBACK")}catch{}return {status:"unavailable"};}finally{if(c)c.release();}
  };
