@@ -18,6 +18,17 @@ function validateWorkflowSchema(schema) {
   }
   const validSlots = (list) => Array.isArray(list) && new Set(list).size === list.length &&
     list.every((s) => slots.includes(s));
+  if (schema.scheduling !== undefined) {
+    const c=schema.scheduling;
+    if (!plain(c)||Object.keys(c).some(k=>!["timeZone","intents"].includes(k))||typeof c.timeZone!=="string"||!plain(c.intents)) throw new Error("INVALID_SCHEDULING_CONFIG");
+    try { new Intl.DateTimeFormat("en",{timeZone:c.timeZone}); } catch { throw new Error("INVALID_SCHEDULING_CONFIG"); }
+    for(const [key,action] of Object.entries(c.intents)){
+      const i=schema.intents.find(x=>x.intent===key);
+      if(!i||!["availability","cancel_request","reschedule_request"].includes(action))throw new Error("INVALID_SCHEDULING_CONFIG");
+      const required=action==="availability"?["date","time"]:action==="cancel_request"?["booking_reference"]:["booking_reference","date","time"];
+      if(!required.every(k=>i.required_slots.includes(k)))throw new Error("INVALID_SCHEDULING_CONFIG");
+    }
+  }
   const intents = new Set();
   for (const intent of schema.intents) {
     if (!plain(intent) || !name.test(intent.intent || "") || intents.has(intent.intent) ||
