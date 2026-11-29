@@ -284,7 +284,7 @@ function renderSpoken(raw) {
   return `${parsed.hasPlus ? "plus " : ""}${spellDigits(digits)}`;
 }
 
-const NUMBER_SPAN = /(?:\bplus\s+|\+)?\d(?:[\d\s().,-]*\d)?/gi;
+const NUMBER_SPAN = /(?:\bplus\s+|\+)?\d(?:[\d\s().,/_-]*\d)?/gi;
 
 // Cuts text to max characters without ending inside a digit sequence: a
 // number that does not fit is removed whole rather than cut.
@@ -316,6 +316,7 @@ function redactDigitRuns(text) {
 function redactForLog(value, depth = 0) {
   if (depth > 6) return "[redacted]";
   if (typeof value === "string") return redactDigitRuns(value);
+  if (typeof value === "number" || typeof value === "bigint") return "[redacted numeric value]";
   if (Array.isArray(value)) return value.map((v) => redactForLog(v, depth + 1));
   if (value && typeof value === "object") {
     const out = {};
