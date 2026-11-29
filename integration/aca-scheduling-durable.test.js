@@ -13,7 +13,7 @@ test("actual PostgreSQL controller confirmation concurrency and reschedule reque
  let calls=0,enter,release;const entered=new Promise(r=>enter=r),gate=new Promise(r=>release=r);
  const registry=createSchedulingRegistry([{tenantId:1,workflowId:"fixture",workflowVersion:1,lookupAvailability:async i=>{calls++;enter();await gate;return {...i,status:"available",expiresAt:Date.now()+60000}}}]);
  const original=Module._load,target=require.resolve("../src/voice/sessionController");
- Module._load=function(request,parent){if(parent?.filename===target){if(request==="./workflowExtractor"||request==="./workflowReplyComposer")return {};if(request==="./schedulingRegistry")return {defaultRegistry:registry};if(request==="./confirmedRequestStore")return {saveConfirmedRequest:(...a)=>saveConfirmedRequest(...a,pool.query.bind(pool))};}return original.apply(this,arguments)};
+ Module._load=function(request,parent){if(parent?.filename===target){if(request==="./workflowExtractor"||request==="./workflowReplyComposer")return {};if(request==="./schedulingStartup")return {getScheduling:()=>registry};if(request==="./confirmedRequestStore")return {saveConfirmedRequest:(...a)=>saveConfirmedRequest(...a,pool.query.bind(pool))};}return original.apply(this,arguments)};
  t.after(()=>{Module._load=original;delete require.cache[target]});
  const controller=require(target),store=require("../src/voice/voiceSessionStore");
  let n=0;
