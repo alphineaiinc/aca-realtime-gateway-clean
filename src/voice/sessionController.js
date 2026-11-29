@@ -1371,7 +1371,7 @@ async function handleCallerTurnInternal({ callSid, businessId = null, transcript
     const confirmedIntent = session.active_intent;
     const confirmedSlots = Object.freeze({ ...session.slots });
     try {
-      scheduling = await require("./schedulingRegistry").defaultRegistry.evaluate(routing, confirmedIntent, confirmedSlots);
+      scheduling = await require("./schedulingStartup").getScheduling().evaluate(routing, confirmedIntent, confirmedSlots);
       if (scheduling.status === "clarify_schedule") {
         return { shouldSpeak: true, replyText: "Could you confirm the full date and time, including AM or PM if needed?", replyType: "repair" };
       }
