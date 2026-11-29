@@ -45,6 +45,7 @@ const REAL_ALLOWED = new Set([
   "src/voice/slotEnforcement.js",
   "src/voice/businessSlotProfiles.js",
   "src/voice/callerNumberPolicy.js",
+  "src/voice/temporalSlotPolicy.js",
 ]);
 
 // Modules that exist only on some lineages; harmless stubs keep the harness

@@ -1,0 +1,24 @@
+name: ACA integrated callback corrective acceptance
+on:
+  pull_request:
+    branches: [aca-cm-001-consolidated-corrective]
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.head_ref == 'aca-cm-001-callback-integrated-corrective' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          git rev-parse HEAD
+          node --check test/caller-number-policy.test.js
+          npm test
