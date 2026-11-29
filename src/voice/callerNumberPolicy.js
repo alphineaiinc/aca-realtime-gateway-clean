@@ -214,7 +214,7 @@ function toStoredForm(raw) {
 // input: { text, source: "interim" | "final", seq }
 function accumulate(state, input) {
   const prev = state || { digits: "", hasPlus: false, overflow: false, last: null };
-  const { text, source = "final", seq = null } = input || {};
+  const { text, source = "final", seq = null, segment = null } = input || {};
   if (prev.last && seq !== null && prev.last.seq === seq) return prev; // re-dispatch
 
   const parsed = parse(text);
@@ -225,8 +225,8 @@ function accumulate(state, input) {
   if (
     prev.last &&
     prev.last.source === "interim" &&
-    source === "final" &&
-    parsed.digits.startsWith(prev.last.digits)
+    (source === "final" || source === "interim") &&
+    segment !== null && prev.last.segment === segment
   ) {
     start = prev.last.start;
     base = base.slice(0, start);
@@ -244,7 +244,7 @@ function accumulate(state, input) {
     digits,
     hasPlus,
     overflow,
-    last: { source, seq, digits: parsed.digits, start },
+    last: { source, seq, segment, digits: parsed.digits, start },
   };
 }
 
