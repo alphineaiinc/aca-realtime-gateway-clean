@@ -1334,7 +1334,17 @@ function handleCallEnded(callSid) {
   logEvent(callSid, "CALL_ENDED");
 }
 
-async function handleCallerTurn({ callSid, businessId = null, transcript, meta = {} }) {
+// Serialize caller turns per actual session, not caller-supplied metadata.
+const activeCallerTurns = new WeakSet();
+async function handleCallerTurn(args) {
+  const session = getSession(args.callSid);
+  if (!session) return handleCallerTurnInternal(args);
+  if (activeCallerTurns.has(session)) return { shouldSpeak: false, replyText: "", replyType: "turn_in_progress" };
+  activeCallerTurns.add(session);
+  try { return await handleCallerTurnInternal(args); }
+  finally { activeCallerTurns.delete(session); }
+}
+async function handleCallerTurnInternal({ callSid, businessId = null, transcript, meta = {} }) {
   const session = getSession(callSid);
 
   if (!session) {
@@ -1358,8 +1368,10 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
   if (session.workflowStatus === "ready_for_confirmation" &&
       !session.confirmationBlocked && /^(yes|yes please|correct|that is correct|that's correct|okay|ok)[.!]?$/i.test(utterance)) {
     let scheduling;
+    const confirmedIntent = session.active_intent;
+    const confirmedSlots = Object.freeze({ ...session.slots });
     try {
-      scheduling = await require("./schedulingRegistry").defaultRegistry.evaluate(routing, session.active_intent, session.slots);
+      scheduling = await require("./schedulingRegistry").defaultRegistry.evaluate(routing, confirmedIntent, confirmedSlots);
       if (scheduling.status === "clarify_schedule") {
         return { shouldSpeak: true, replyText: "Could you confirm the full date and time, including AM or PM if needed?", replyType: "repair" };
       }
@@ -1369,7 +1381,8 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
       if (scheduling.status === "unavailable") {
         return { shouldSpeak: true, replyText: "That time is unavailable. Would you prefer another time?", replyType: "repair" };
       }
-      await require("./confirmedRequestStore").saveConfirmedRequest(routing, session.active_intent, session.slots);
+      if (getSession(callSid) !== session) return { shouldSpeak: false, replyText: "", replyType: "session_ended" };
+      await require("./confirmedRequestStore").saveConfirmedRequest(routing, confirmedIntent, confirmedSlots);
     } catch {
       return { shouldSpeak: true, replyText: "I could not save your request yet. Would you like me to try again?", replyType: "request_save_failed" };
     }
