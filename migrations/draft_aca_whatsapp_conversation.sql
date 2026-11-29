@@ -8,7 +8,8 @@ CREATE UNIQUE INDEX aca_request_channel_key ON public.aca_customer_requests(tena
 CREATE TABLE public.aca_whatsapp_conversations (
  account_id text NOT NULL,number_id text NOT NULL,tenant_id integer NOT NULL,sender text NOT NULL,
  workflow_id text NOT NULL,workflow_version integer NOT NULL,intent text,slots jsonb NOT NULL DEFAULT '{}',
- confirmation_code text,updated_at timestamptz NOT NULL DEFAULT now(),
+ confirmation_code text, confirmation_expires_at timestamptz,
+ CHECK ((confirmation_code IS NULL)=(confirmation_expires_at IS NULL)),updated_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(account_id,number_id,tenant_id,sender),
  FOREIGN KEY(account_id,number_id,tenant_id,sender) REFERENCES public.aca_whatsapp_consents(account_id,number_id,tenant_id,sender)
 );
