@@ -247,4 +247,7 @@ router.get("/document/:id", billingIpRateLimit, authenticate, rateLimit, async(r
   return res.send(Buffer.from(await doc.save()));
  }catch{return res.status(503).json({ok:false,error:"Invoice unavailable"});}
 });
+// Read-only metered usage estimate; never issues invoices or accepts client rates.
+router.get("/period-overview", billingIpRateLimit, authenticate, rateLimit,
+ require("../brain/billingPeriodOverview").createPeriodOverview((...args)=>pool.query(...args)));
 module.exports=router;
