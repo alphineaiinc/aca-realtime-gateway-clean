@@ -1,0 +1,35 @@
+name: ACA WhatsApp confirmation acceptance
+on:
+  pull_request:
+    branches: [aca-cm-001-whatsapp-durable-processing]
+permissions:
+  contents: read
+jobs:
+  isolated:
+    if: github.head_ref == 'aca-cm-001-whatsapp-confirmation' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: restore_fixture
+          POSTGRES_PASSWORD: restore_fixture_only
+          POSTGRES_DB: restore_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U restore_fixture -d restore_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          git rev-parse HEAD
+          node --test integration/aca-whatsapp-confirmation.test.js
