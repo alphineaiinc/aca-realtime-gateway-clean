@@ -959,6 +959,18 @@ function normalizeExtractedSlotsForSession(session, rawSlots = {}) {
     normalized.phone = normalized.phone_number;
   }
 
+  // Restored from frozen PR #178: every phone entering session slots passes
+  // the central policy's stored form; values it rejects (e.g. over the E.164
+  // 15-digit ceiling) are dropped rather than stored.
+  if (normalized.phone !== undefined && normalized.phone !== null && normalizeText(normalized.phone)) {
+    const storedPhone = require("./callerNumberPolicy").toStoredForm(normalizeText(normalized.phone));
+    if (storedPhone === null) {
+      delete normalized.phone;
+    } else {
+      normalized.phone = storedPhone;
+    }
+  }
+
   if (!normalized.name && normalized.full_name) {
     normalized.name = normalized.full_name;
   }

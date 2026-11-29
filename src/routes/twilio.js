@@ -109,6 +109,8 @@ function pushTwilioDebug(event, details = {}) {
     event,
     ...sanitizeMetadata(details),
   };
+  // Closed set of fixed reason literals (issue #177 AC-12); never caller content.
+  if (details && details.reason === "phone_accumulating") entry.reason = "phone_accumulating";
 
   twilioDebugState.updatedAt = entry.ts;
   twilioDebugState.events.push(entry);
@@ -1226,9 +1228,13 @@ if (
     if (policy.looksLikeDateOrTime(finalVoiceText)) {
       resetPhoneCapture(ws);
     } else {
+      let newChunk = false;
+      let chunkHasNumber = false;
       if (ws.__callbackInputVersion !== dispatchedVersion) {
+        newChunk = true;
         const source = stripPhoneIntro(finalVoiceText);
         if (policy.parse(source).digits) {
+          chunkHasNumber = true;
           if (/\b(?:correction|actually|start over|my number is)\b/i.test(finalVoiceText)) ws.__callbackState = null;
           ws.__callbackState = policy.accumulate(ws.__callbackState, {text: source, seq: dispatchedVersion, source: ws.__callbackPendingSource || "final", segment: ws.__callbackPendingSegment ?? null});
         }
@@ -1237,8 +1243,30 @@ if (
       }
       const value = policy.captureValue(ws.__callbackState);
       const assessment = policy.assess(value);
-      const elapsed = Date.now() - ws.__phoneCaptureLastUpdatedAt;
-      if (elapsed < PHONE_CAPTURE_STALL_MS) {
+      // Decisions restored from frozen PR #178 (issue #177 AC-2/AC-3/AC-5/AC-12):
+      // a new chunk may settle the capture at once instead of waiting.
+      let settleNow = null; // "dispatch" | "repair" | "release"
+      if (newChunk && !chunkHasNumber) {
+        if (assessment.status === "complete") settleNow = "dispatch"; // caller moved on after a complete number
+        else if (/\b(book|appointment|cancel|change|reschedule|help|question|start over)\b/i.test(finalVoiceText)) settleNow = "release";
+        else settleNow = "repair"; // a partial is never silently discarded into a normal turn
+      } else if (newChunk && (ws.__callbackState?.overflow || assessment.status === "too_long" ||
+          (assessment.status === "ambiguous" && assessment.final))) {
+        settleNow = "repair"; // no further digit can repair the value
+      } else if (newChunk && assessment.status === "complete" && assessment.final) {
+        settleNow = "dispatch"; // no further digit could still make a valid number
+      } else if (newChunk) {
+        pushTwilioDebug("dispatch_skipped_incomplete", {
+          callSid: activeCallSid,
+          chars: value ? String(value).replace(/\D/g, "").length : 0,
+          reason: "phone_accumulating",
+          expectedSlot,
+        });
+      }
+      const elapsed = settleNow ? PHONE_CAPTURE_STALL_MS : Date.now() - ws.__phoneCaptureLastUpdatedAt;
+      if (settleNow === "release") {
+        resetPhoneCapture(ws);
+      } else if (elapsed < PHONE_CAPTURE_STALL_MS) {
         clearPendingVoiceTurn(ws);
         ws.__voiceTurnTimer = setTimeout(async () => {
           if (guard.closed || !streamActive || dispatchedVersion !== inputVersion) return;
@@ -1246,8 +1274,9 @@ if (
         }, PHONE_CAPTURE_STALL_MS - elapsed);
         return;
       }
+      else {
       if (ws.__dispatchInFlight || isPlaybackLocked(ws)) return;
-      if (assessment.status !== "complete" || ws.__callbackState?.overflow) {
+      if (settleNow === "repair" || assessment.status !== "complete" || ws.__callbackState?.overflow) {
         const repairAccepted = await synthesizeAndSendReply(ws, activeCallSid, activeStreamSid, tenantId, tenantLangCode, "Could you please repeat the full callback number?", "main");
         if (!repairAccepted || dispatchedVersion !== inputVersion || guard.closed || !streamActive) return;
         resetPhoneCapture(ws);
@@ -1258,6 +1287,7 @@ if (
         return;
       }
       finalVoiceText = value;
+      }
     }
   }
 

@@ -222,11 +222,18 @@ function accumulate(state, input) {
 
   let base = prev.digits;
   let start = base.length;
+  // Explicit segment provenance (lineage B) decides when it is supplied; with
+  // no provenance on either side, the frozen PR #178 rule applies: a final
+  // that starts with the interim's digits revises that interim.
+  const sameSegment = segment !== null && prev.last && prev.last.segment === segment;
+  const unprovenancedRevision =
+    segment === null && prev.last && (prev.last.segment === null || prev.last.segment === undefined) &&
+    source === "final" && parsed.digits.startsWith(prev.last.digits);
   if (
     prev.last &&
     prev.last.source === "interim" &&
     (source === "final" || source === "interim") &&
-    segment !== null && prev.last.segment === segment
+    (sameSegment || unprovenancedRevision)
   ) {
     start = prev.last.start;
     base = base.slice(0, start);
