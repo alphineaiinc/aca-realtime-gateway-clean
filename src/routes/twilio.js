@@ -1703,7 +1703,7 @@ ws.__sttStream = createStreamingTranscriber({
     } catch (err) {
       console.error(`${VOICE_LOG_PREFIX} streaming_final_dispatch_error`, {
         callSid: activeCallSid,
-        error: err?.message || String(err),
+        error: "dispatch_failed",
       });
     }
   }, isOpenTextSlot ? 220 : 90);
@@ -1769,7 +1769,7 @@ ws.__sttStream = createStreamingTranscriber({
         } catch (err) {
           console.error(`${VOICE_LOG_PREFIX} speech_end_dispatch_error`, {
             callSid: activeCallSid,
-            error: err?.message || String(err),
+            error: "dispatch_failed",
           });
         }
       }, 160);
