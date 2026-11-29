@@ -371,7 +371,7 @@ function updatePhoneCaptureFromUtterance(session, text) {
 
   if (nextDigits.length >= 10) {
     session.slots = session.slots || {};
-    session.slots.phone = nextDigits.slice(0, 10);
+    session.slots.phone = nextDigits;
     session.phoneCapture.active = false;
     return {
       changed: true,
@@ -1165,6 +1165,8 @@ function appendPhoneDigits(ws, text) {
 }
 
 function resetPhoneCapture(ws) {
+  ws.__callbackState = null;
+  ws.__callbackInputVersion = null;
   ws.__capturingPhone = false;
   ws.__phoneDigits = "";
   ws.__phoneCaptureStartedAt = 0;
@@ -1214,115 +1216,49 @@ if (
 
   
 
-  const incomingDigits = normalizePhoneDigits(finalVoiceText);
-
-  // =========================
-  // PHONE CAPTURE (NON-BLOCKING)
-  // =========================
-  if (!ws.__capturingPhone && startsPhoneCapture(finalVoiceText, expectedSlot)) {
-    ws.__capturingPhone = true;
-    ws.__phoneCaptureStartedAt = now;
-    ws.__phoneCaptureLastUpdatedAt = now;
-    ws.__phoneDigits = "";
-  }
-
-  if (ws.__capturingPhone) {
-    if (incomingDigits) {
-  appendPhoneDigits(ws, finalVoiceText);
-  ws.__phoneCaptureLastUpdatedAt = now;
-} else {
-  // 🚀 STOP phone capture if no digits are present
-  resetPhoneCapture(ws);
-}
-    let digits = ws.__phoneDigits || "";
-
-    if (digits.length === 11 && digits.startsWith("1")) {
-      digits = digits.slice(1);
-      ws.__phoneDigits = digits;
-    }
-
-   if (digits.length >= 10) {
-  finalVoiceText = digits.slice(0, 10);
-  resetPhoneCapture(ws);
-} else {
-  pushTwilioDebug("dispatch_skipped_incomplete", {
-    callSid: activeCallSid,
-    text: finalVoiceText,
-    reason: "phone_accumulating",
-    expectedSlot,
-  });
-
-  // ✅ BLOCK ONLY numeric-only fragments
-  // 🚀 keep phone capture active until full number is collected
-// 🚀 STRICT phone capture lock (final fix)
-
-const digitsNow = normalizePhoneDigits(finalVoiceText);
-
-// Detect true intent switch
-const looksLikeNewIntent =
-  /\b(book|appointment|cancel|change|reschedule|help|question|start over)\b/i.test(
-    finalVoiceText
-  );
-
-// Detect conversational noise (should NOT trigger dispatch)
-const isPhoneConversationNoise =
-  /\b(phone|number|said|told|did you|get it|hear me)\b/i.test(finalVoiceText);
-
-// 🔴 HARD LOCK until phone is complete
-if (ws.__capturingPhone && (ws.__phoneDigits || "").length < 10) {
-    // 🔥 ADD THIS BLOCK RIGHT HERE (TOP OF PHONE CAPTURE BLOCK)
-  const digits = (ws.__phoneDigits || "").replace(/\D/g, "");
-
-  if (digits.length >= 10) {
-    resetPhoneCapture(ws);
-
-    await synthesizeAndSendReply(
-      ws,
-      activeCallSid,
-      activeStreamSid,
-      tenantId,
-      tenantLangCode,
-      "Got it. Let me confirm your booking.",
-      "main"
-    );
-
-    ws.__pendingVoiceTranscript = digits;
-    ws.__pendingVoiceTranscriptStartedAt = Date.now();
-    return;
-  }
-
-  const noNewDigits = !incomingDigits;
-  const stalledForMs = Date.now() - (ws.__phoneCaptureLastUpdatedAt || ws.__phoneCaptureStartedAt || Date.now());
-
-  const askingAboutPhone =
-    /\b(phone|number|did you get|are you there|hello|can you hear me)\b/i.test(finalVoiceText);
-
-  if (!looksLikeNewIntent) {
-    if (noNewDigits && (askingAboutPhone || stalledForMs >= PHONE_CAPTURE_STALL_MS)) {
+  const policy = require("../voice/callerNumberPolicy");
+  if (!isPhoneSlot(expectedSlot)) resetPhoneCapture(ws);
+  if (isPhoneSlot(expectedSlot) && (ws.__capturingPhone || startsPhoneCapture(finalVoiceText, expectedSlot))) {
+    if (!ws.__capturingPhone) {
       resetPhoneCapture(ws);
-
-      const repairAccepted = await synthesizeAndSendReply(
-        ws,
-        activeCallSid,
-        activeStreamSid,
-        tenantId,
-        tenantLangCode,
-        "I only got part of the number. Could you please repeat the full 10-digit phone number?",
-        "main"
-      );
-
-      if (!repairAccepted || dispatchedVersion !== inputVersion) return;
-      ws.__pendingVoiceTranscript = "";
-      ws.__pendingVoiceTranscriptStartedAt = 0;
-      ws.__streamingInterim = "";
-      ws.__streamingFinal = "";
-      return;
+      ws.__capturingPhone = true;
     }
-
-    return;
-  }
-}
-}
+    if (policy.looksLikeDateOrTime(finalVoiceText)) {
+      resetPhoneCapture(ws);
+    } else {
+      if (ws.__callbackInputVersion !== dispatchedVersion) {
+        const source = stripPhoneIntro(finalVoiceText);
+        if (policy.parse(source).digits) {
+          if (/\\b(?:correction|actually|start over|my number is)\\b/i.test(finalVoiceText)) ws.__callbackState = null;
+          ws.__callbackState = policy.accumulate(ws.__callbackState, {text: source, seq: dispatchedVersion});
+        }
+        ws.__callbackInputVersion = dispatchedVersion;
+        ws.__phoneCaptureLastUpdatedAt = now;
+      }
+      const value = policy.captureValue(ws.__callbackState);
+      const assessment = policy.assess(value);
+      const elapsed = Date.now() - ws.__phoneCaptureLastUpdatedAt;
+      if (elapsed < PHONE_CAPTURE_STALL_MS) {
+        clearPendingVoiceTurn(ws);
+        ws.__voiceTurnTimer = setTimeout(async () => {
+          if (guard.closed || !streamActive || dispatchedVersion !== inputVersion) return;
+          await dispatchPendingVoiceTurn();
+        }, PHONE_CAPTURE_STALL_MS - elapsed);
+        return;
+      }
+      if (ws.__dispatchInFlight || isPlaybackLocked(ws)) return;
+      if (assessment.status !== "complete" || ws.__callbackState?.overflow) {
+        const repairAccepted = await synthesizeAndSendReply(ws, activeCallSid, activeStreamSid, tenantId, tenantLangCode, "Could you please repeat the full callback number?", "main");
+        if (!repairAccepted || dispatchedVersion !== inputVersion || guard.closed || !streamActive) return;
+        resetPhoneCapture(ws);
+        ws.__pendingVoiceTranscript = "";
+        ws.__pendingVoiceTranscriptStartedAt = 0;
+        ws.__streamingInterim = "";
+        ws.__streamingFinal = "";
+        return;
+      }
+      finalVoiceText = value;
+    }
   }
 
   // =========================
