@@ -16,10 +16,18 @@ async function readAll({fetchImpl,token,scope}){
  const [owner,repo]=scope.repository.split('/');
  const url=new URL(API+'/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo)+'/pulls');
  url.searchParams.set('state','all');url.searchParams.set('per_page','100');
- const response=await fetchImpl(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(10000),headers:{accept:'application/vnd.github+json',authorization:'Bearer '+token,'x-github-api-version':'2022-11-28'}});
- if(!response||response.status!==200)throw Error('GitHub publication evidence unavailable');
- const rows=await boundedRead(response);if(!Array.isArray(rows)||rows.length>=100||/rel="next"/i.test(response.headers?.get('link')||''))throw Error('GitHub publication evidence incomplete; pagination required');
- if(rows.some(p=>!p||!Number.isSafeInteger(p.number)||p.number<1||!p.base||!p.head)||new Set(rows.map(p=>p.number)).size!==rows.length)throw Error('Malformed or duplicate publication evidence');
+ const rows=[];const seen=new Set();const MAX_PAGES=20;
+ for(let page=1;page<=MAX_PAGES;page++){
+  url.searchParams.set('page',String(page));
+  const response=await fetchImpl(new URL(url),{method:'GET',redirect:'error',signal:AbortSignal.timeout(10000),headers:{accept:'application/vnd.github+json',authorization:'Bearer '+token,'x-github-api-version':'2022-11-28'}});
+  if(!response||response.status!==200)throw Error('GitHub publication evidence unavailable');
+  const batch=await boundedRead(response);
+  if(!Array.isArray(batch)||batch.length>100||batch.some(p=>!p||!Number.isSafeInteger(p.number)||p.number<1||!p.base||!p.head))throw Error('Malformed publication evidence');
+  for(const p of batch){if(seen.has(p.number))throw Error('Duplicate publication evidence');seen.add(p.number);rows.push(p);}
+  const next=/rel="next"/i.test(response.headers?.get('link')||'');
+  if(!next&&batch.length<100)break;
+  if(page===MAX_PAGES)throw Error('GitHub publication evidence incomplete; page limit');
+ }
  // Preserve conflicting candidates rather than filtering them out by repository or base branch.
  return rows.filter(p=>p.head.ref===scope.headBranch||typeof p.body==='string'&&p.body.includes('Evidence binding: '+scope.binding));
 }
