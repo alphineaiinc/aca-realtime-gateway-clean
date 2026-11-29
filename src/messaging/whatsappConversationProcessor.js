@@ -1,9 +1,10 @@
 "use strict";
 const {randomBytes,createHash}=require("node:crypto");
+const {searchTenantEmbedding}=require("./sharedTenantEmbedding");
 const {validateWorkflowSchema}=require("../voice/clusterSchemaLoader");
 const {computeWorkflowState}=require("../voice/workflowStateEngine");
 // Synthetic-only synchronous extraction: no network callback or provider client.
-function createWhatsAppConversationProcessor({pool,syntheticEnabled=false,extract}={}){
+function createWhatsAppConversationProcessor({pool,syntheticEnabled=false,extract,fixtureEmbedding}={}){
  return async function processOne(tenantId){
   if(syntheticEnabled!==true)return {status:"disabled"};
   if(!Number.isSafeInteger(tenantId)||tenantId<1||typeof extract!=="function")return {status:"denied"};
@@ -41,6 +42,18 @@ function createWhatsAppConversationProcessor({pool,syntheticEnabled=false,extrac
     const kb=await c.query("SELECT answer FROM public.kb_entries WHERE tenant_id=$1 AND lower(query_text)=lower($2) ORDER BY id LIMIT 2",[tenantId,text]);
     if(kb.rows.length===1&&typeof kb.rows[0].answer==="string"&&kb.rows[0].answer.length<=4000&&kb.rows[0].answer.trim()){reply=kb.rows[0].answer;intent=same?previous.intent:null;slots=same?previous.slots:{};}
     else{
+     // Synthetic vectors only; no live embedding provider within the transaction.
+     let semantic=null;
+     if(typeof fixtureEmbedding==="function"&&(!same||!previous.intent)){
+      const vector=fixtureEmbedding(text);
+      if(vector!==null&&vector!==undefined){
+       const matches=await searchTenantEmbedding({query:c.query.bind(c),tenantId,embedding:vector,topK:2});
+       // A match is evidence for staff review, not permission to invent a booking or auto-answer.
+       if(matches.length&&typeof matches[0].content==="string"&&matches[0].content.trim()&&matches[0].content.length<=4000)semantic=matches[0].content;
+      }
+     }
+     if(semantic!==null){reply="Related business information: "+semantic; if(reply.length>4000)throw Error("INVALID_REPLY");}
+     else{
      const extraction=extract(Object.freeze({tenantId,text,schema:JSON.parse(JSON.stringify(schema))}));
      if(!extraction||typeof extraction.then==="function")throw Error("SYNC_FIXTURE_REQUIRED");
      const state=computeWorkflowState({clusterSchema:schema,session:same?{active_intent:previous.intent,slots:previous.slots}:{},extraction});
@@ -51,6 +64,7 @@ function createWhatsAppConversationProcessor({pool,syntheticEnabled=false,extrac
       code=randomBytes(12).toString("hex");
       reply="Review your request: "+JSON.stringify(state.confirmationSlots)+". Reply CONFIRM "+code+" to record it.";
      }else{reply="Your request needs staff review.";escalate=true;}
+     }
     }
    }
    if(typeof reply!=="string"||!reply.length||reply.length>4000)throw Error("INVALID_REPLY");
