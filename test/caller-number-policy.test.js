@@ -793,13 +793,21 @@ test("AC-8 T-B composer confirmation prompt renders the phone deterministically"
 test("AC-9 T-B a long composed confirmation never ends mid-number", async (t) => {
   const longReply =
     "Thank you Alex, I have a table for two tomorrow at seven in the evening, and your contact number is plus 234, 803 123 4567. Is that right?";
+  // Lineage B reconciliation (ACA-CM-001): lineage B never speaks a
+  // confirmation while a required slot is missing (confirmationBlocked replaces
+  // the reply with the missing-slot question), so the turn must fill the last
+  // required slot to reach the real confirmation boundary. The composer still
+  // returns the long reply, and the assertion below is unchanged.
   const ctx = loadController(t, {
     schema: { extraRequired: ["special_requests"] },
     composerReply: longReply,
+    extraction: { intent: "reservation", slots: { special_requests: "none" } },
   });
   const { callSid } = startControllerCall(ctx, { ...BOOKING, phone: "+234" + NG_NSN }, "special_requests");
   const result = await ctx.controller.handleCallerTurn({ callSid, transcript: "nothing else" });
   const reply = result.replyText;
+  assert.equal(result.replyType, "confirmation", "the turn reaches the confirmation boundary");
+  assert.ok(reply.length > 120, "the confirmation exceeds the 120-character reply limit");
   const fullDigits = "234" + NG_NSN;
   const replyDigits = digitsOf(reply.replace(/\b(seven|two)\b/g, ""));
   assert.ok(
