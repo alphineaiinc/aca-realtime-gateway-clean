@@ -1,0 +1,25 @@
+name: ACA callback clean dependency verification
+on:
+  pull_request:
+    branches: [aca-cm-001-essential-callback-inactive]
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.head_ref == 'aca-cm-001-callback-clean-verification' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '5b48981b379a8539681ba03356e3d4521872015c'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          test "$(git rev-parse HEAD)" = '5b48981b379a8539681ba03356e3d4521872015c'
+          git rev-parse HEAD
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json
+          npm test
