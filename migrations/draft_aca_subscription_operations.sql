@@ -10,6 +10,7 @@ CREATE TABLE public.aca_subscription_operations (
  price_id text NOT NULL CHECK(price_id ~ '^price_[A-Za-z0-9]+$'),
  state text NOT NULL DEFAULT 'reserved' CHECK(state IN ('reserved','uncertain','confirmed')),
  result_subscription_id text,
+ sequence_id bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
  created_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(tenant_id,operation_id),
  FOREIGN KEY(tenant_id,customer_id,livemode) REFERENCES public.aca_stripe_customer_identity(tenant_id,stripe_customer_id,livemode) ON DELETE RESTRICT,

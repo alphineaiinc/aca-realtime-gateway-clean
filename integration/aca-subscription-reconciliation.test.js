@@ -1,0 +1,31 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const {Pool}=require("pg");
+const {createSubscriptionLifecycle,inactiveLifecycle}=require("../src/brain/subscriptionLifecycle");
+test("distinct lifecycle concurrency, reconciliation and synthetic admission",async t=>{
+ const pool=new Pool({connectionString:"postgres://lifecycle_fixture:lifecycle_fixture_only@127.0.0.1:5432/lifecycle_fixture",connectionTimeoutMillis:5000});
+ t.after(()=>pool.end());
+ await pool.query("CREATE TABLE public.master_tenants(id INTEGER PRIMARY KEY); INSERT INTO public.master_tenants VALUES(1),(2),(3); CREATE TABLE public.aca_stripe_invoice_bindings(tenant_id integer,stripe_customer_id text,livemode boolean)");
+ await pool.query(fs.readFileSync("migrations/draft_aca_stripe_customer_identity.sql","utf8"));
+ await pool.query(fs.readFileSync("migrations/draft_aca_subscription_operations.sql","utf8"));
+ await pool.query("INSERT INTO aca_stripe_customer_identity VALUES(1,'cus_one',false),(2,'cus_two',false),(3,'cus_live',true)");
+ let calls=0,entered,release,ambiguous=false,wrong=true;
+ const started=new Promise(r=>entered=r),hold=new Promise(r=>release=r);
+ const result=i=>({...i,subscriptionId:i.subscriptionId||"sub_one",status:i.action==="cancel"?"canceled":"active"});
+ const execute=async i=>{calls++;if(i.action==="create"){entered();await hold;}if(ambiguous)throw Error("synthetic timeout");return result(i)};
+ const policies=[{tenantId:1,priceId:"price_fixture"}];
+ const run=createSubscriptionLifecycle({pool,execute,reconcile:async i=>({...result(i),tenantId:wrong?2:i.tenantId}),policies,syntheticEnabled:true});
+ const req=(action,n)=>({tenantId:1,action,operationId:"fixture_operation_"+n});
+ assert.equal((await run.authorizeSynthetic(1)).allowed,false);
+ const first=run(req("create",1));
+ try{await Promise.race([started,first.then(()=>{throw Error("not started")})]);assert.equal((await run(req("create",2))).status,"not_reserved");assert.equal((await run(req("renew",3))).status,"not_reserved");assert.equal((await run.authorizeSynthetic(1)).allowed,false);}finally{release()}
+ assert.equal((await first).status,"confirmed");assert.equal((await run.authorizeSynthetic(1)).allowed,true);
+ ambiguous=true;assert.equal((await run(req("renew",4))).status,"uncertain");
+ assert.equal((await run.authorizeSynthetic(1)).allowed,false);
+ assert.equal((await run.reconcile(req("renew",4))).status,"uncertain");
+ wrong=false;const outcomes=await Promise.all([run.reconcile(req("renew",4)),run.reconcile(req("renew",4))]);assert.equal(outcomes.filter(x=>x.status==="confirmed").length,1);
+ assert.equal(calls,2);assert.equal((await run.authorizeSynthetic(1)).allowed,true);
+ ambiguous=false;assert.equal((await run(req("cancel",5))).status,"confirmed");assert.equal((await run.authorizeSynthetic(1)).allowed,false);assert.equal((await run.authorizeSynthetic(2)).allowed,false);
+ assert.equal((await inactiveLifecycle.authorizeSynthetic(1)).allowed,false);
+ assert.equal((await pool.query("SELECT count(*)::int n FROM aca_subscription_operations")).rows[0].n,3);
+});
