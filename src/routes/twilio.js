@@ -1695,7 +1695,9 @@ ws.__sttStream = createStreamingTranscriber({
 
   clearPendingVoiceTurn(ws);
 
+  const scheduledInputVersion = inputVersion;
   ws.__voiceTurnTimer = setTimeout(async () => {
+    if (guard.closed || !streamActive || !routingReady || scheduledInputVersion !== inputVersion) return;
     try {
       await dispatchPendingVoiceTurn();
     } catch (err) {
@@ -1759,7 +1761,9 @@ ws.__sttStream = createStreamingTranscriber({
 
       clearPendingVoiceTurn(ws);
 
+      const scheduledInputVersion = inputVersion;
       ws.__voiceTurnTimer = setTimeout(async () => {
+        if (guard.closed || !streamActive || !routingReady || scheduledInputVersion !== inputVersion) return;
         try {
           await dispatchPendingVoiceTurn();
         } catch (err) {
