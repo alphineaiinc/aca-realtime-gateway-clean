@@ -1,0 +1,13 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const policy=require("../src/voice/callerNumberPolicy");
+const s=fs.readFileSync(path.join(__dirname,"../src/routes/twilio.js"),"utf8");
+const start=s.indexOf('  const policy = require("../voice/callerNumberPolicy");',s.indexOf("const expectedSlot = session?.lastAskedSlot"));
+const end=s.indexOf("  // INCOMPLETE IDENTITY GUARD",start);
+assert.ok(start>=0&&end>start);
+const code=s.slice(start,end);
+const run=new Function("require","ws","finalVoiceText","dispatchedVersion","locked","stale",`return (async()=>{const expectedSlot="phone",now=0,PHONE_CAPTURE_STALL_MS=0,guard={closed:false},streamActive=true,activeCallSid="synthetic",activeStreamSid="synthetic",tenantId="synthetic",tenantLangCode="en";let inputVersion=dispatchedVersion;const isPhoneSlot=()=>true,startsPhoneCapture=()=>true,resetPhoneCapture=w=>{w.__callbackState=null;w.__callbackInputVersion=null},stripPhoneIntro=x=>x,isPlaybackLocked=()=>locked,clearPendingVoiceTurn=()=>{},synthesizeAndSendReply=async()=>{if(stale)inputVersion++;return true};${code} return finalVoiceText;})()`);
+test("explicit correction replaces previous digits",async()=>{const ws={__capturingPhone:true,__callbackState:policy.accumulate(null,{text:"416",seq:1})};assert.equal(await run(()=>policy,ws,"actually 6475550100",2,false,false),"6475550100")});
+test("contended capture retained and recoverable on retry",async()=>{const ws={__capturingPhone:true,__dispatchInFlight:true};assert.equal(await run(()=>policy,ws,"4165550100",1,false,false),undefined);assert.equal(policy.captureValue(ws.__callbackState),"4165550100");ws.__dispatchInFlight=false;assert.equal(await run(()=>policy,ws,"4165550100",1,false,false),"4165550100")});
+test("stale clarification preserves pending input",async()=>{const ws={__capturingPhone:true,__pendingVoiceTranscript:"416"};await run(()=>policy,ws,"416",1,false,true);assert.equal(ws.__pendingVoiceTranscript,"416")});
+for(const c of [{name:"TTS",anchor:'console.error("❌  TTS synthesis failed"',end:"\n  }",arg:"ttsErr"},{name:"caller turn",anchor:'console.error("[voice][handleCallerTurn_failed]"',end:"\n}",arg:"err"}])test(c.name+" exception privacy",()=>{const i=s.indexOf(c.anchor),logs=[];assert.ok(i>=0);new Function(c.arg,"console","pushTwilioDebug","activeCallSid","branch",s.slice(i,s.indexOf(c.end,i)))(Error("synthetic 4165550100"),{error:(...a)=>logs.push(a)},(...a)=>logs.push(a),"synthetic","main");assert.ok(logs.length>0);assert.equal(JSON.stringify(logs).includes("4165550100"),false)});
