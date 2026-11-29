@@ -513,7 +513,7 @@ function handleTranscriptPartial(callSid, text) {
     transition(session, STATES.AWAITING_END_OF_TURN, "user_started_speaking");
   }
 
-  logEvent(callSid, "TRANSCRIPT_PARTIAL", { text });
+  logEvent(callSid, "TRANSCRIPT_PARTIAL", { received: true });
 }
 
 function handleTranscriptFinal(callSid, text) {
@@ -523,7 +523,7 @@ function handleTranscriptFinal(callSid, text) {
   session.finalTranscriptBuffer = text;
   session.lastUserSpeechAt = Date.now();
 
-  logEvent(callSid, "TRANSCRIPT_FINAL", { text });
+  logEvent(callSid, "TRANSCRIPT_FINAL", { received: Boolean(text) });
 
   if (!text || (text.trim().length < 3 && !/^(no|ok)$/i.test(text.trim()))) {
     logDecision(callSid, "Ignoring short/invalid transcript");
@@ -567,11 +567,7 @@ function titleCase(text) {
 }
 
 function formatPhone(phone) {
-  const digits = String(phone || "").replace(/\D/g, "");
-  if (digits.length === 10) {
-    return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
-  }
-  return String(phone || "");
+  return require("./callerNumberPolicy").renderSpoken(phone);
 }
 
 function buildConversationTranscript(session) {
@@ -728,8 +724,15 @@ function extractPhoneValue(text) {
   const value = normalizeText(text);
   if (!value) return "";
 
-  const phone = value.match(/(?:\+?\d[\d\s()-]{6,}\d)/);
-  return phone ? normalizeText(phone[0]) : "";
+  for (const match of value.matchAll(/(?:\+?\d[\d\s()-]{6,}\d)/g)) {
+    const candidate = normalizeText(match[0]);
+    if (require("./callerNumberPolicy").looksLikeDateOrTime(candidate)) continue;
+    if (!candidate.startsWith("+") && /\bplus\s*$/i.test(value.slice(0, match.index))) {
+      return `+${candidate}`;
+    }
+    return candidate;
+  }
+  return "";
 }
 
 function extractEmailValue(text) {
@@ -954,6 +957,18 @@ function normalizeExtractedSlotsForSession(session, rawSlots = {}) {
 
   if (!normalized.phone && normalized.phone_number) {
     normalized.phone = normalized.phone_number;
+  }
+
+  // Restored from frozen PR #178: every phone entering session slots passes
+  // the central policy's stored form; values it rejects (e.g. over the E.164
+  // 15-digit ceiling) are dropped rather than stored.
+  if (normalized.phone !== undefined && normalized.phone !== null && normalizeText(normalized.phone)) {
+    const storedPhone = require("./callerNumberPolicy").toStoredForm(normalizeText(normalized.phone));
+    if (storedPhone === null) {
+      delete normalized.phone;
+    } else {
+      normalized.phone = storedPhone;
+    }
   }
 
   if (!normalized.name && normalized.full_name) {
@@ -1710,7 +1725,15 @@ if (coreComplete && session.requiredSlots.includes("name") && !has("name")) {
   replyText = normalizeText(replyText);
 
   if (replyText.length > 120) {
-    replyText = replyText.slice(0, 120);
+    const cutReply = require("./callerNumberPolicy").truncatePreservingNumbers(replyText, 120);
+    const phoneDigits = String(session.slots?.phone || "").replace(/\D/g, "");
+    const lostPhone =
+      phoneDigits &&
+      replyText.replace(/\D/g, "").includes(phoneDigits) &&
+      !cutReply.replace(/\D/g, "").includes(phoneDigits);
+    replyText = lostPhone
+      ? `I have your number as ${require("./callerNumberPolicy").renderSpoken(session.slots.phone)}. Is that right?`
+      : cutReply;
   }
 
   if (!isUsableReply(replyText)) {

@@ -109,6 +109,8 @@ function pushTwilioDebug(event, details = {}) {
     event,
     ...sanitizeMetadata(details),
   };
+  // Closed set of fixed reason literals (issue #177 AC-12); never caller content.
+  if (details && details.reason === "phone_accumulating") entry.reason = "phone_accumulating";
 
   twilioDebugState.updatedAt = entry.ts;
   twilioDebugState.events.push(entry);
@@ -371,7 +373,7 @@ function updatePhoneCaptureFromUtterance(session, text) {
 
   if (nextDigits.length >= 10) {
     session.slots = session.slots || {};
-    session.slots.phone = nextDigits.slice(0, 10);
+    session.slots.phone = nextDigits;
     session.phoneCapture.active = false;
     return {
       changed: true,
@@ -690,7 +692,7 @@ if (branch === "ack") {
     console.log("🗣️ [twilio] about to call synthesizeSpeech", {
       callSid: activeCallSid,
       streamSid: activeStreamSid,
-      replyPreview: String(shapedReply || "").slice(0, 120),
+      replyPresent: Boolean(shapedReply),
       hasReply: !!shapedReply,
       langCode: tenantLangCode,
       tenantId,
@@ -716,10 +718,10 @@ if (branch === "ack") {
       branch,
     });
   } catch (ttsErr) {
-    console.error("❌  TTS synthesis failed:", ttsErr.message);
+    console.error("❌  TTS synthesis failed");
     pushTwilioDebug("tts_error", {
       callSid: activeCallSid,
-      error: ttsErr.message,
+      error: "tts_failed",
       branch,
     });
   }
@@ -1165,6 +1167,8 @@ function appendPhoneDigits(ws, text) {
 }
 
 function resetPhoneCapture(ws) {
+  ws.__callbackState = null;
+  ws.__callbackInputVersion = null;
   ws.__capturingPhone = false;
   ws.__phoneDigits = "";
   ws.__phoneCaptureStartedAt = 0;
@@ -1189,8 +1193,8 @@ async function dispatchPendingVoiceTurn() {
   const dispatchedPendingVersion = pendingVersion;
   console.log("[voice][dispatch_enter]", {
   callSid: activeCallSid,
-  pending: ws.__pendingVoiceTranscript,
-  stable: ws.__lastStableTranscript,
+  pending: Boolean(ws.__pendingVoiceTranscript),
+  stable: Boolean(ws.__lastStableTranscript),
   speaking: ws.__isSpeaking,
   speakUntil: ws.__speakUntil,
 });
@@ -1214,115 +1218,77 @@ if (
 
   
 
-  const incomingDigits = normalizePhoneDigits(finalVoiceText);
-
-  // =========================
-  // PHONE CAPTURE (NON-BLOCKING)
-  // =========================
-  if (!ws.__capturingPhone && startsPhoneCapture(finalVoiceText, expectedSlot)) {
-    ws.__capturingPhone = true;
-    ws.__phoneCaptureStartedAt = now;
-    ws.__phoneCaptureLastUpdatedAt = now;
-    ws.__phoneDigits = "";
-  }
-
-  if (ws.__capturingPhone) {
-    if (incomingDigits) {
-  appendPhoneDigits(ws, finalVoiceText);
-  ws.__phoneCaptureLastUpdatedAt = now;
-} else {
-  // 🚀 STOP phone capture if no digits are present
-  resetPhoneCapture(ws);
-}
-    let digits = ws.__phoneDigits || "";
-
-    if (digits.length === 11 && digits.startsWith("1")) {
-      digits = digits.slice(1);
-      ws.__phoneDigits = digits;
-    }
-
-   if (digits.length >= 10) {
-  finalVoiceText = digits.slice(0, 10);
-  resetPhoneCapture(ws);
-} else {
-  pushTwilioDebug("dispatch_skipped_incomplete", {
-    callSid: activeCallSid,
-    text: finalVoiceText,
-    reason: "phone_accumulating",
-    expectedSlot,
-  });
-
-  // ✅ BLOCK ONLY numeric-only fragments
-  // 🚀 keep phone capture active until full number is collected
-// 🚀 STRICT phone capture lock (final fix)
-
-const digitsNow = normalizePhoneDigits(finalVoiceText);
-
-// Detect true intent switch
-const looksLikeNewIntent =
-  /\b(book|appointment|cancel|change|reschedule|help|question|start over)\b/i.test(
-    finalVoiceText
-  );
-
-// Detect conversational noise (should NOT trigger dispatch)
-const isPhoneConversationNoise =
-  /\b(phone|number|said|told|did you|get it|hear me)\b/i.test(finalVoiceText);
-
-// 🔴 HARD LOCK until phone is complete
-if (ws.__capturingPhone && (ws.__phoneDigits || "").length < 10) {
-    // 🔥 ADD THIS BLOCK RIGHT HERE (TOP OF PHONE CAPTURE BLOCK)
-  const digits = (ws.__phoneDigits || "").replace(/\D/g, "");
-
-  if (digits.length >= 10) {
-    resetPhoneCapture(ws);
-
-    await synthesizeAndSendReply(
-      ws,
-      activeCallSid,
-      activeStreamSid,
-      tenantId,
-      tenantLangCode,
-      "Got it. Let me confirm your booking.",
-      "main"
-    );
-
-    ws.__pendingVoiceTranscript = digits;
-    ws.__pendingVoiceTranscriptStartedAt = Date.now();
-    return;
-  }
-
-  const noNewDigits = !incomingDigits;
-  const stalledForMs = Date.now() - (ws.__phoneCaptureLastUpdatedAt || ws.__phoneCaptureStartedAt || Date.now());
-
-  const askingAboutPhone =
-    /\b(phone|number|did you get|are you there|hello|can you hear me)\b/i.test(finalVoiceText);
-
-  if (!looksLikeNewIntent) {
-    if (noNewDigits && (askingAboutPhone || stalledForMs >= PHONE_CAPTURE_STALL_MS)) {
+  const policy = require("../voice/callerNumberPolicy");
+  if (!isPhoneSlot(expectedSlot)) resetPhoneCapture(ws);
+  if (isPhoneSlot(expectedSlot) && (ws.__capturingPhone || startsPhoneCapture(finalVoiceText, expectedSlot))) {
+    if (!ws.__capturingPhone) {
       resetPhoneCapture(ws);
-
-      const repairAccepted = await synthesizeAndSendReply(
-        ws,
-        activeCallSid,
-        activeStreamSid,
-        tenantId,
-        tenantLangCode,
-        "I only got part of the number. Could you please repeat the full 10-digit phone number?",
-        "main"
-      );
-
-      if (!repairAccepted || dispatchedVersion !== inputVersion) return;
-      ws.__pendingVoiceTranscript = "";
-      ws.__pendingVoiceTranscriptStartedAt = 0;
-      ws.__streamingInterim = "";
-      ws.__streamingFinal = "";
-      return;
+      ws.__capturingPhone = true;
     }
-
-    return;
-  }
-}
-}
+    if (policy.looksLikeDateOrTime(finalVoiceText)) {
+      resetPhoneCapture(ws);
+    } else {
+      let newChunk = false;
+      let chunkHasNumber = false;
+      if (ws.__callbackInputVersion !== dispatchedVersion) {
+        newChunk = true;
+        const source = stripPhoneIntro(finalVoiceText);
+        if (policy.parse(source).digits) {
+          chunkHasNumber = true;
+          if (/\b(?:correction|actually|start over|my number is)\b/i.test(finalVoiceText)) ws.__callbackState = null;
+          ws.__callbackState = policy.accumulate(ws.__callbackState, {text: source, seq: dispatchedVersion, source: ws.__callbackPendingSource || "final", segment: ws.__callbackPendingSegment ?? null});
+        }
+        ws.__callbackInputVersion = dispatchedVersion;
+        ws.__phoneCaptureLastUpdatedAt = now;
+      }
+      const value = policy.captureValue(ws.__callbackState);
+      const assessment = policy.assess(value);
+      // Decisions restored from frozen PR #178 (issue #177 AC-2/AC-3/AC-5/AC-12):
+      // a new chunk may settle the capture at once instead of waiting.
+      let settleNow = null; // "dispatch" | "repair" | "release"
+      if (newChunk && !chunkHasNumber) {
+        if (assessment.status === "complete") settleNow = "dispatch"; // caller moved on after a complete number
+        else if (/\b(book|appointment|cancel|change|reschedule|help|question|start over)\b/i.test(finalVoiceText)) settleNow = "release";
+        else settleNow = "repair"; // a partial is never silently discarded into a normal turn
+      } else if (newChunk && (ws.__callbackState?.overflow || assessment.status === "too_long" ||
+          (assessment.status === "ambiguous" && assessment.final))) {
+        settleNow = "repair"; // no further digit can repair the value
+      } else if (newChunk && assessment.status === "complete" && assessment.final) {
+        settleNow = "dispatch"; // no further digit could still make a valid number
+      } else if (newChunk) {
+        pushTwilioDebug("dispatch_skipped_incomplete", {
+          callSid: activeCallSid,
+          chars: value ? String(value).replace(/\D/g, "").length : 0,
+          reason: "phone_accumulating",
+          expectedSlot,
+        });
+      }
+      const elapsed = settleNow ? PHONE_CAPTURE_STALL_MS : Date.now() - ws.__phoneCaptureLastUpdatedAt;
+      if (settleNow === "release") {
+        resetPhoneCapture(ws);
+      } else if (elapsed < PHONE_CAPTURE_STALL_MS) {
+        clearPendingVoiceTurn(ws);
+        ws.__voiceTurnTimer = setTimeout(async () => {
+          if (guard.closed || !streamActive || dispatchedVersion !== inputVersion) return;
+          await dispatchPendingVoiceTurn();
+        }, PHONE_CAPTURE_STALL_MS - elapsed);
+        return;
+      }
+      else {
+      if (ws.__dispatchInFlight || isPlaybackLocked(ws)) return;
+      if (settleNow === "repair" || assessment.status !== "complete" || ws.__callbackState?.overflow) {
+        const repairAccepted = await synthesizeAndSendReply(ws, activeCallSid, activeStreamSid, tenantId, tenantLangCode, "Could you please repeat the full callback number?", "main");
+        if (!repairAccepted || dispatchedVersion !== inputVersion || guard.closed || !streamActive) return;
+        resetPhoneCapture(ws);
+        ws.__pendingVoiceTranscript = "";
+        ws.__pendingVoiceTranscriptStartedAt = 0;
+        ws.__streamingInterim = "";
+        ws.__streamingFinal = "";
+        return;
+      }
+      finalVoiceText = value;
+      }
+    }
   }
 
   // =========================
@@ -1411,7 +1377,7 @@ if (ws.__dispatchInFlight) {
 if (!isMeaningfulVoiceUtterance(finalVoiceText)) {
   console.log("[voice][dispatch_blocked_not_meaningful]", {
     callSid: activeCallSid,
-    text: finalVoiceText,
+    received: Boolean(finalVoiceText),
   });
   return;
 }
@@ -1421,7 +1387,7 @@ if (!isMeaningfulVoiceUtterance(finalVoiceText)) {
   try {
     pushTwilioDebug("dispatch_turn", {
       callSid: activeCallSid,
-      text: finalVoiceText.slice(0, 120),
+      received: Boolean(finalVoiceText),
     });
 
     const finalResult = handleTranscriptFinal(activeCallSid, finalVoiceText);
@@ -1448,7 +1414,7 @@ try {
 } catch (err) {
   console.error("[voice][handleCallerTurn_failed]", {
     callSid: activeCallSid,
-    error: err?.stack || err?.message || String(err),
+    error: "caller_turn_failed",
   });
 }
 
@@ -1679,10 +1645,7 @@ ws.__sttStream = createStreamingTranscriber({
 
   onInterim: (text) => {
     if (!streamActive || !routingReady || guard.closed) return;
-    console.log("[stt][interim]", {
-  callSid: activeCallSid,
-  text,
-});
+    console.log("[stt][interim]", { received: true });
  if (isPlaybackLocked(ws)) {
   console.log("[voice][dispatch_blocked_playback_lock]", {
     callSid: activeCallSid,
@@ -1698,6 +1661,11 @@ ws.__sttStream = createStreamingTranscriber({
       cancelSpeech(activeCallSid);
     }
 
+    if (!ws.__callbackSegmentOpen) {
+      ws.__callbackSpeechSegment = (ws.__callbackSpeechSegment || 0) + 1;
+      ws.__callbackSegmentOpen = true;
+      ws.__streamingFinal = "";
+    }
     ws.__speechActive = true;
     ws.__lastSpeechStartAt = ws.__lastSpeechStartAt || Date.now();
     ws.__streamingInterim = cleaned;
@@ -1708,10 +1676,7 @@ ws.__sttStream = createStreamingTranscriber({
 
   onFinal: (text) => {
     if (!streamActive || !routingReady || guard.closed) return;
-  console.log("[stt][final]", {
-    callSid: activeCallSid,
-    text,
-  });
+  console.log("[stt][final]", { received: true });
 
   if (isPlaybackLocked(ws)) return;
 
@@ -1748,6 +1713,11 @@ ws.__sttStream = createStreamingTranscriber({
   }
 
   ws.__streamingFinal = mergedFinal;
+  if (!ws.__callbackSegmentOpen) ws.__callbackSpeechSegment = (ws.__callbackSpeechSegment || 0) + 1;
+  ws.__callbackPendingSource = "final";
+  ws.__callbackPendingSegment = ws.__callbackSpeechSegment;
+  ws.__callbackSegmentOpen = false;
+  ws.__streamingInterim = "";
   ws.__pendingVoiceTranscript = mergedFinal;
   ws.__pendingVoiceTranscriptStartedAt =
     ws.__pendingVoiceTranscriptStartedAt || Date.now();
@@ -1755,13 +1725,15 @@ ws.__sttStream = createStreamingTranscriber({
 
   clearPendingVoiceTurn(ws);
 
+  const scheduledInputVersion = inputVersion;
   ws.__voiceTurnTimer = setTimeout(async () => {
+    if (guard.closed || !streamActive || !routingReady || scheduledInputVersion !== inputVersion) return;
     try {
       await dispatchPendingVoiceTurn();
     } catch (err) {
       console.error(`${VOICE_LOG_PREFIX} streaming_final_dispatch_error`, {
         callSid: activeCallSid,
-        error: err?.message || String(err),
+        error: "dispatch_failed",
       });
     }
   }, isOpenTextSlot ? 220 : 90);
@@ -1769,6 +1741,11 @@ ws.__sttStream = createStreamingTranscriber({
 
   onSpeechStart: () => {
     if (!streamActive || !routingReady || guard.closed) return;
+    ws.__callbackSpeechSegment = (ws.__callbackSpeechSegment || 0) + 1;
+    ws.__callbackSegmentOpen = true;
+    ws.__streamingFinal = "";
+    ws.__streamingInterim = "";
+    clearPendingVoiceTurn(ws);
     inputVersion += 1;
     handleSpeechInterrupted(activeCallSid);
     console.log("[stt][speech_start]", {
@@ -1798,11 +1775,7 @@ ws.__sttStream = createStreamingTranscriber({
 
   onSpeechEnd: () => {
     if (!streamActive || !routingReady || guard.closed) return;
-    console.log("[stt][speech_end]", {
-  callSid: activeCallSid,
-  interim: ws.__streamingInterim,
-  final: ws.__streamingFinal,
-});
+    console.log("[stt][speech_end]", { received: true });
     ws.__speechActive = false;
     ws.__lastSpeechEndAt = Date.now();
 
@@ -1810,19 +1783,23 @@ ws.__sttStream = createStreamingTranscriber({
       inputVersion += 1;
       pendingVersion += 1;
       cancelSpeech(activeCallSid);
+      ws.__callbackPendingSource = "interim";
+      ws.__callbackPendingSegment = ws.__callbackSpeechSegment ?? 0;
       ws.__pendingVoiceTranscript = ws.__streamingInterim;
       ws.__pendingVoiceTranscriptStartedAt =
         ws.__pendingVoiceTranscriptStartedAt || Date.now();
 
       clearPendingVoiceTurn(ws);
 
+      const scheduledInputVersion = inputVersion;
       ws.__voiceTurnTimer = setTimeout(async () => {
+        if (guard.closed || !streamActive || !routingReady || scheduledInputVersion !== inputVersion) return;
         try {
           await dispatchPendingVoiceTurn();
         } catch (err) {
           console.error(`${VOICE_LOG_PREFIX} speech_end_dispatch_error`, {
             callSid: activeCallSid,
-            error: err?.message || String(err),
+            error: "dispatch_failed",
           });
         }
       }, 160);

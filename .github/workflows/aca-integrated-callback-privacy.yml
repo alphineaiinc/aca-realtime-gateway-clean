@@ -1,0 +1,24 @@
+name: ACA integrated callback and privacy acceptance
+on:
+  pull_request:
+    branches: [aca-cm-001-sip-postgres-acceptance]
+permissions:
+  contents: read
+jobs:
+  integrated:
+    if: github.head_ref == 'aca-cm-001-integrated-callback-privacy' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          git rev-parse HEAD
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json
+          node --test test/voice-routing.test.js test/voice-routing-migration.test.js test/caller-number-policy.test.js test/essential-callback-*.test.js
