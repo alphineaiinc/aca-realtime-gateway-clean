@@ -106,6 +106,11 @@ router.get("/requests", ingressRateLimit, loginLimit,verifiedBusiness,async(req,
  }catch{return res.status(500).json({ok:false,error:"internal_error"});}
 });
 
+// Customer overview uses the existing verified business identity boundary.
+router.get("/request-overview", ingressRateLimit, requestLimit,
+ require("../security/verifiedBusinessMiddleware").verifiedBusiness,
+ require("../voice/requestOverview").createRequestOverview((...args)=>pool.query(...args)));
+
 // Owner-authorized onboarding only; disabled until staging acceptance.
 router.post("/onboarding/start", ingressRateLimit, loginLimit,async(req,res)=>{
  if(process.env.ACA_ONBOARDING_ENABLED!=="true")return res.status(503).json({ok:false,error:"Onboarding unavailable"});

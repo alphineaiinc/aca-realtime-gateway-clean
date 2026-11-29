@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>ACA customer requests</title><script src="/customer-dashboard/app.js" defer></script></head>
+<body><main><h1>ACA customer requests</h1><p>Recorded requests only. This is not a complete call history or confirmation of bookings or fulfillment.</p>
+<form id="login"><label>Verified business email <input id="email" type="email" required autocomplete="email"></label><button type="submit">Request sign-in code</button></form>
+<form id="redeem"><label>Sign-in code <input id="code" type="password" required autocomplete="one-time-code"></label><button type="submit">Sign in</button></form>
+<button id="refresh" disabled>Refresh requests</button><button id="logout" disabled>Sign out</button>
+<p id="status" role="status" aria-live="polite"></p><table><caption>Latest 100 recorded requests</caption><thead><tr><th>Request</th><th>Workflow</th><th>Intent</th><th>Recorded</th><th>Status</th><th>Notification</th></tr></thead><tbody id="rows"></tbody></table></main></body></html>

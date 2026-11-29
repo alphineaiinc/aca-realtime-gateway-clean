@@ -1,0 +1,25 @@
+name: ACA customer dashboard acceptance
+on:
+  pull_request:
+    branches: [aca-cm-001-scheduling-startup]
+permissions:
+  contents: read
+jobs:
+  dashboard:
+    if: github.head_ref == 'aca-cm-001-tenant-dashboard' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          git rev-parse HEAD
+          node --check src/routes/tenant.js
+          node --check public/customer-dashboard/app.js
+          node --test test/customer-dashboard.test.js
