@@ -12,7 +12,7 @@ const {createWhatsAppConversationProcessor}=require("../src/messaging/whatsappCo
 test("durable multi-turn confirmation and tenant-bound replies",async t=>{
  const pool=new Pool({connectionString:"postgres://restore_fixture:restore_fixture_only@127.0.0.1:5432/restore_fixture"});t.after(()=>pool.end());
  await pool.query("CREATE TABLE master_tenants(id integer PRIMARY KEY); INSERT INTO master_tenants VALUES(1),(2); CREATE TABLE voice_workflow_definitions(workflow_id text,version integer,is_active boolean,schema_json jsonb,PRIMARY KEY(workflow_id,version)); CREATE TABLE tenant_workflow_configs(tenant_id integer,workflow_id text,workflow_version integer,is_active boolean); CREATE TABLE kb_entries(id serial PRIMARY KEY,tenant_id integer,query_text text,answer text)");
- for(const p of ["009_customer_requests.sql","draft_aca_whatsapp_inbound.sql","draft_aca_whatsapp_conversation.sql","draft_aca_whatsapp_delivery.sql","draft_aca_whatsapp_reminders.sql"])await pool.query(fs.readFileSync("migrations/"+p,"utf8"));
+ for(const p of ["009_customer_requests.sql","draft_aca_whatsapp_inbound.sql","draft_aca_whatsapp_conversation.sql","draft_aca_whatsapp_delivery.sql","draft_aca_whatsapp_reminders.sql","draft_aca_whatsapp_staff_handoff.sql"])await pool.query(fs.readFileSync("migrations/"+p,"utf8"));
  const schema={cluster_id:"fixture",version:1,slot_definitions:{detail:{type:"string"},name:{type:"string"}},intents:[{intent:"capture_request",required_slots:["detail","name"],optional_slots:[],confirmation_slots:["detail","name"]}],intake_profile:{required:["detail","name"],optional:[],slotQuestions:{detail:"What request?",name:"What name?"}}};
  await pool.query("INSERT INTO voice_workflow_definitions VALUES('fixture',1,true,$1)",[JSON.stringify(schema)]);
  await pool.query("INSERT INTO tenant_workflow_configs VALUES(1,'fixture',1,true),(2,'fixture',1,true); INSERT INTO aca_whatsapp_bindings VALUES('100','200',1,true),('100','201',2,true); INSERT INTO aca_whatsapp_consents VALUES('100','200',1,'14165550101',true,now()),('100','201',2,'14165550101',true,now()); INSERT INTO kb_entries(tenant_id,query_text,answer) VALUES(1,'hours','Tenant one hours'),(2,'hours','Tenant two hours')");
@@ -86,6 +86,20 @@ test("durable multi-turn confirmation and tenant-bound replies",async t=>{
  assert.equal((await post(signature)).status,200);assert.equal((await post(signature)).status,200);
  assert.equal((await pool.query("SELECT count(*)::int n FROM aca_whatsapp_inbound WHERE message_id='wamid.httpfixture'")).rows[0].n,1);
  assert.equal(buildTextPayload({recipient:"14165550101",text:"fixture"}).text.body,"fixture");
+ await pool.query("CREATE TABLE public.aca_business_identities(tenant_id integer,email text,is_active boolean); INSERT INTO public.aca_business_identities VALUES(1,'fixture-a@example.invalid',true),(1,'fixture-b@example.invalid',true),(2,'fixture-c@example.invalid',true)");
+ const {createHandoffHandler}=require("../src/messaging/whatsappHandoff");
+ const id=(await pool.query("SELECT escalation_id::text AS id FROM aca_whatsapp_escalations WHERE tenant_id=1 LIMIT 1")).rows[0].id;
+ async function change(action,tenant,actor){const res={code:200,set(){},sendStatus(n){this.code=n;return this},json(body){this.body=body;return this}};await createHandoffHandler(pool.query.bind(pool),action)({tenant_id:tenant,role:"business",jwt_payload:{sub:actor},params:{id},query:{},body:{}},res);return res.code;}
+ assert.equal(await change("assign",2,"fixture-c@example.invalid"),409);
+ const claims=await Promise.all([change("assign",1,"fixture-a@example.invalid"),change("assign",1,"fixture-b@example.invalid")]);assert.equal(claims.filter(x=>x===200).length,1);
+ const winner=claims[0]===200?"fixture-a@example.invalid":"fixture-b@example.invalid",loser=claims[0]===200?"fixture-b@example.invalid":"fixture-a@example.invalid";
+ assert.equal(await change("resolve",1,loser),409);assert.equal(await change("resolve",1,winner),200);assert.equal(await change("resolve",1,winner),409);
+ const {createInactiveOutbound}=require("../src/messaging/whatsappInactiveOutbound");
+ const targetReply={tenantId:1,account:"100",messageId:"wamid.faq"};
+ assert.equal((await createInactiveOutbound({pool})(targetReply)).status,"disabled");
+ const prepare=createInactiveOutbound({pool,syntheticEnabled:true});
+ assert.equal((await prepare({...targetReply,tenantId:2})).status,"denied");
+ const envelope=await prepare(targetReply);assert.equal(envelope.status,"prepared_disabled");assert.equal(envelope.payload.to,"14165550101");
  await add("unprocessed","fixture");await assert.rejects(pool.query("INSERT INTO aca_whatsapp_replies(account_id,message_id,tenant_id,body) VALUES('100','wamid.unprocessed',2,'wrong')"),e=>e.code==="23503");
  assert.equal((await pool.query("SELECT count(*)::int n FROM aca_whatsapp_replies WHERE state<>'disabled'")).rows[0].n,0);
 });
