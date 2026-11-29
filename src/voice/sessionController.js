@@ -523,7 +523,7 @@ function handleTranscriptFinal(callSid, text) {
   session.finalTranscriptBuffer = text;
   session.lastUserSpeechAt = Date.now();
 
-  logEvent(callSid, "TRANSCRIPT_FINAL", { text });
+  logEvent(callSid, "TRANSCRIPT_FINAL", { received: Boolean(text) });
 
   if (!text || (text.trim().length < 3 && !/^(no|ok)$/i.test(text.trim()))) {
     logDecision(callSid, "Ignoring short/invalid transcript");
@@ -724,8 +724,15 @@ function extractPhoneValue(text) {
   const value = normalizeText(text);
   if (!value) return "";
 
-  const phone = value.match(/(?:\+?\d[\d\s()-]{6,}\d)/);
-  return phone ? normalizeText(phone[0]) : "";
+  for (const match of value.matchAll(/(?:\+?\d[\d\s()-]{6,}\d)/g)) {
+    const candidate = normalizeText(match[0]);
+    if (require("./callerNumberPolicy").looksLikeDateOrTime(candidate)) continue;
+    if (!candidate.startsWith("+") && /\bplus\s*$/i.test(value.slice(0, match.index))) {
+      return `+${candidate}`;
+    }
+    return candidate;
+  }
+  return "";
 }
 
 function extractEmailValue(text) {
