@@ -1,5 +1,7 @@
 // src/voice/workflowStateEngine.js
 "use strict";
+const {temporalSlotValid,isTemporalSlot}=require("./temporalSlotPolicy");
+
 
 function isPhoneSlotComplete(value) {
   // Restored from frozen PR #178: a stored phone counts as filled only when
@@ -207,6 +209,7 @@ function getNextMissingSlot(intentSchema, slots, fallbackRequiredSlots = []) {
   for (const slot of required) {
     if (
       !isFilled(slots[slot]) ||
+      (isTemporalSlot(slot) && !temporalSlotValid(slot, slots[slot])) ||
       (slot === "time" && /^(am|pm)$/i.test(slots[slot])) ||
       (slot === "phone" && !isPhoneSlotComplete(slots[slot]))
     ) {

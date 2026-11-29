@@ -1,0 +1,23 @@
+name: ACA temporal slot acceptance
+on:
+  pull_request:
+    branches: [aca-cm-001-integrated-callback-privacy]
+permissions:
+  contents: read
+jobs:
+  temporal:
+    if: github.head_ref == 'aca-cm-001-temporal-validation' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          git rev-parse HEAD
+          node --check src/voice/temporalSlotPolicy.js
+          node --test test/temporal-slot-policy.test.js
