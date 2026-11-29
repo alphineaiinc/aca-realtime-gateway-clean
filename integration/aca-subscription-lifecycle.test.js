@@ -12,7 +12,7 @@ test("durable synthetic lifecycle reserves once, enforces transitions and blocks
  let calls=0,ambiguous=false;
  const execute=async i=>{calls++;assert.equal(i.livemode,false);if(ambiguous)throw Error("synthetic timeout");return {...i,subscriptionId:i.subscriptionId||"sub_"+(i.tenantId===1?"one":"two"),status:i.action==="cancel"?"canceled":"active"}};
  const policies=[1,2,3].map(tenantId=>({tenantId,priceId:"price_fixture"}));
- const run=createSubscriptionLifecycle({query:pool.query.bind(pool),execute,policies,syntheticEnabled:true});
+ const run=createSubscriptionLifecycle({pool,execute,policies,syntheticEnabled:true});
  const req=(tenantId,action,n)=>({tenantId,action,operationId:"fixture_operation_"+n});
  assert.equal((await inactiveLifecycle(req(1,"create",0))).status,"disabled");
  assert.equal((await run(req(3,"create",0))).status,"not_reserved");
