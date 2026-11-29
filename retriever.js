@@ -224,22 +224,8 @@ async function searchKB({ tenant_id, query, topK = 5 }) {
 
   const embedding = await embedText(q);
 
-  const sql = `
-    SELECT
-      id,
-      answer AS content,
-      query_text AS title,
-      'kb' AS source
-    FROM kb_entries
-    WHERE tenant_id = $1
-    ORDER BY embedding <=> $2::vector
-    LIMIT $3
-  `;
-
-  const params = [Number(tenant_id), "[" + embedding.join(",") + "]", Math.min(20, Math.max(1, Math.trunc(Number(topK) || 5)))];
-
   const rows = await withTimeout(
-    pool.query(sql, params).then((r) => r.rows || []),
+    require("./src/messaging/sharedTenantEmbedding").searchTenantEmbedding({query:pool.query.bind(pool),tenantId:Number(tenant_id),embedding,topK}),
     process.env.KB_TIMEOUT_MS || 12_000,
     "KB search"
   );
