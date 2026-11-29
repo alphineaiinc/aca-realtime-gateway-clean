@@ -79,6 +79,8 @@ function buildRequestedSlotPrompt(nextMissingSlot) {
   return `Ask only for the ${slot.replace(/_/g, " ")}.`;
 }
 
+const callerNumberPolicy = require("./callerNumberPolicy");
+
 function buildConfirmationText(confirmationSlots = {}) {
   const parts = [];
 
@@ -96,7 +98,7 @@ function buildConfirmationText(confirmationSlots = {}) {
     } else if (slot.includes("time")) {
       parts.push(`time ${value}`);
     } else if (slot.includes("phone")) {
-      parts.push(`contact number ${value}`);
+      parts.push(`contact number ${callerNumberPolicy.renderSpoken(value)}`);
     } else if (
       slot.includes("type") ||
       slot.includes("reason") ||
