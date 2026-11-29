@@ -1359,7 +1359,7 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
       !session.confirmationBlocked && /^(yes|yes please|correct|that is correct|that's correct|okay|ok)[.!]?$/i.test(utterance)) {
     let scheduling;
     try {
-      scheduling = await require("./schedulingBoundary").createSchedulingBoundary()(routing, session.active_intent, session.slots);
+      scheduling = await require("./schedulingRegistry").defaultRegistry.evaluate(routing, session.active_intent, session.slots);
       if (scheduling.status === "clarify_schedule") {
         return { shouldSpeak: true, replyText: "Could you confirm the full date and time, including AM or PM if needed?", replyType: "repair" };
       }
