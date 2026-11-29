@@ -111,6 +111,10 @@ router.get("/request-overview", ingressRateLimit, requestLimit,
  require("../security/verifiedBusinessMiddleware").verifiedBusiness,
  require("../voice/requestOverview").createRequestOverview((...args)=>pool.query(...args)));
 
+router.get("/call-history", ingressRateLimit, requestLimit,
+ require("../security/verifiedBusinessMiddleware").verifiedBusiness,
+ require("../voice/callHistory").createCallHistory((...args)=>pool.query(...args)));
+
 // Owner-authorized onboarding only; disabled until staging acceptance.
 router.post("/onboarding/start", ingressRateLimit, loginLimit,async(req,res)=>{
  if(process.env.ACA_ONBOARDING_ENABLED!=="true")return res.status(503).json({ok:false,error:"Onboarding unavailable"});
