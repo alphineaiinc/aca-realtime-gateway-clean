@@ -39,16 +39,38 @@ function createSubscriptionLifecycle({pool,execute,reconcile,policies=[],synthet
   }catch{return {status:"reservation_unavailable"};}
   try{
    const input=inputFor(row);
-   const result=await execute(input);
+   // A dedicated session lock spans the synthetic side effect and acknowledgement.
+   // Recovery must acquire this same lock; age alone never establishes abandonment.
+   const worker=await pool.connect();
+   try{
+    await worker.query("SELECT pg_advisory_lock(804197,$1::integer)",[tenantId]);
+    const current=await worker.query("SELECT state FROM public.aca_subscription_operations WHERE tenant_id=$1 AND operation_id=$2",[tenantId,operationId]);
+    if(current.rows[0]?.state!=="reserved")return {status:"uncertain"};
+    const result=await execute(input);
    if(!matches(input,result))throw Error("AMBIGUOUS_RESULT");
    const saved=await transaction(tenantId,client=>client.query("UPDATE public.aca_subscription_operations SET state='confirmed',result_subscription_id=$3 WHERE tenant_id=$1 AND operation_id=$2 AND state='reserved' RETURNING operation_id",[tenantId,operationId,result.subscriptionId]));
    if(saved.rows.length!==1)throw Error("ACK_FAILED");
    return {status:"confirmed"};
+   }finally{worker.release(true);}
   }catch{
    try{await query("UPDATE public.aca_subscription_operations SET state='uncertain' WHERE tenant_id=$1 AND operation_id=$2 AND state='reserved'",[tenantId,operationId]);}catch{}
    return {status:"uncertain"};
   }
  }
+ // Explicit crash recovery only. Never execute again. A live worker holding
+ // the session lock prevents recovery; a crashed connection releases it.
+ run.recover=async({tenantId,operationId}={})=>{
+  if(syntheticEnabled!==true||!rules.has(tenantId)||typeof operationId!=="string")return {status:"disabled"};
+  let worker;
+  try{
+   worker=await pool.connect();
+   const lock=await worker.query("SELECT pg_try_advisory_lock(804197,$1::integer) AS acquired",[tenantId]);
+   if(lock.rows[0]?.acquired!==true)return {status:"worker_active"};
+   const saved=await transaction(tenantId,client=>client.query("UPDATE public.aca_subscription_operations SET state='uncertain' WHERE tenant_id=$1 AND operation_id=$2 AND state='reserved' RETURNING operation_id",[tenantId,operationId]));
+   return {status:saved.rows.length===1?"uncertain":"not_recovered"};
+  }catch{return {status:"recovery_unavailable"};}
+  finally{if(worker)worker.release(true);}
+ };
  // Read-only trusted synthetic reconciliation, never re-executes a mutation.
  run.reconcile=async({tenantId,operationId}={})=>{
   if(syntheticEnabled!==true||!rules.has(tenantId)||typeof reconcile!=="function")return {status:"disabled"};
