@@ -1,0 +1,22 @@
+name: ACA subscription entitlement acceptance
+on:
+  pull_request:
+    branches: [aca-cm-001-subscription-observation]
+permissions:
+  contents: read
+jobs:
+  entitlement:
+    if: github.head_ref == 'aca-cm-001-subscription-entitlement' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          git rev-parse HEAD
+          node --test test/subscription-entitlement.test.js
