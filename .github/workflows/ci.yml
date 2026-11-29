@@ -1,7 +1,7 @@
 name: ACA CI
 on:
   pull_request:
-    branches: [main, aca-product-commercial-consolidation, aca-chatgpt-marketplace, aca-marketplace-operational-integration]
+    branches: [main, aca-product-commercial-consolidation, aca-chatgpt-marketplace, aca-marketplace-operational-integration, aca-cm-001-final-inactive]
   push:
     branches: [main, aca-marketplace-operational-integration]
 permissions:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   node-tests:
-    if: github.event_name != 'pull_request' || github.base_ref != 'aca-marketplace-operational-integration' || (github.head_ref == 'aca-cm-001-final-inactive' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name != 'pull_request' || (github.base_ref != 'aca-marketplace-operational-integration' && github.base_ref != 'aca-cm-001-final-inactive') || (github.base_ref == 'aca-marketplace-operational-integration' && github.head_ref == 'aca-cm-001-final-inactive' && github.event.pull_request.head.repo.full_name == github.repository) || (github.base_ref == 'aca-cm-001-final-inactive' && github.head_ref == 'aca-cm-001-voice-notice-corrective' && github.event.pull_request.head.repo.full_name == github.repository)
     name: Node tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
