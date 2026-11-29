@@ -26,13 +26,13 @@ function createSubscriptionLifecycle({pool,execute,reconcile,policies=[],synthet
    const result=await transaction(tenantId,client=>client.query(`WITH identity AS (
     SELECT stripe_customer_id FROM public.aca_stripe_customer_identity WHERE tenant_id=$1 AND livemode=false
    ), previous AS (
-    SELECT action,result_subscription_id,price_id FROM public.aca_subscription_operations
+    SELECT action,result_subscription_id,price_id,customer_id FROM public.aca_subscription_operations
     WHERE tenant_id=$1 AND state='confirmed' ORDER BY sequence_id DESC LIMIT 1
    ) INSERT INTO public.aca_subscription_operations(tenant_id,customer_id,operation_id,action,subscription_id,price_id)
    SELECT $1,identity.stripe_customer_id,$2,$3,CASE WHEN $3='create' THEN NULL ELSE previous.result_subscription_id END,$4
    FROM identity LEFT JOIN previous ON true
    WHERE NOT EXISTS (SELECT 1 FROM public.aca_subscription_operations WHERE tenant_id=$1 AND state IN ('reserved','uncertain')) AND (($3='create' AND (previous.action IS NULL OR previous.action='cancel'))
-      OR ($3 IN ('renew','cancel') AND previous.action IN ('create','renew') AND previous.price_id=$4))
+      OR ($3 IN ('renew','cancel') AND previous.action IN ('create','renew') AND previous.price_id=$4 AND previous.customer_id=identity.stripe_customer_id))
    ON CONFLICT DO NOTHING RETURNING *`,[tenantId,operationId,action,price]));
    row=result.rows[0];
    if(!row)return {status:"not_reserved"};
@@ -60,6 +60,21 @@ function createSubscriptionLifecycle({pool,execute,reconcile,policies=[],synthet
    const saved=await transaction(tenantId,client=>client.query("UPDATE public.aca_subscription_operations SET state='confirmed',result_subscription_id=$3 WHERE tenant_id=$1 AND operation_id=$2 AND state='uncertain' RETURNING operation_id",[tenantId,operationId,result.subscriptionId]));
    return {status:saved.rows.length===1?"confirmed":"not_reconciled"};
   }catch{return {status:"uncertain"};}
+ };
+ // A synthetic entitlement can only deny or admit inside the test fixture.
+ // It shares the existing entitlement decision's interface but never grants
+ // a live entitlement or reads a live customer binding.
+ run.authorizeSynthetic=async tenantId=>{
+  const deny=reason=>Object.freeze({allowed:false,reason});
+  if(syntheticEnabled!==true||!rules.has(tenantId))return deny("disabled_or_unconfigured");
+  try{
+   return await transaction(tenantId,async client=>{
+    const {rows}=await client.query("SELECT o.action,o.state,o.price_id FROM public.aca_subscription_operations o JOIN public.aca_stripe_customer_identity c ON c.tenant_id=o.tenant_id AND c.stripe_customer_id=o.customer_id AND c.livemode=false WHERE o.tenant_id=$1 ORDER BY o.sequence_id DESC LIMIT 1",[tenantId]);
+    const row=rows[0];
+    if(!row||row.state!=="confirmed"||!["create","renew"].includes(row.action)||row.price_id!==rules.get(tenantId))return deny("synthetic_lifecycle_ineligible");
+    return Object.freeze({allowed:true,reason:"synthetic_lifecycle_only",livemode:false});
+   });
+  }catch{return deny("verification_unavailable");}
  };
  return Object.freeze(run);
 }
