@@ -1,0 +1,20 @@
+"use strict";
+const {verifiedBusiness}=require("../security/verifiedBusinessMiddleware");
+// Unmounted by default; never expose message content or sender identifiers here.
+function createStaffOverview(query){
+ return async function overview(req,res){
+  res.set("Cache-Control","no-store");
+  if(req.role!=="business"||!Number.isSafeInteger(req.tenant_id)||req.tenant_id<1)return res.status(401).json({ok:false});
+  if(Object.keys(req.query||{}).length)return res.status(400).json({ok:false});
+  try{
+   const r=await query("SELECT e.created_at,i.workflow_id,i.workflow_status FROM public.aca_whatsapp_escalations e JOIN public.aca_whatsapp_inbound i USING(account_id,message_id,tenant_id) WHERE e.tenant_id=$1 ORDER BY e.created_at DESC LIMIT 100",[req.tenant_id]);
+   return res.json({ok:true,escalations:r.rows});
+  }catch{return res.status(503).json({ok:false});}
+ };
+}
+function createStaffRouter({query,enabled=false}={}){
+ const router=require("express").Router();
+ if(enabled===true)router.get("/",verifiedBusiness,createStaffOverview(query));
+ return router;
+}
+module.exports={createStaffOverview,createStaffRouter};
