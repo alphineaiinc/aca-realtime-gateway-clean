@@ -3,7 +3,7 @@ const crypto = require("node:crypto");
 const { logEvent } = require("./voiceLogger");
 const twilio = require("twilio");
 const { isValidatedRoutingContext } = require("./tenantResolver");
-const { readNoticePolicy, noticeBoundHash } = require("./voiceNoticePolicy");
+const { readNoticePolicy, noticeBoundHash, issueNoticeToken, matchesNoticeLanguage } = require("./voiceNoticePolicy");
 const sid = (value, prefix) => typeof value === "string" && new RegExp(`^${prefix}[a-fA-F0-9]{32}$`).test(value);
 function createTwilioRouting({ query, resolve, env = process.env }) {
   // Separate encryption key/domain from Twilio's request-signature computation.
@@ -87,7 +87,7 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
     const notice = readNoticePolicy(env);
     const noticeText = notice?.textFor(context.languageCode);
     if (!noticeText) return unavailable(res);
-    const candidate = crypto.randomBytes(32).toString("base64url");
+    const candidate = issueNoticeToken(context.languageCode);
     let token;
     try {
       // Concurrent/retried signed requests get the SAME still-pending capability.
@@ -106,7 +106,7 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
         return res.status(200).type("text/xml").send(new twilio.twiml.VoiceResponse().toString());
       }
       token = open(grants.rows[0].token_ciphertext);
-      if (noticeBoundHash(token, notice) !== grants.rows[0].token_hash) throw new Error("INVALID_GRANT");
+      if (!matchesNoticeLanguage(token, context.languageCode) || noticeBoundHash(token, notice) !== grants.rows[0].token_hash) throw new Error("INVALID_GRANT");
     } catch { return unavailable(res); }
     const response = new twilio.twiml.VoiceResponse();
     // Twilio executes Say before Connect; no caller media is streamed by this response until then.
@@ -136,7 +136,7 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
       if (result.rows.length !== 1) return null;
       const grant = result.rows[0];
       const context = await resolve({ calledNumber: grant.called_number, callSid: start.callSid, accountSid: start.accountSid });
-      if (!isValidatedRoutingContext(context) || context.tenantId !== grant.tenant_id || !notice.textFor(context.languageCode)) return null;
+      if (!isValidatedRoutingContext(context) || context.tenantId !== grant.tenant_id || !notice.textFor(context.languageCode) || !matchesNoticeLanguage(token, context.languageCode)) return null;
       return context;
     } catch { return null; }
   }

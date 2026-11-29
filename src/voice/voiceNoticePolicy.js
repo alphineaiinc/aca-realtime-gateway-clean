@@ -21,4 +21,20 @@ function readNoticePolicy(env) {
 function noticeBoundHash(token, policy) {
   return crypto.createHash("sha256").update("aca-notice-grant-v1\0").update(policy.digest).update("\0").update(token).digest("hex");
 }
-module.exports = { readNoticePolicy, noticeBoundHash };
+// Bind the issued random capability to the language selected before Connect.
+// The database hash authenticates the whole capability; the language tag is
+// a binding check, not an independent authentication mechanism.
+function languageTag(random, language) {
+  return crypto.createHash("sha256").update("aca-notice-language-v1").update(random)
+    .update(language).digest().subarray(0, 8);
+}
+function issueNoticeToken(language) {
+  const random = crypto.randomBytes(24);
+  return Buffer.concat([random, languageTag(random, language)]).toString("base64url");
+}
+function matchesNoticeLanguage(token, language) {
+  if (typeof language !== "string") return false;
+  const bytes = Buffer.from(token, "base64url");
+  return bytes.length === 32 && crypto.timingSafeEqual(bytes.subarray(24), languageTag(bytes.subarray(0, 24), language));
+}
+module.exports = { readNoticePolicy, noticeBoundHash, issueNoticeToken, matchesNoticeLanguage };

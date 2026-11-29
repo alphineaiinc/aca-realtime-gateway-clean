@@ -551,3 +551,10 @@ test("notice revocation and revision changes deny old stream capability", async 
   assert.equal(await f.routing.consumeStart(start),null);
   assert.equal([...f.grants.values()][0].used,undefined);
 });
+
+test("changed tenant language cannot consume a previously issued notice grant", async () => {
+  const f = fixture();
+  const start = await issue(f, 902);
+  f.phones.get("+14165550101")[0].preferred_lang = "en-GB";
+  assert.equal(await f.routing.consumeStart(start), null);
+});
