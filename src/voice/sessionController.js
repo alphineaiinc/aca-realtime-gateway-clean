@@ -513,7 +513,7 @@ function handleTranscriptPartial(callSid, text) {
     transition(session, STATES.AWAITING_END_OF_TURN, "user_started_speaking");
   }
 
-  logEvent(callSid, "TRANSCRIPT_PARTIAL", { text });
+  logEvent(callSid, "TRANSCRIPT_PARTIAL", { received: true });
 }
 
 function handleTranscriptFinal(callSid, text) {
@@ -567,11 +567,7 @@ function titleCase(text) {
 }
 
 function formatPhone(phone) {
-  const digits = String(phone || "").replace(/\D/g, "");
-  if (digits.length === 10) {
-    return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
-  }
-  return String(phone || "");
+  return require("./callerNumberPolicy").renderSpoken(phone);
 }
 
 function buildConversationTranscript(session) {
