@@ -40,3 +40,7 @@ Batch 47 baseline: S3-01 Manager/eight-agent integration 90%; S3-02 secure envir
 ## Change control
 
 This addendum records the owner-approved reporting format, not changes to execution authority, acceptance criteria, budgets or task scope. Repository adoption remains subject to normal review and explicit merge authorization. Other repositories may reference the approved addendum; no claim of automatic propagation or settings enforcement.
+
+## Owner-controlled engineering delivery (MOAA Level 4B)
+
+Evidence: issue #118 receipts 7247691660 and 7248530423; draft PR #178. Prefer a restricted publisher only after applicable independent acceptance and exact owner authorization. Until then use an immutable checksum-verified bundle, isolated owner-side Git verification, exact parent/head and tree checks, fresh remote base and duplicate checks, create-only branch publication, draft-only PR verification and durable audit evidence. Distinguish remote errors from absence; reconcile ambiguous outcomes before retry. Never bypass denied agent permissions or expose credentials. Stop temporary compute after use; preserve CAD0 and frozen candidates. This procedure grants no live publisher, merge or deployment authority. Record technical findings separately from delivery completion.
