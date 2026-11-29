@@ -26,12 +26,14 @@ test("actual synthetic durable lifecycle gates authenticated SIP signaling and m
  const before=calls.length;assert.equal(await gateway.consume(a.signal,token),null);assert.equal(calls.length,before);
  const admitted=await gateway.consume(a.media,token);assert.equal(admitted.tenantId,1);
  const socket=new EventEmitter();socket.close=()=>{};socket.send=()=>{};socket.readyState=1;socket.bufferedAmount=0;
- let frames=0;const bridge=attachAsteriskMedia({socket,admitted,onAudio:()=>frames++,onClose:()=>{}});
- socket.emit("message",Buffer.from(JSON.stringify({event:"MEDIA_START",format:"ulaw",optimal_frame_size:160})),false);socket.emit("message",Buffer.alloc(160),true);assert.equal(frames,1);bridge.close();assert.equal(claimSipMediaAdmission(admitted),false);
+ let frames=0;const bridge=await attachAsteriskMedia({socket,admitted,onAudio:()=>frames++,onClose:()=>{}});
+ socket.emit("message",Buffer.from(JSON.stringify({event:"MEDIA_START",format:"ulaw",optimal_frame_size:160})),false);socket.emit("message",Buffer.alloc(160),true);assert.equal(frames,1);bridge.close();assert.equal(await claimSipMediaAdmission(admitted),false);
  assert.equal(await gateway.consume(a.media,token),null);
  const b=scenario("other",2);assert.equal(await gateway.issue(b.signal),null);assert.equal(calls.at(-1),2);
+ const delayed=scenario("delayed-attachment");const delayedToken=await gateway.issue(delayed.signal);assert.ok(delayedToken);const delayedPermit=await gateway.consume(delayed.media,delayedToken);assert.ok(delayedPermit);
  const c=scenario("cancel");const pending=await gateway.issue(c.signal);assert.ok(pending);
  assert.equal((await lifecycle(req("cancel",2))).status,"confirmed");assert.equal(await gateway.consume(c.media,pending),null);
+ const deniedSocket=new EventEmitter();deniedSocket.readyState=1;await assert.rejects(attachAsteriskMedia({socket:deniedSocket,admitted:delayedPermit,onAudio(){},onClose(){}}),/ADMISSION_REQUIRED/);assert.equal(deniedSocket.listenerCount("message"),0);assert.equal(await claimSipMediaAdmission(delayedPermit),false);
  assert.equal(await gateway.issue(scenario("after-cancel").signal),null);
- assert.equal((await pool.query("SELECT count(*)::int n FROM aca_carrier_grants")).rows[0].n,2);
+ assert.equal((await pool.query("SELECT count(*)::int n FROM aca_carrier_grants")).rows[0].n,3);
 });

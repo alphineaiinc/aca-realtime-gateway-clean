@@ -39,7 +39,7 @@ test("notice-bound SIP grants through actual isolated PostgreSQL store",async(t)
  env.ACA_VOICE_NOTICE_VERSION="fixture-v1";proof=original;
  const results=await Promise.all([gateway.consume(x.media,token),gateway.consume(x.media,token)]);
  assert.equal(results.filter(Boolean).length,1);assert.ok((await row(x.key)).consumed_at);
- const admitted=results.find(Boolean);assert.equal(claimSipMediaAdmission({...admitted}),false);assert.equal(claimSipMediaAdmission(admitted),true);assert.equal(claimSipMediaAdmission(admitted),false);
+ const admitted=results.find(Boolean);assert.equal(await claimSipMediaAdmission({...admitted}),false);assert.equal(await claimSipMediaAdmission(admitted),true);assert.equal(await claimSipMediaAdmission(admitted),false);
  });
  await t.test("revocation and reactivation permanently invalidate outstanding grant",async()=>{
  const x=scenario("revoked");const token=await gateway.issue(x.signal);assert.ok(token);

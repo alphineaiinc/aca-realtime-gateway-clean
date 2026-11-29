@@ -1,8 +1,9 @@
 "use strict";
 // Internal transport, only attach after authenticated gateway admission.
 // Asterisk JSON control mode, ulaw, 20 ms frames.
-function attachAsteriskMedia({socket,admitted,onAudio,onClose}){
- if(typeof onAudio!=="function"||typeof onClose!=="function"||!require("./sipGatewayAdapter").claimSipMediaAdmission(admitted))throw Error("ADMISSION_REQUIRED");
+async function attachAsteriskMedia({socket,admitted,onAudio,onClose}){
+ if(typeof onAudio!=="function"||typeof onClose!=="function"||!await require("./sipGatewayAdapter").claimSipMediaAdmission(admitted))throw Error("ADMISSION_REQUIRED");
+ if(socket.readyState!==1)throw Error("TRANSPORT_NOT_OPEN");
  let started=false,closed=false,paused=false;
  function stop(){if(closed)return;closed=true;socket.removeListener("message",receive);socket.removeListener("close",stop);socket.removeListener("error",stop);try{socket.close();}finally{onClose();}}
  function receive(data,binary){

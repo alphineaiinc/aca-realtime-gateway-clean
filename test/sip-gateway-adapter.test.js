@@ -18,8 +18,8 @@ test("SIP signaling proof cannot substitute for media proof",async()=>{
  const token=await gateway.issue("signal");assert.ok(token);
  assert.equal(await gateway.consume("signal",token),null);
  const admitted=await gateway.consume("media",token);assert.equal(admitted.tenantId,1);
- assert.equal(claimSipMediaAdmission({...admitted}),false);
- assert.equal(claimSipMediaAdmission(admitted),true);assert.equal(claimSipMediaAdmission(admitted),false);
+ assert.equal(await claimSipMediaAdmission({...admitted}),false);
+ assert.equal(await claimSipMediaAdmission(admitted),true);assert.equal(await claimSipMediaAdmission(admitted),false);
  assert.equal(await gateway.consume("media",token),null);
 });
 test("SIP notice absent, incomplete, stale, wrong call, tenant or language denies issuance",async()=>{
@@ -35,5 +35,5 @@ test("SIP changed completion evidence or policy cannot consume original grant",a
 });
 test("SIP permit revoked by policy drift before transport attachment",async()=>{
  const f=fixture();const token=await f.gateway.issue("signal");const admitted=await f.gateway.consume("media",token);assert.ok(admitted);
- delete f.env.ACA_VOICE_NOTICE_VERSION;assert.equal(claimSipMediaAdmission(admitted),false);
+ delete f.env.ACA_VOICE_NOTICE_VERSION;assert.equal(await claimSipMediaAdmission(admitted),false);
 });
