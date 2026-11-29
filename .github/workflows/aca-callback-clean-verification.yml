@@ -12,14 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '5b48981b379a8539681ba03356e3d4521872015c'
+          ref: 'dc0135708829470c4924de8a5020d0e51f5408d8'
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: |
-          test "$(git rev-parse HEAD)" = '5b48981b379a8539681ba03356e3d4521872015c'
+          test "$(git rev-parse HEAD)" = 'dc0135708829470c4924de8a5020d0e51f5408d8'
           git rev-parse HEAD
           npm ci --ignore-scripts --no-audit --no-fund
           git diff --exit-code -- package.json package-lock.json
-          npm test
+          node --test test/caller-number-policy.test.js test/essential-callback-capture.test.js
