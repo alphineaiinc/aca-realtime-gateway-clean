@@ -1,0 +1,65 @@
+name: ACA SIP notice corrective evidence
+on:
+  pull_request:
+    branches: [aca-cm-001-voice-notice-corrective]
+permissions:
+  contents: read
+jobs:
+  targeted:
+    if: github.head_ref == 'aca-cm-001-sip-notice-corrective' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          git rev-parse HEAD
+          node --check src/voice/carrierMediaAdmission.js
+          node --check src/voice/sipGatewayAdapter.js
+          node --check src/voice/asteriskMediaBridge.js
+          node --test test/sip-gateway-adapter.test.js test/asterisk-media-bridge.test.js test/carrier-media-admission.test.js
+  codeql:
+    if: github.head_ref == 'aca-cm-001-sip-notice-corrective' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        revision: ['f946396fd3835044573cb3d9cb5065bb7b07da67', '${{ github.event.pull_request.head.sha }}']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+      - run: git rev-parse HEAD
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          upload: never
+          output: codeql-results
+      - run: |
+          python3 - <<'PY'
+          import json, pathlib
+          files = list(pathlib.Path('codeql-results').glob('*.sarif'))
+          if not files:
+              raise SystemExit('Missing SARIF evidence')
+          count = sum(len(run.get('results', [])) for file in files for run in json.loads(file.read_text())['runs'])
+          print('Total findings:', count)
+          if count:
+              raise SystemExit('Security findings require disposition')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aca-sip-codeql-${{ matrix.revision }}
+          path: codeql-results/*.sarif
+          retention-days: 1
+          if-no-files-found: error
