@@ -1135,6 +1135,8 @@ try {
 console.log("🧭 process.cwd():", process.cwd());
 console.log("🧭 __dirname:", __dirname);
 
+// Explicit inactive scheduling composition before accepting voice traffic.
+require("./src/voice/schedulingStartup").initializeScheduling([]);
 const {
   router: twilioRouter,
   handleTwilioStream,
