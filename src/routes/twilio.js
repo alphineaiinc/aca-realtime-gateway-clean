@@ -716,10 +716,10 @@ if (branch === "ack") {
       branch,
     });
   } catch (ttsErr) {
-    console.error("❌  TTS synthesis failed:", ttsErr.message);
+    console.error("❌  TTS synthesis failed");
     pushTwilioDebug("tts_error", {
       callSid: activeCallSid,
-      error: ttsErr.message,
+      error: "tts_failed",
       branch,
     });
   }
@@ -1384,7 +1384,7 @@ try {
 } catch (err) {
   console.error("[voice][handleCallerTurn_failed]", {
     callSid: activeCallSid,
-    error: err?.stack || err?.message || String(err),
+    error: "caller_turn_failed",
   });
 }
 
