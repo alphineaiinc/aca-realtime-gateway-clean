@@ -8,10 +8,10 @@ const start = source.indexOf("  onInterim: (text) => {",source.indexOf("ws.__stt
 const end = source.indexOf("  onError:",start);
 assert.ok(start >= 0 && end > start);
 const code = source.slice(start,end);
-function make() {
-  const ws={},timers=[]; let dispatches=0;
-  const cb=new Function("ws","clearPendingVoiceTurn","setTimeout","dispatchPendingVoiceTurn",`let inputVersion=0,pendingVersion=0;const streamActive=true,routingReady=true,guard={closed:false},activeCallSid="synthetic";const console={log(){},error(){}};const isPlaybackLocked=()=>false,normalizeIncomingVoiceText=x=>x||"",getSession=()=>null,cancelSpeech=()=>{},getOpenExpectedSlot=()=>"phone",handleTranscriptPartial=()=>{},noteTranscriptStability=()=>{},handleSpeechInterrupted=()=>{};return ({${code}});`)(ws,()=>{},f=>{timers.push(f);return timers.length},()=>{dispatches++});
-  return {ws,cb,timers,count:()=>dispatches};
+function make(fail = false) {
+  const ws={},timers=[],logs=[]; let dispatches=0;
+  const cb=new Function("ws","clearPendingVoiceTurn","setTimeout","dispatchPendingVoiceTurn","logs",`let inputVersion=0,pendingVersion=0;const streamActive=true,routingReady=true,guard={closed:false},activeCallSid="synthetic";const VOICE_LOG_PREFIX="test";const console={log(){},error(...args){logs.push(args)}};const isPlaybackLocked=()=>false,normalizeIncomingVoiceText=x=>x||"",getSession=()=>null,cancelSpeech=()=>{},getOpenExpectedSlot=()=>"phone",handleTranscriptPartial=()=>{},noteTranscriptStability=()=>{},handleSpeechInterrupted=()=>{};return ({${code}});`)(ws,()=>{},f=>{timers.push(f);return timers.length},()=>{dispatches++;if(fail)throw Error("synthetic callback 4165550100")},logs);
+  return {ws,cb,timers,logs,count:()=>dispatches};
 }
 test("independent finals without speech start have distinct segments",()=>{
   const a=make();a.cb.onFinal("416");const first=a.ws.__callbackPendingSegment;a.cb.onFinal("555");assert.notEqual(first,a.ws.__callbackPendingSegment);
@@ -27,4 +27,8 @@ test("queued stale speech end cannot dispatch after final",async()=>{
 });
 test("synthetic streams do not share capture state",()=>{
   const a=make(),b=make();a.cb.onFinal("416");b.cb.onFinal("555");a.cb.onSpeechStart();assert.equal(b.ws.__pendingVoiceTranscript,"555");assert.equal(b.ws.__callbackPendingSegment,1);
+});
+
+test("dispatch exceptions do not disclose synthetic callback numbers",async()=>{
+ const a=make(true);a.cb.onFinal("4165550100");await a.timers[0]();a.cb.onInterim("4165550100");a.cb.onSpeechEnd();await a.timers[1]();assert.equal(a.logs.length,2);assert.equal(JSON.stringify(a.logs).includes("4165550100"),false);assert.equal(a.logs[0][1].error,"dispatch_failed");assert.equal(a.logs[1][1].error,"dispatch_failed");
 });
