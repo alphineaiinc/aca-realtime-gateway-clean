@@ -13,8 +13,22 @@ function claimSipMediaAdmission(admitted){
 }
 // verifyNoticeCompletion MUST be a trusted, server-side gateway evidence lookup;
 // it must not infer playback from request flags, SIP signaling or token possession.
-function createSipGatewayAdapter({verifySignaling,verifyMedia,verifyNoticeCompletion,lookupBinding,store,env=process.env}){
+function createSipGatewayAdapter({verifySignaling,verifyMedia,verifyNoticeCompletion,lookupBinding,store,env=process.env,entitlementGate=require("../brain/subscriptionEntitlement").inactiveGate,enforceEntitlement=false}){
  if(typeof verifySignaling!=="function"||typeof verifyMedia!=="function")throw Error("INVALID_SIP_VERIFIER");
+ // Only the server-owned binding supplies the tenant to the entitlement gate.
+ const entitledBinding=async input=>{
+  try{
+   const binding=await lookupBinding(input);
+   if(binding?.active!==true||!Number.isSafeInteger(binding.tenantId)||binding.tenantId<=0)return null;
+   if(enforceEntitlement===false)return binding;
+   if(enforceEntitlement!==true||typeof entitlementGate!=="function")return null;
+   const tenantId=binding.tenantId;
+   if((await entitlementGate(tenantId))?.allowed!==true)return null;
+   const fresh=await lookupBinding(input);
+   if(fresh?.active!==true||fresh.tenantId!==tenantId)return null;
+   return fresh;
+  }catch{return null;}
+ };
  const make=verify=>createCarrierMediaAdmission({authenticate:async input=>{
   try{
    const policy=readNoticePolicy(env);
@@ -32,7 +46,7 @@ function createSipGatewayAdapter({verifySignaling,verifyMedia,verifyNoticeComple
    const noticeBinding=createHash("sha256").update(JSON.stringify([key,proof.tenantId,proof.language,proof.policyDigest,proof.completedAt])).digest("hex");
    return {...canonical,noticeBinding,noticeTenantId:proof.tenantId};
   }catch{return null;}
- },lookupBinding,store});
+ },lookupBinding:entitledBinding,store});
  const signaling=make(verifySignaling),media=make(verifyMedia);
  return Object.freeze({issue:input=>signaling.issue(input),async consume(input,token){
   const policy=readNoticePolicy(env);
