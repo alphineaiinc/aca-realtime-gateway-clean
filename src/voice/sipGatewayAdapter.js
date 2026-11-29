@@ -5,11 +5,11 @@ const {createCarrierMediaAdmission}=require("./carrierMediaAdmission");
 const {readNoticePolicy}=require("./voiceNoticePolicy");
 // Internal permits are single-use and cannot be supplied by a transport client.
 const permits=new WeakMap();
-function claimSipMediaAdmission(admitted){
+async function claimSipMediaAdmission(admitted){
  const check=admitted&&permits.get(admitted);
  if(!check)return false;
  permits.delete(admitted);
- return check();
+ try{return (await check())===true;}catch{return false;}
 }
 // verifyNoticeCompletion MUST be a trusted, server-side gateway evidence lookup;
 // it must not infer playback from request flags, SIP signaling or token possession.
@@ -29,7 +29,7 @@ function createSipGatewayAdapter({verifySignaling,verifyMedia,verifyNoticeComple
    return fresh;
   }catch{return null;}
  };
- const make=verify=>createCarrierMediaAdmission({authenticate:async input=>{
+ const make=(verify,capture=()=>{})=>createCarrierMediaAdmission({authenticate:async input=>{
   try{
    const policy=readNoticePolicy(env);
    if(!policy||typeof verifyNoticeCompletion!=="function")return null;
@@ -44,17 +44,25 @@ function createSipGatewayAdapter({verifySignaling,verifyMedia,verifyNoticeComple
      !Number.isSafeInteger(proof.completedAt)||proof.completedAt>now||now-proof.completedAt>120000||
      readNoticePolicy(env)?.digest!==policy.digest)return null;
    const noticeBinding=createHash("sha256").update(JSON.stringify([key,proof.tenantId,proof.language,proof.policyDigest,proof.completedAt])).digest("hex");
+   capture(canonical,proof.completedAt);
    return {...canonical,noticeBinding,noticeTenantId:proof.tenantId};
   }catch{return null;}
  },lookupBinding:entitledBinding,store});
- const signaling=make(verifySignaling),media=make(verifyMedia);
+ const signaling=make(verifySignaling);
  return Object.freeze({issue:input=>signaling.issue(input),async consume(input,token){
   const policy=readNoticePolicy(env);
   if(!policy)return null;
+  let identity,completedAt;
+  const media=make(verifyMedia,(canonical,completed)=>{identity=canonical;completedAt=completed;});
   const admitted=await media.consume(input,token);
   if(!admitted||readNoticePolicy(env)?.digest!==policy.digest)return null;
   const expires=Date.now()+60000;
-  permits.set(admitted,()=>Date.now()<=expires&&readNoticePolicy(env)?.digest===policy.digest);
+  const current=()=>Date.now()<=expires&&Date.now()-completedAt<=120000&&readNoticePolicy(env)?.digest===policy.digest;
+  permits.set(admitted,async()=>{
+   if(!identity||!current())return false;
+   const binding=await entitledBinding({carrier:identity.carrier,accountId:identity.accountId,calledNumber:identity.calledNumber});
+   return binding?.tenantId===admitted.tenantId&&current();
+  });
   return admitted;
  }});
 }
