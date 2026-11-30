@@ -1,5 +1,6 @@
 "use strict";
 const {verifiedBusiness}=require("../security/verifiedBusinessMiddleware");
+const ingressRateLimit=require("../security/ingressLimit").ingressLimit({max:60});
 // Unmounted by default. Existing business identity is the only assignee authority.
 function createHandoffHandler(query,action){
  return async function(req,res){
@@ -20,8 +21,8 @@ function createHandoffHandler(query,action){
 function createHandoffRouter({query,syntheticEnabled=false}={}){
  const router=require("express").Router();
  if(syntheticEnabled===true){
-  router.post("/:id/assign",verifiedBusiness,createHandoffHandler(query,"assign"));
-  router.post("/:id/resolve",verifiedBusiness,createHandoffHandler(query,"resolve"));
+  router.post("/:id/assign",ingressRateLimit,verifiedBusiness,createHandoffHandler(query,"assign"));
+  router.post("/:id/resolve",ingressRateLimit,verifiedBusiness,createHandoffHandler(query,"resolve"));
  }
  return router;
 }
