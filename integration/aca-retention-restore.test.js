@@ -1,6 +1,6 @@
 "use strict";
 const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
-const {generateKeyPairSync,sign}=require("node:crypto");
+const {generateKeyPairSync,sign,createHash}=require("node:crypto");
 const {Pool}=require("pg");
 const {createRestoreFixture}=require("../src/messaging/retentionRestoreFixture");
 test("signed external ledger restores deletion identity atomically",async t=>{
@@ -10,9 +10,10 @@ test("signed external ledger restores deletion identity atomically",async t=>{
  await pool.query("INSERT INTO aca_whatsapp_bindings VALUES('100','200',1,true); INSERT INTO aca_whatsapp_consents VALUES('100','200',1,'14165550101',true,now()); INSERT INTO aca_retention_fixture_policy VALUES(1,true,'clear',60)");
  await pool.query("INSERT INTO aca_whatsapp_inbound(account_id,message_id,number_id,tenant_id,sender,pending_text,state,workflow_id,workflow_version,workflow_status) VALUES('100','wamid.restore','200',1,'14165550101','fixture','staff_review','fixture',1,'staff_review'); INSERT INTO aca_whatsapp_replies(account_id,message_id,tenant_id,body) VALUES('100','wamid.restore',1,'restored content'); INSERT INTO aca_retention_fixture_message_hold VALUES('100','wamid.restore',1,'clear')");
  const {publicKey,privateKey}=generateKeyPairSync("ed25519");
- const run=createRestoreFixture({pool,syntheticEnabled:true,publicKey,expectedCheckpoint:7});
  const entry={accountId:"100",messageId:"wamid.restore"};
  const envelope=(entries,checkpoint=7)=>{const raw=Buffer.from(JSON.stringify({kind:"synthetic_restore_reply_ledger",tenantId:1,checkpoint,entries}));return {raw,signature:sign(null,raw,privateKey)};};
+ const expectedDigest=createHash("sha256").update(envelope([entry]).raw).digest("hex");
+ const run=createRestoreFixture({pool,syntheticEnabled:true,publicKey,expectedCheckpoint:7,expectedTenantId:1,expectedDigest});
  assert.equal((await run(envelope([entry],6))).status,"denied");
  assert.equal((await run(envelope([entry,entry]))).status,"denied");
  const bad=envelope([entry]);bad.signature[0]^=1;assert.equal((await run(bad)).status,"denied");
