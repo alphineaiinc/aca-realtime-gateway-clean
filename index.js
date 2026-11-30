@@ -1267,6 +1267,8 @@ app.get(/^\/\.well-known\/(.+)$/i, (req, res) => {
 
 console.log("✅ .well-known bound to:", wellKnownAbsolute);
 
+app.use("/dashboard", require("./src/routes/dashboard"));
+
 // also expose everything under /public normally
 const staticDir = path.resolve(__dirname, "public");
 // Invoice files are private; never serve them through the public static roots.

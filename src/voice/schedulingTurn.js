@@ -47,18 +47,29 @@ async function prepareSchedulingTurn(session, state) {
   session.slots = state.slots;
   session.workflowSlots = state.slots;
   session.workflowStatus = state.confirmationPending ? "collecting" : state.workflowStatus;
+  const repeatedSlot = state.nextMissingSlot && state.nextMissingSlot === session.lastAskedSlot;
   session.lastAskedSlot = state.nextMissingSlot;
   session.confirmationBlocked = true;
   if (state.handoffRequired && intent.scheduling.operation !== "handoff") {
     return say("I cannot complete this scheduling request here.", "scheduling_handoff");
   }
   if (state.nextMissingSlot) {
+    if (repeatedSlot) {
+      const label = state.nextMissingSlot.replace(/_/g, " ");
+      return say("I still need a clear " + label + " to continue. You can also ask for something else.", "scheduling_collect");
+    }
     return say(session.routingContext.schema.intake_profile.slotQuestions[state.nextMissingSlot], "scheduling_collect");
   }
   let request;
   try {
     request = prepareSchedulingRequest(session.routingContext, intent.intent, state.slots);
-  } catch {
+  } catch (error) {
+    if (error.message === "SCHEDULING_TIME_ZONE_UNAVAILABLE" || error.message === "UNTRUSTED_SCHEDULING_ZONE_SLOT") {
+      return say("Scheduling is unavailable for this request.", "scheduling_not_configured");
+    }
+    if (error.message === "SCHEDULING_LOCAL_TIME_UNRESOLVED") {
+      return say("Please give a full calendar date and an unambiguous time, or choose a different time.", "scheduling_collect");
+    }
     return say("Please repeat the details for this scheduling request.", "scheduling_collect");
   }
   if (!state.confirmationPending) {

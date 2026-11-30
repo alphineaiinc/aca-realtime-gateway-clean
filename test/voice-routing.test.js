@@ -1390,3 +1390,25 @@ test("CRD05 only an intact Twilio intake read-back can authorize one durable req
     ws.close(1000);
   }
 });
+
+test("CRD06 scheduling non-answers get clarification without replaying the configured question", async () => {
+  const f = fixture();
+  f.workflows.get(7)[0].schema_json = schedulingSchema("availability");
+  const context = await f.routing.consumeStart(await issue(f, 1786));
+  const controller = isolated("src/voice/sessionController.js", {
+    "./workflowReplyComposer": { composeReply: () => assert.fail("configured scheduling uses the deterministic prompt") },
+    "./workflowExtractor": { extractWorkflowTurn: async ({ utterance }) => ({
+      intent: "availability", slot_updates: utterance === "December fourth" ? { date: "2026-12-04" } : {},
+    }) },
+  });
+  controller.handleCallStarted(context.callSid, { routingContext: context });
+  const turn = transcript => controller.handleCallerTurn({ callSid: context.callSid, transcript });
+  try {
+    assert.equal((await turn("Check availability")).replyText, "Which date?");
+    const repeated = await turn("I am thinking");
+    assert.match(repeated.replyText, /need a clear date/);
+    assert.equal((await turn("December fourth")).replyText, "Which time?");
+  } finally {
+    controller.handleCallEnded(context.callSid);
+  }
+});

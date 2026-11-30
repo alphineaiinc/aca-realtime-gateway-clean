@@ -1,14 +1,23 @@
 "use strict";
-const express=require("express");
-const path=require("path");
-const {adminAuth}=require("../auth/adminAuth");
-const router=express.Router();
-const ingressRateLimit=require("../security/ingressLimit").ingressLimit({max:30});
 
-const recognizedLimit=require("express-rate-limit").rateLimit({windowMs:60000,limit:30,passOnStoreError:false});
-router.use((_req,res,next)=>{res.set("Cache-Control","no-store");next();}, ingressRateLimit, recognizedLimit, adminAuth);
-router.get("/", (req,res)=>res.sendFile(path.join(__dirname,"../../public/dashboard/index.html")));
-// Raw caller logs and host diagnostics are intentionally not exposed.
-router.get("/data", (req,res)=>res.json({entries:[],rawLogsAvailable:false}));
-router.get("/brain-status", (req,res)=>res.status(503).json({ok:false,error:"diagnostics_unavailable"}));
-module.exports=router;
+const express = require("express");
+const path = require("node:path");
+const { adminAuth } = require("../auth/adminAuth");
+const { ingressLimit } = require("../security/ingressLimit");
+const { rateLimit } = require("express-rate-limit");
+
+const router = express.Router();
+const protectedRoute = [
+  (_req, res, next) => { res.set("Cache-Control", "no-store"); next(); },
+  ingressLimit({ max: 30 }),
+  rateLimit({ windowMs: 60000, limit: 30, passOnStoreError: false }),
+  adminAuth,
+];
+
+router.get(["/", "/index.html"], protectedRoute, (_req, res) =>
+  res.sendFile(path.join(__dirname, "../../public/dashboard/index.html"), { cacheControl: false }));
+router.get("/data", protectedRoute, (_req, res) => res.json({ entries: [], rawLogsAvailable: false }));
+router.get("/brain-status", protectedRoute, (_req, res) =>
+  res.status(503).json({ ok: false, error: "diagnostics_unavailable" }));
+
+module.exports = router;
