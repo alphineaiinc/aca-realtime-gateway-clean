@@ -115,4 +115,57 @@ router.post("/token", async (req, res) => {
   }
 });
 
+// Separate audience and derived key keep synthetic tokens outside all live demo consumers.
+const syntheticAudience = "aca-synthetic-demo";
+function syntheticAccess(req, res, next) {
+  res.set("Cache-Control", "no-store");
+  if (process.env.ACA_SYNTHETIC_DEMO_ENABLED !== "true") return res.status(404).json({ ok: false });
+  if (!originAllowed(req)) return res.status(403).json({ ok: false });
+  if (Object.keys(req.body || {}).length || Object.keys(req.query || {}).length) {
+    return res.status(400).json({ ok: false, error: "fixture_only" });
+  }
+  const secret = String(process.env.DEMO_JWT_SECRET || "").trim();
+  if (!secret) return res.status(503).json({ ok: false });
+  req.syntheticDemoKey = require("node:crypto").createHmac("sha256", secret).update(syntheticAudience).digest();
+  next();
+}
+
+router.post("/synthetic/token", syntheticAccess, (req, res) => {
+  const token = jwt.sign({ purpose: "synthetic_demo" }, req.syntheticDemoKey, {
+    algorithm: "HS256", issuer: "alphine-ai", audience: syntheticAudience, expiresIn: 300,
+  });
+  return res.json({ ok: true, token, expires_in: 300 });
+});
+
+router.post("/synthetic/scenario", syntheticAccess, (req, res) => {
+  try {
+    const auth = /^Bearer ([A-Za-z0-9._-]{1,4096})$/.exec(req.headers.authorization || "");
+    if (!auth) throw Error("MISSING_TOKEN");
+    const claims = jwt.verify(auth[1], req.syntheticDemoKey, {
+      algorithms: ["HS256"], issuer: "alphine-ai", audience: syntheticAudience,
+    });
+    if (claims.purpose !== "synthetic_demo" || Object.hasOwn(claims, "tenant_id")) throw Error("INVALID_TOKEN");
+  } catch {
+    return res.status(401).json({ ok: false });
+  }
+
+  const { buildWorkflowDefinition } = require("../voice/workflowDefinitionCatalog");
+  const { computeWorkflowState } = require("../voice/workflowStateEngine");
+  const { callTool } = require("../marketplace/publicTools");
+  const clusterSchema = buildWorkflowDefinition("generic");
+  const slots = { name: "Sample Caller", phone: "+14165550100", date: "2030-06-15", time: "2 pm" };
+  const state = computeWorkflowState({ clusterSchema, session: {}, extraction: {
+    intent: "capture_request", slot_updates: slots,
+  } });
+  return res.json({
+    ok: true, synthetic: true,
+    capabilities: callTool("aca_get_capabilities").content,
+    steps: [
+      { stage: "onboarding_preview", workflow: clusterSchema.cluster_id },
+      { stage: state.workflowStatus, details: state.confirmationSlots },
+      { stage: "request_preview", persisted: false, notificationSent: false, bookingConfirmed: false },
+    ],
+  });
+});
+
 module.exports = router;

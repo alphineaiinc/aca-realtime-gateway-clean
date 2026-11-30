@@ -1208,3 +1208,37 @@ test("ACA088 bounds stalled delivery and missing playback marks without acknowle
   assert.equal(effects.destroyed, 2);
   assert.equal(store.getSession(call(1213)), undefined);
 });
+
+test("default WebSocket callback timeout cannot acknowledge an unsent quoted booking prompt", async () => {
+  const f = fixture();
+  f.workflows.get(7)[0].schema_json = commercialSchedulingSchema("book");
+  const calls = [];
+  const controller = commercialSchedulingController("book", (_url, request) => {
+    calls.push(request.operation);
+    return schedulingReceipt(request, "available", providerQuote());
+  });
+  const { route, effects } = voiceHarness(f, { controller });
+  const ws = new SecuritySocket();
+  const send = ws.send.bind(ws);
+  let lateCallback;
+  ws.send = (raw, callback) => {
+    if (JSON.parse(raw).event === "mark" && ws.sent.some(frame => frame.event === "mark")) lateCallback = callback;
+    else send(raw, callback);
+  };
+  await route.handleTwilioStream(ws, {});
+  await ws.packet({ event: "start", start: await issue(f, 1214) });
+  const greeting = ws.sent.find(frame => frame.event === "mark");
+  await ws.packet({ event: "mark", streamSid: stream, mark: greeting.mark });
+  await untilVoice(() => Date.now() >= ws.__acaPlayback.ignoreInboundUntil);
+  effects.stt[0].onFinal("Please book this fixture");
+  await untilVoice(() => !!lateCallback);
+  assert.deepEqual(calls, ["quote"]);
+  assert.ok(ws.__unplayedBookingPrompt);
+  await untilVoice(() => ws.closeCode === 1011, 6500);
+  lateCallback();
+  effects.stt[0].onFinal("yes");
+  assert.deepEqual(calls, ["quote"]);
+  assert.equal(store.getSession(call(1214)), undefined);
+  assert.equal(ws.__unplayedBookingPrompt, null);
+  assert.equal(effects.destroyed, 1);
+});

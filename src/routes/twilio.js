@@ -45,6 +45,8 @@ const { acquireStream, MAX_MESSAGE_BYTES } = require("../voice/streamSecurity");
 console.log("🧩 [twilio->tts] resolved module:", require.resolve("../../tts"));
 console.log("🧩 [twilio->tts] typeof synthesizeSpeech:", typeof synthesizeSpeech);
 
+const FRAME_SEND_TIMEOUT_MS = 5000;
+const FRAME_SEND_TIMEOUT = Symbol("frame send timeout");
 const boundedVoice = process.env.ACA_VOICE_RUNTIME_BOUNDS_ENABLED === "true";
 const POST_TTS_GUARD_MS = 400;
 const MIN_TRANSCRIPT_CHARS = 3;
@@ -397,18 +399,22 @@ function sendTwilioFrame(ws, frame, signal) {
   return new Promise((resolve, reject) => {
     if (ws.readyState !== WebSocket.OPEN || signal?.aborted) { reject(new Error("STREAM_CLOSED")); return; }
     let settled = false;
+    let deadline;
     const done = (error) => {
       if (settled) return;
       settled = true;
+      clearTimeout(deadline);
       ws.removeListener("close", closed);
       ws.removeListener("error", failed);
       signal?.removeEventListener("abort", failed);
-      if (error) reject(new Error("STREAM_SEND_FAILED")); else resolve();
+      if (error) reject(error); else resolve();
     };
     const closed = () => done(new Error("STREAM_CLOSED"));
     const failed = () => done(new Error("STREAM_SEND_FAILED"));
     ws.once("close", closed); ws.once("error", failed);
     signal?.addEventListener("abort", failed, { once: true });
+    deadline = setTimeout(() => done(FRAME_SEND_TIMEOUT), FRAME_SEND_TIMEOUT_MS);
+    deadline.unref?.();
     try { ws.send(JSON.stringify(frame), done); } catch { done(new Error("STREAM_SEND_FAILED")); }
   });
 }
@@ -757,11 +763,11 @@ if (branch === "ack") {
           () => isSpeechCurrent(activeCallSid, owner), signal,
           () => observeSpeechDelivery?.(activeCallSid, owner), failDelivery);
         if (accepted) return true;
-      } catch {
+      } catch (error) {
         // Acceptance is local WebSocket delivery, not a promise of caller playback.
         if (isSpeechCurrent(activeCallSid, owner)) {
           endPlaybackLock(ws, activeCallSid, activeStreamSid, "delivery_failed");
-          if (boundedVoice) failDelivery?.(1011, "Voice delivery failed");
+          if (boundedVoice || error === FRAME_SEND_TIMEOUT) failDelivery?.(1011, "Voice delivery failed");
         }
       }
       handleSpeechFailed(activeCallSid, owner);

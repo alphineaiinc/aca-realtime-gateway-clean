@@ -106,6 +106,36 @@ router.get("/requests", ingressRateLimit, loginLimit,verifiedBusiness,async(req,
  }catch{return res.status(500).json({ok:false,error:"internal_error"});}
 });
 
+router.post("/requests/support", ingressRateLimit, requestLimit, verifiedBusiness, async (req, res) => {
+  if (process.env.ACA_SUPPORT_REQUESTS_ENABLED !== "true") {
+    return res.status(503).json({ ok: false, error: "support_unavailable" });
+  }
+  const { requestId, message } = req.body || {};
+  if (Object.keys(req.body || {}).length !== 2 || typeof requestId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) ||
+      typeof message !== "string" || !message.trim() || message.length > 2000) {
+    return res.status(400).json({ ok: false, error: "invalid_support_request" });
+  }
+  try {
+    const tenantId = req.verifiedTenantId;
+    const { rows } = await pool.query(`SELECT c.workflow_id,c.workflow_version
+      FROM public.tenant_workflow_configs c JOIN public.voice_workflow_definitions d
+        ON c.workflow_id=d.workflow_id AND c.workflow_version=d.version
+      WHERE c.tenant_id=$1 AND c.is_active AND d.is_active LIMIT 2`, [tenantId]);
+    if (rows.length !== 1) return res.status(503).json({ ok: false, error: "support_unavailable" });
+    const id = await require("../voice/confirmedRequestStore").enqueueCustomerRequest({
+      tenantId, callSid: "SUP-" + requestId.toLowerCase(), clusterId: rows[0].workflow_id,
+      workflowVersion: rows[0].workflow_version,
+    }, "customer_support", { message: message.trim() }, (...args) => pool.query(...args));
+    return res.status(202).json({ ok: true, id, status: "queued_for_review" });
+  } catch (error) {
+    if (error?.message === "REQUEST_CONFLICT") {
+      return res.status(409).json({ ok: false, error: "support_request_conflict" });
+    }
+    return res.status(503).json({ ok: false, error: "support_unavailable" });
+  }
+});
+
 // Tenant staff can recover from a lost call or process without resending a mutation.
 router.get("/scheduling-transactions", ingressRateLimit, requestLimit, verifiedBusiness, async (req, res) => {
   const recovery = require("../voice/schedulingRecovery");

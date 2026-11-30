@@ -46,6 +46,23 @@ async function authenticate(req, res, next) {
 // ---------------------------------------------------------------------
 router.post("/generate", billingIpRateLimit, authenticate, rateLimit, (_req,res)=>res.status(503).json({ok:false,error:"Trusted usage invoicing unavailable"}));
 
+// Read-only planning inputs. Invoice generation and payment keep their existing gates.
+router.get("/commercial-readiness", billingIpRateLimit, authenticate, rateLimit, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (process.env.ACA_COMMERCIAL_READINESS_ENABLED !== "true") {
+    return res.status(503).json({ ok: false, error: "commercial_readiness_unavailable" });
+  }
+  const { getCommercialReadiness, parseMonth } = require("../analytics/commercialReadiness");
+  if (!parseMonth(req.query.month)) return res.status(400).json({ ok: false, error: "invalid_month" });
+  try {
+    const summary = await getCommercialReadiness(pool, req.tenant_id, req.query.month, process.env.ACA_COMMERCIAL_TERMS_JSON);
+    if (!summary) return res.status(404).json({ ok: false, error: "commercial_terms_not_configured" });
+    return res.json({ ok: true, summary });
+  } catch {
+    return res.status(503).json({ ok: false, error: "commercial_readiness_unavailable" });
+  }
+});
+
 // ---------------------------------------------------------------------
 // GET /api/billing/history – list invoices
 // ---------------------------------------------------------------------
