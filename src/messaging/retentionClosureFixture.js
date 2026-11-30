@@ -12,7 +12,7 @@ function createClosureFixture({pool,syntheticEnabled=false}={}){
   if(!Number.isSafeInteger(tenantId)||tenantId<1||![account,number,sender].every(v=>typeof v==="string"&&/^[0-9]{1,32}$/.test(v))||typeof revision!=="string"||!Number.isFinite(Date.parse(revision)))return {status:"denied"};
   try{const r=await pool.query(`INSERT INTO public.aca_retention_fixture_conversation_closure(account_id,number_id,tenant_id,sender,observed_updated_at)
    SELECT account_id,number_id,tenant_id,sender,updated_at FROM public.aca_whatsapp_conversations WHERE tenant_id=$1 AND account_id=$2 AND number_id=$3 AND sender=$4 AND updated_at=$5::timestamptz
-   ON CONFLICT(account_id,number_id,tenant_id,sender) DO NOTHING`,[tenantId,account,number,sender,revision]);return {status:r.rowCount===1?"recorded":"denied"};}catch{return {status:"unavailable"};}
+   ON CONFLICT(account_id,number_id,tenant_id,sender) DO UPDATE SET observed_updated_at=EXCLUDED.observed_updated_at,closed_at=now(),hold_status=CASE WHEN aca_retention_fixture_conversation_closure.hold_status='held' THEN 'held' ELSE 'unknown' END WHERE aca_retention_fixture_conversation_closure.observed_updated_at<EXCLUDED.observed_updated_at`,[tenantId,account,number,sender,revision]);return {status:r.rowCount===1?"recorded":"denied"};}catch{return {status:"unavailable"};}
  }
  return Object.freeze({closeRequest,abandonConversation});
 }
