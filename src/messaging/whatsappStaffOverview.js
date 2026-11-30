@@ -1,5 +1,6 @@
 "use strict";
 const {verifiedBusiness}=require("../security/verifiedBusinessMiddleware");
+const ingressRateLimit=require("../security/ingressLimit").ingressLimit({max:60});
 // Unmounted by default; never expose message content or sender identifiers here.
 function createStaffOverview(query){
  return async function overview(req,res){
@@ -14,7 +15,7 @@ function createStaffOverview(query){
 }
 function createStaffRouter({query,enabled=false}={}){
  const router=require("express").Router();
- if(enabled===true)router.get("/",verifiedBusiness,createStaffOverview(query));
+ if(enabled===true)router.get("/",ingressRateLimit,verifiedBusiness,createStaffOverview(query));
  return router;
 }
 module.exports={createStaffOverview,createStaffRouter};
