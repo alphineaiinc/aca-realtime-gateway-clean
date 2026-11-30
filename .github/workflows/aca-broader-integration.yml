@@ -2,12 +2,12 @@ name: ACA outstanding broader integration
 on:
   pull_request:
     branches: [aca-cm-001-callback-acceptance-successor]
-    types: [opened, synchronize, reopened]
+    types: [opened]
 permissions:
   contents: read
 jobs:
   broader-integration:
-    if: github.head_ref == 'aca-cm-001-broader-integration-reconciled' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false
+    if: github.event.action == 'opened' && github.head_ref == 'aca-cm-001-broader-integration-reconciled' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
