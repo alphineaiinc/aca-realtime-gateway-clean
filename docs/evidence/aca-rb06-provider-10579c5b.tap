@@ -1,0 +1,549 @@
+TAP version 13
+# Subtest: RB06 isolated durable scheduling execution
+    # Subtest: missing migration or durable claim blocks mutation dispatch and leaves voice unconfirmed after ambiguity
+    ok 1 - missing migration or durable claim blocks mutation dispatch and leaves voice unconfirmed after ambiguity
+      ---
+      duration_ms: 114.219001
+      type: 'test'
+      ...
+    # Subtest: dated reschedule and booking require the exact echoed UTC instant and trusted zone
+    ok 2 - dated reschedule and booking require the exact echoed UTC instant and trusted zone
+      ---
+      duration_ms: 180.838975
+      type: 'test'
+      ...
+    # Subtest: independent concurrent provider duplicates, rejection and conflicting replay remain fenced after reopening
+    ok 3 - independent concurrent provider duplicates, rejection and conflicting replay remain fenced after reopening
+      ---
+      duration_ms: 64.654655
+      type: 'test'
+      ...
+    # Subtest: interrupted transport and failed receipt persistence cause lookup only and no false spoken success
+    ok 4 - interrupted transport and failed receipt persistence cause lookup only and no false spoken success
+      ---
+      duration_ms: 50.390319
+      type: 'test'
+      ...
+    # Subtest: legacy dated receipts without an immutable schedule remain unconfirmed
+    ok 5 - legacy dated receipts without an immutable schedule remain unconfirmed
+      ---
+      duration_ms: 50.811634
+      type: 'test'
+      ...
+    # Subtest: a locally recorded terminal rejection cannot be edited or sent again
+    ok 6 - a locally recorded terminal rejection cannot be edited or sent again
+      ---
+      duration_ms: 37.201665
+      type: 'test'
+      ...
+    1..6
+ok 1 - RB06 isolated durable scheduling execution
+  ---
+  duration_ms: 837.163686
+  type: 'test'
+  ...
+# Subtest: ACA050 fence orders revocation after active dispatch and permits only original-endpoint read-only recovery
+ok 2 - ACA050 fence orders revocation after active dispatch and permits only original-endpoint read-only recovery
+  ---
+  duration_ms: 7388.796059
+  type: 'test'
+  ...
+# Subtest: ACA050 fence rejects configuration changes between committed reservation and dispatch
+ok 3 - ACA050 fence rejects configuration changes between committed reservation and dispatch
+  ---
+  duration_ms: 49.095303
+  type: 'test'
+  ...
+# Subtest: integrated acceptance keeps persisted enrollment and revocation when pilot environment controls disappear
+ok 4 - integrated acceptance keeps persisted enrollment and revocation when pilot environment controls disappear
+  ---
+  duration_ms: 146.447824
+  type: 'test'
+  ...
+# Subtest: integrated acceptance suppresses preclaim reconciliation and dispatch after locally recorded terminal rejection
+ok 5 - integrated acceptance suppresses preclaim reconciliation and dispatch after locally recorded terminal rejection
+  ---
+  duration_ms: 54.431406
+  type: 'test'
+  ...
+# Subtest: ACA050 validates the booking quote and recovery prerequisites offline
+ok 6 - ACA050 validates the booking quote and recovery prerequisites offline
+  ---
+  duration_ms: 3555.284643
+  type: 'test'
+  ...
+# Subtest: ACA050 gates the existing adapter on separate authorization and detects tenant configuration drift
+ok 7 - ACA050 gates the existing adapter on separate authorization and detects tenant configuration drift
+  ---
+  duration_ms: 134.277042
+  type: 'test'
+  ...
+# Subtest: durable recovery reopens persisted booking, cancellation and rescheduling without replaying mutations
+ok 8 - durable recovery reopens persisted booking, cancellation and rescheduling without replaying mutations
+  ---
+  duration_ms: 6760.881958
+  type: 'test'
+  ...
+# Subtest: durable recovery admits a single mutation and atomically queues only a review after ambiguity
+ok 9 - durable recovery admits a single mutation and atomically queues only a review after ambiguity
+  ---
+  duration_ms: 59.34657
+  type: 'test'
+  ...
+# Subtest: durable recovery fails closed on database outages and lost database acknowledgements
+ok 10 - durable recovery fails closed on database outages and lost database acknowledgements
+  ---
+  duration_ms: 59.902448
+  type: 'test'
+  ...
+# Subtest: voice confirmation uses durable lookup and explicit escalation, with recovery inactive by default
+ok 11 - voice confirmation uses durable lookup and explicit escalation, with recovery inactive by default
+  ---
+  duration_ms: 33.343233
+  type: 'test'
+  ...
+# Subtest: verified staff route isolates transactions and fails closed when recovery is unavailable
+ok 12 - verified staff route isolates transactions and fails closed when recovery is unavailable
+  ---
+  duration_ms: 153.604395
+  type: 'test'
+  ...
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# Subtest: ACA026 dispatches only configured and confirmed changes, with read-only recovery and matching acknowledgements
+ok 13 - ACA026 dispatches only configured and confirmed changes, with read-only recovery and matching acknowledgements
+  ---
+  duration_ms: 4826.132894
+  type: 'test'
+  ...
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'greeting'
+# }
+# { event: 'GREETING_PREPARED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# Subtest: provider failures and unmatched receipts cannot acknowledge any scheduling operation
+ok 14 - provider failures and unmatched receipts cannot acknowledge any scheduling operation
+  ---
+  duration_ms: 62.107224
+  type: 'test'
+  ...
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'listening',
+#   previousState: 'speaking'
+# }
+# { event: 'STT_SPEECH_START' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'listening'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# Subtest: ACA039 sends the quoted booking from the Twilio path only after caller confirmation
+ok 15 - ACA039 sends the quoted booking from the Twilio path only after caller confirmation
+  ---
+  duration_ms: 3305.964967
+  type: 'test'
+  ...
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# Subtest: ACA039 pins a booking with a mismatched price acknowledgement and coalesces explicit retry
+ok 16 - ACA039 pins a booking with a mismatched price acknowledgement and coalesces explicit retry
+  ---
+  duration_ms: 3918.65055
+  type: 'test'
+  ...
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'greeting'
+# }
+# { event: 'GREETING_PREPARED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# Subtest: ACA039 records unavailable booking and configured handoff through the existing durable staff outbox
+ok 17 - ACA039 records unavailable booking and configured handoff through the existing durable staff outbox
+  ---
+  duration_ms: 5217.542946
+  type: 'test'
+  ...
+# Subtest: ACA049 reuses the provider contract and rejects unbound, invalid or expired booking quotes
+ok 18 - ACA049 reuses the provider contract and rejects unbound, invalid or expired booking quotes
+  ---
+  duration_ms: 19.368864
+  type: 'test'
+  ...
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'listening',
+#   previousState: 'speaking'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'listening'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# Subtest: default WebSocket callback timeout cannot acknowledge an unsent quoted booking prompt
+ok 19 - default WebSocket callback timeout cannot acknowledge an unsent quoted booking prompt
+  ---
+  duration_ms: 5287.772857
+  type: 'test'
+  ...
+1..19
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 43403.618939
