@@ -81,7 +81,7 @@ async function invoke(tenant, method, suffix = "", body, { key, subject } = {}) 
   const route = router.stack.find(layer => layer.route?.path === "/pilot/readiness" + suffix && layer.route.methods[method]).route;
   const token = jwt.sign({ tenant_id: tenant, purpose: "verified_business" },
     env.JWT_SECRET, { issuer: "alphine-ai", audience: "aca-business", subject: subject ?? (tenant === 7 ? "seven@example.test" : "nine@example.test") });
-  const req = { body, ip: "127.0.0.1", headers: { authorization: "Bearer " + token, "x-api-key": key } };
+  const req = { body, ip: "127.0.0." + tenant, headers: { authorization: "Bearer " + token, "x-api-key": key } };
   const res = { code: 200, set() {}, status(code) { this.code = code; return this; },
     json(body) { this.body = JSON.parse(JSON.stringify(body)); return this; } };
   let index = 0;
@@ -156,6 +156,13 @@ test("ACA050 validates the booking quote and recovery prerequisites offline", as
 });
 
 test("ACA050 gates the existing adapter on separate authorization and detects tenant configuration drift", async () => {
+  env.ACA_PILOT_READINESS_ENABLED = "true";
+  if ((await invoke(7, "get")).body.status === "missing") {
+    await apply("draft_aca_scheduling_recovery.sql");
+    env.ACA_PILOT_PROPOSED_SCHEDULING_ENDPOINTS = endpoints;
+    const proposal = (await propose(7, requirements(7))).body;
+    assert.equal((await ownerVerify(7, proposal)).body.status, "verified");
+  }
   const resolver = createTenantResolver({ query: (...args) => db.query(...args) });
   const context = await resolver({ calledNumber: "+14165550107", callSid: "CA" + "7".repeat(32) });
   assert.equal(context.tenantId, 7);
@@ -174,6 +181,7 @@ test("ACA050 gates the existing adapter on separate authorization and detects te
   assert.equal((await dispatch()).status, "not_configured");
   env.ACA_PILOT_MANAGED_TENANTS = "[7]";
   const current = (await invoke(7, "get")).body;
+  assert.equal(current.status, "verified");
   const authorization = { revision: current.revision, verificationDigest: current.verificationDigest,
     authorizationRef: "fixture/separate-owner-authorization" };
   env.ACA_PILOT_CONNECTION_AUTHORIZATIONS = JSON.stringify({ 9: authorization });
