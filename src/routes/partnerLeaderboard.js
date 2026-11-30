@@ -1,6 +1,6 @@
 // src/routes/partnerLeaderboard.js
 const express = require("express");
-const jwt = require("jsonwebtoken");
+const { adminAuth } = require("../auth/adminAuth");
 const pool = require("../db/pool");
 const fs = require("fs");
 const path = require("path");
@@ -20,28 +20,8 @@ function audit(line) {
   fs.appendFileSync(AUDIT_LOG, `[${new Date().toISOString()}] ${line}\n`);
 }
 
-// --- Auth middleware (partner+admin) ---
-function authenticate(req, res, next) {
-  try {
-    const token = (req.headers.authorization || "").replace("Bearer ", "");
-    if (!token) return res.status(401).json({ ok: false, error: "Missing token" });
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.auth = decoded; // { sub, role, partner_id, ... }
-    return next();
-  } catch (e) {
-    return res.status(401).json({ ok: false, error: "Unauthorized" });
-  }
-}
-
-function requireAdmin(req, res, next) {
-  if (req.auth?.role !== "admin") {
-    return res.status(403).json({ ok: false, error: "Forbidden" });
-  }
-  return next();
-}
-
 // --- GET /partner/leaderboard?scope=all|month|week&limit=50 ---
-router.get("/partner/leaderboard", ingressRateLimit, authenticate, sharedLimit, async (req, res) => {
+router.get("/partner/leaderboard", ingressRateLimit, adminAuth, sharedLimit, async (req, res) => {
   try {
     const scope = String(req.query.scope || "all").toLowerCase();
     const limit = Math.min(parseInt(req.query.limit || "50", 10), 200);
@@ -80,10 +60,10 @@ router.get("/partner/leaderboard", ingressRateLimit, authenticate, sharedLimit, 
 });
 
 // --- POST /partner/payouts/request  body: { amount, method } ---
-router.post("/partner/payouts/request", ingressRateLimit, authenticate, sharedLimit, (_req,res)=>res.status(503).json({ok:false,error:"Verified payout workflow unavailable"}));
+router.post("/partner/payouts/request", ingressRateLimit, adminAuth, sharedLimit, (_req,res)=>res.status(503).json({ok:false,error:"Verified payout workflow unavailable"}));
 
 // --- GET /partner/payouts/admin?status=pending (admin only) ---
-router.get("/partner/payouts/admin", ingressRateLimit, authenticate, sharedLimit, requireAdmin, async (req, res) => {
+router.get("/partner/payouts/admin", ingressRateLimit, adminAuth, sharedLimit, async (req, res) => {
   try {
     const status = String(req.query.status || "pending");
     const { rows } = await pool.query(
@@ -102,6 +82,6 @@ router.get("/partner/payouts/admin", ingressRateLimit, authenticate, sharedLimit
 });
 
 // --- POST /partner/payouts/admin/decision  body: { id, action, payout_reference } ---
-router.post("/partner/payouts/admin/decision", ingressRateLimit, authenticate, sharedLimit, requireAdmin, (_req,res)=>res.status(503).json({ok:false,error:"Verified payout workflow unavailable"}));
+router.post("/partner/payouts/admin/decision", ingressRateLimit, adminAuth, sharedLimit, (_req,res)=>res.status(503).json({ok:false,error:"Verified payout workflow unavailable"}));
 
 module.exports = router;
