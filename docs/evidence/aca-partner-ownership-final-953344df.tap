@@ -1,0 +1,59 @@
+TAP version 13
+# Subtest: transactional final closure on independent PostgreSQL sessions
+    # Subtest: forward migration and rollback preserve predecessor data and avoid imposing subject-only uniqueness
+    ok 1 - forward migration and rollback preserve predecessor data and avoid imposing subject-only uniqueness
+      ---
+      duration_ms: 54.6796
+      type: 'test'
+      ...
+    # Subtest: writer can execute only after grant and cannot read or modify protected tables
+    ok 2 - writer can execute only after grant and cannot read or modify protected tables
+      ---
+      duration_ms: 20.070331
+      type: 'test'
+      ...
+    # Subtest: token expiry while blocked on a tenant row prevents ownership
+    ok 3 - token expiry while blocked on a tenant row prevents ownership
+      ---
+      duration_ms: 2688.901422
+      type: 'test'
+      ...
+    # Subtest: approval expiry while blocked on approval row prevents ownership
+    ok 4 - approval expiry while blocked on approval row prevents ownership
+      ---
+      duration_ms: 2950.518804
+      type: 'test'
+      ...
+    # Subtest: authorization expiring during a write-side lock rolls back the inserted consent
+    ok 5 - authorization expiring during a write-side lock rolls back the inserted consent
+      ---
+      duration_ms: 3010.137931
+      type: 'test'
+      ...
+    # Subtest: committed revocation and deactivation win when they hold the relevant row first
+    ok 6 - committed revocation and deactivation win when they hold the relevant row first
+      ---
+      duration_ms: 78.326337
+      type: 'test'
+      ...
+    # Subtest: competing approved owners on two concurrently active sessions serialize by tenant
+    ok 7 - competing approved owners on two concurrently active sessions serialize by tenant
+      ---
+      duration_ms: 44.174677
+      type: 'test'
+      ...
+    1..7
+ok 1 - transactional final closure on independent PostgreSQL sessions
+  ---
+  duration_ms: 9056.90705
+  type: 'test'
+  ...
+1..1
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9286.507259
