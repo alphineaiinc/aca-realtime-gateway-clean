@@ -21,6 +21,9 @@ function createRestoreFixture({pool,syntheticEnabled=false,publicKey,expectedChe
    if(!policy||!policy.enabled||policy.hold_status!=="clear")throw Error("policy");
    const prior=(await c.query("SELECT checkpoint,digest FROM public.aca_retention_fixture_restore_receipt WHERE tenant_id=$1 FOR UPDATE",[x.tenantId])).rows[0];
    if(prior&&(BigInt(prior.checkpoint)>BigInt(expectedCheckpoint)||(BigInt(prior.checkpoint)===BigInt(expectedCheckpoint)&&prior.digest!==expectedDigest)))throw Error("checkpoint conflict");
+   // A reply-only envelope cannot attest recovery of other cleared record categories.
+   const other=await c.query("SELECT 1 FROM public.aca_retention_fixture_content_ledger WHERE tenant_id=$1 LIMIT 1",[x.tenantId]);
+   if(other.rowCount!==0)throw Error("non-reply reconciliation required");
    const local=await c.query("SELECT account_id,message_id FROM public.aca_retention_fixture_tombstones WHERE tenant_id=$1",[x.tenantId]);
    if(local.rows.some(r=>!seen.has(JSON.stringify([r.account_id,r.message_id]))))throw Error("incomplete ledger");
    for(const e of x.entries){
