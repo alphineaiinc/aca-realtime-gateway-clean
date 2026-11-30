@@ -154,15 +154,19 @@ function pilotReadiness(action) {
     const readiness = require("../security/pilotReadiness");
     try {
       const tenantId = req.verifiedTenantId;
-      const readOnly = action === "status" || action === "availableKnowledge";
-      const result = readOnly ?
-        await readiness[action]((...args) => pool.query(...args), tenantId, process.env) :
-        await readiness[action](pool, tenantId, req.body, process.env);
+      let result;
+      if (action === "status") {
+        result = await readiness.withTenant(pool, tenantId, query => readiness.status(query, tenantId, process.env));
+      } else if (action === "availableKnowledge") {
+        result = await readiness.availableKnowledge((...args) => pool.query(...args), tenantId);
+      } else {
+        result = await readiness[action](pool, tenantId, req.body, process.env);
+      }
       return res.status(action === "propose" ? 201 : 200).json({ ok: true, ...result });
     } catch (error) {
       const code = error?.readinessCode;
       if (code === "revision_conflict") return res.status(409).json({ ok: false, error: code });
-      if (code && code !== "revision_integrity_failure") return res.status(422).json({ ok: false, error: code });
+      if (code && !["revision_integrity_failure", "pilot_storage_unavailable"].includes(code)) return res.status(422).json({ ok: false, error: code });
       return res.status(503).json({ ok: false, error: "pilot_readiness_unavailable" });
     }
   };

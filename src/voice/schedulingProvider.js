@@ -125,16 +125,12 @@ function readinessQuery(options) {
   return options.readinessQuery ?? ((text, values) => require("../db/pool").query({ text, values, query_timeout: 4000 }));
 }
 
-function pilotFenceConfigured(env) {
-  return env.ACA_PILOT_READINESS_ENABLED === "true" || !!env.ACA_PILOT_MANAGED_TENANTS;
-}
-
 async function reservePilotGrant(context, request, binding, query, options) {
   const env = options.env ?? process.env;
-  if (!pilotFenceConfigured(env)) return { managed: false };
   const readiness = require("../security/pilotReadiness");
-  await readiness.lockTenant(query, context.tenantId);
-  return readiness.connectionGrant(context.tenantId, request, binding, env, query, context.schema);
+  const storage = await readiness.pilotPersistence(query);
+  if (storage.has_revisions) await readiness.lockTenant(query, context.tenantId);
+  return readiness.connectionGrant(context.tenantId, request, binding, env, query, context.schema, storage);
 }
 
 function serializeRecoveryContext(id, request, providerBinding, grant) {
@@ -150,19 +146,17 @@ function serializeRecoveryContext(id, request, providerBinding, grant) {
 }
 
 const dispatchPermits = new WeakMap();
-function createPilotDispatchPermit(context, request, id) {
+function createDispatchPermit(context, request, id, query, signal) {
   const permit = {};
-  dispatchPermits.set(permit, { context, request, id });
+  dispatchPermits.set(permit, { context, request, id, query, signal });
   return permit;
 }
 
-async function consumePilotDispatch(query, context, request, grant, binding, permit) {
-  const held = dispatchPermits.get(permit);
-  dispatchPermits.delete(permit);
+async function verifyDispatchClaim(query, context, request, grant, binding, held) {
   if (held?.context !== context || held?.request !== request) return false;
   const { rows } = await query(`SELECT payload FROM public.aca_scheduling_transactions
     WHERE tenant_id=$1 AND id=$2 AND call_sid=$3 AND operation=$4 AND request_hash=$5 AND idempotency_key=$6
-      AND provider_binding=$7 AND receipt IS NULL`,
+      AND provider_binding=$7 AND receipt IS NULL AND dispatch_claimed_at IS NOT NULL`,
   [context.tenantId, held.id, context.callSid, request.operation, request.requestHash, request.idempotencyKey, binding]);
   return rows[0]?.payload === serializeRecoveryContext(held.id, request, binding, grant);
 }
@@ -234,24 +228,34 @@ async function dispatchSchedulingReceipt(context, request, options = {}) {
       return { status: "not_configured" };
     }
     const env = options.env ?? process.env;
-    if (!pilotFenceConfigured(env) && !options.pilotDispatchPermit) {
-      return validateReceipt(request, await postReceipt(endpoint, request, options));
-    }
     const readiness = require("../security/pilotReadiness");
-    const pool = options.readinessPool ?? require("../db/pool");
-    return await readiness.withTenant(pool, context.tenantId, async (query, dispatchSignal) => {
-      const binding = hash(endpoint.href);
-      const grant = await readiness.connectionGrant(context.tenantId, request, binding, env, query, context.schema);
-      if (!grant || (options.pilotDispatchPermit && !grant.managed) ||
-          (grant.managed && mutations.has(request.operation) &&
-            !await consumePilotDispatch(query, context, request, grant, binding, options.pilotDispatchPermit))) {
+    const permit = options.dispatchPermit;
+    const held = dispatchPermits.get(permit);
+    dispatchPermits.delete(permit);
+    if (permit && (held?.context !== context || held?.request !== request)) return unconfirmed;
+    const binding = hash(endpoint.href);
+    const send = async (query, dispatchSignal, storage) => {
+      const grant = await readiness.connectionGrant(context.tenantId, request, binding, env, query, context.schema, storage);
+      if (!grant || (mutations.has(request.operation) && (grant.managed || permit) &&
+          !await verifyDispatchClaim(query, context, request, grant, binding, held))) {
         return { status: "not_configured" };
       }
       const currentEndpoint = configuredEndpoint(context.tenantId, env);
       if (!currentEndpoint || hash(currentEndpoint.href) !== binding ||
           (request.quote && request.quote.expiresAt <= Date.now())) return unconfirmed;
       return validateReceipt(request, await postReceipt(endpoint, request, { ...options, dispatchSignal }));
-    });
+    };
+    if (held) {
+      const storage = await readiness.pilotPersistence(held.query);
+      if (storage.has_revisions) await readiness.lockTenant(held.query, context.tenantId);
+      return await send(held.query, held.signal, storage);
+    }
+    const query = readinessQuery(options);
+    const storage = await readiness.pilotPersistence(query);
+    if (!storage.has_revisions) return await send(query, undefined, storage);
+    const pool = options.readinessPool ?? require("../db/pool");
+    return await readiness.withTenant(pool, context.tenantId, async (locked, signal) =>
+      send(locked, signal, await readiness.pilotPersistence(locked)));
   } catch {
     return unconfirmed;
   }
@@ -259,6 +263,7 @@ async function dispatchSchedulingReceipt(context, request, options = {}) {
 
 async function reconcileSchedulingReceipt(tenantId, row, options = {}) {
   try {
+    if (!row.dispatch_claimed_at) return unconfirmed;
     const request = JSON.parse(row.payload);
     if (request.tenantId !== tenantId || row.tenant_id !== tenantId || request.callSid !== row.call_sid ||
         request.operation !== row.operation || !mutations.has(request.operation) ||
@@ -274,13 +279,11 @@ async function reconcileSchedulingReceipt(tenantId, row, options = {}) {
         if (!await require("../security/pilotReadiness").hasHistoricalVerification(readinessQuery(options), tenantId, request)) {
           return unconfirmed;
         }
-      } else if (pilotFenceConfigured(env) &&
-          await require("../security/pilotReadiness").isManaged(readinessQuery(options), tenantId, env)) return unconfirmed;
+      } else if (await require("../security/pilotReadiness").isManaged(readinessQuery(options), tenantId, env)) return unconfirmed;
     } else {
       const { requestHash, idempotencyKey, ...payload } = request;
       if (hash(JSON.stringify(payload)) !== requestHash ||
-          (pilotFenceConfigured(env) &&
-            await require("../security/pilotReadiness").isManaged(readinessQuery(options), tenantId, env))) return unconfirmed;
+          await require("../security/pilotReadiness").isManaged(readinessQuery(options), tenantId, env)) return unconfirmed;
     }
     const { requestHash, idempotencyKey } = request;
     const lookup = { tenantId, operation: "reconcile", mutationOperation: request.operation, requestHash, idempotencyKey };
@@ -296,4 +299,4 @@ async function dispatchSchedulingRequest(context, request, options) {
   return (await dispatchSchedulingReceipt(context, request, options)).status;
 }
 
-module.exports = { prepareSchedulingRequest, dispatchSchedulingRequest, dispatchSchedulingReceipt, bindMutation, reconcileSchedulingReceipt, describeSchedulingEndpoint, schedulingRequirements, reservePilotGrant, serializeRecoveryContext, createPilotDispatchPermit };
+module.exports = { prepareSchedulingRequest, dispatchSchedulingRequest, dispatchSchedulingReceipt, bindMutation, reconcileSchedulingReceipt, describeSchedulingEndpoint, schedulingRequirements, reservePilotGrant, serializeRecoveryContext, createDispatchPermit };

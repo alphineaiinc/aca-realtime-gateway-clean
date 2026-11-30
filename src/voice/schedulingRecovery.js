@@ -23,26 +23,40 @@ function resultFor(row) {
 }
 
 function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
-  // Serializes reservation and ordinary request/outbox writes for the same call.
-  const withCall = (tenantId, callSid, work) => transact(async (run) => {
-    await run("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", ["aca-scheduling:" + tenantId + ":" + callSid]);
-    return work(run);
+  // A call lock covers each write and wire operation. Busy reconciliation stays unconfirmed.
+  const withCall = (tenantId, callSid, work, { tryLock = false } = {}) => transact(async (run, signal) => {
+    const key = ["aca-scheduling:" + tenantId + ":" + callSid];
+    if (tryLock) {
+      const result = await run("SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS locked", key);
+      if (result.rows[0]?.locked !== true) return uncertain;
+    } else {
+      await run("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", key);
+    }
+    return work(run, signal);
   });
 
-  async function recordReceipt(tenantId, row, outcome) {
+  async function recordReceipt(run, tenantId, row, outcome) {
     if (!outcome.receipt) return uncertain;
-    const updated = await query(`UPDATE public.aca_scheduling_transactions
+    const updated = await run(`UPDATE public.aca_scheduling_transactions
       SET receipt=$3::jsonb,resolved_at=NOW() WHERE tenant_id=$1 AND id=$2 AND receipt IS NULL RETURNING receipt,review_request_id`,
     [tenantId, row.id, JSON.stringify(outcome.receipt)]);
     if (updated.rows[0]) return resultFor(updated.rows[0]);
-    const current = (await query(byId, [tenantId, row.id])).rows[0];
+    const current = (await run(byId, [tenantId, row.id])).rows[0];
     return current ? resultFor(current) : uncertain;
   }
 
   async function reconcileRow(tenantId, row) {
     if (row.receipt) return resultFor(row);
-    const outcome = await provider.reconcileSchedulingReceipt(tenantId, row, providerOptions);
-    return recordReceipt(tenantId, row, outcome);
+    if (!row.dispatch_claimed_at) return uncertain;
+    return withCall(tenantId, row.call_sid, async (run, signal) => {
+      const current = (await run(byId, [tenantId, row.id])).rows[0];
+      if (!current?.dispatch_claimed_at) return uncertain;
+      if (current.receipt) return resultFor(current);
+      const outcome = await provider.reconcileSchedulingReceipt(tenantId, current, {
+        ...providerOptions, readinessQuery: run, dispatchSignal: signal,
+      });
+      return recordReceipt(run, tenantId, current, outcome);
+    }, { tryLock: true });
   }
 
   async function submit(context, request, { recoveryOnly = false } = {}) {
@@ -70,17 +84,33 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
         [id,tenantId,callSid,context.clusterId,context.workflowVersion,request.operation,
           request.idempotencyKey,request.requestHash,providerBinding,payload]);
-        return { row: inserted.rows[0], first: true, managed: grant.managed };
+        return { row: inserted.rows[0], first: true };
       });
       if (claim.outcome) return claim.outcome;
       if (!claim.first) {
         if (claim.row.request_hash !== request.requestHash || claim.row.idempotency_key !== request.idempotencyKey) return uncertain;
         return await reconcileRow(tenantId, claim.row);
       }
-      // The reservation commit must be acknowledged before any provider mutation.
-      const pilotDispatchPermit = claim.managed ? provider.createPilotDispatchPermit(context, request, claim.row.id) : undefined;
-      const outcome = await provider.dispatchSchedulingReceipt(context, request, { ...providerOptions, providerBinding, pilotDispatchPermit });
-      return await recordReceipt(tenantId, claim.row, outcome);
+      // Only the first acknowledged reservation can commit a one-time dispatch claim.
+      // A crash after the claim allows lookup, never replay. The provider must fence terminal rejection.
+      const marked = await withCall(tenantId, callSid, async run => {
+        const grant = await provider.reservePilotGrant(context, request, providerBinding, run, providerOptions);
+        if (!grant || (request.quote && request.quote.expiresAt <= Date.now())) return false;
+        const result = await run(`UPDATE public.aca_scheduling_transactions SET dispatch_claimed_at=now()
+          WHERE tenant_id=$1 AND id=$2 AND receipt IS NULL AND dispatch_claimed_at IS NULL
+            AND payload=$3 RETURNING id`, [tenantId, claim.row.id,
+          provider.serializeRecoveryContext(claim.row.id, request, providerBinding, grant)]);
+        return result.rows.length === 1;
+      });
+      if (!marked) return uncertain;
+      return await withCall(tenantId, callSid, async (run, signal) => {
+        const row = (await run(byId, [tenantId, claim.row.id])).rows[0];
+        if (!row?.dispatch_claimed_at) return uncertain;
+        if (row.receipt) return resultFor(row);
+        const dispatchPermit = provider.createDispatchPermit(context, request, row.id, run, signal);
+        const outcome = await provider.dispatchSchedulingReceipt(context, request, { ...providerOptions, providerBinding, dispatchPermit });
+        return recordReceipt(run, tenantId, row, outcome);
+      });
     } catch {
       return uncertain;
     }
@@ -163,16 +193,21 @@ const runtime = createSchedulingRecovery({
     const client = await require("../db/pool").connect();
     const run = (text, values) => boundedQuery(client, text, values);
     let committed = false;
+    const cancellation = new AbortController();
+    const disconnected = () => cancellation.abort();
+    client.once?.("error", disconnected);
     try {
       await run("BEGIN");
       await run("SET LOCAL statement_timeout = '5s'");
       await run("SET LOCAL lock_timeout = '3s'");
-      const result = await work(run);
+      const result = await work(run, cancellation.signal);
+      cancellation.signal.throwIfAborted();
       await run("COMMIT");
       committed = true;
       return result;
     } finally {
       // Drop the client on an uncertain SQL outcome so it cannot be reused mid-transaction.
+      client.removeListener?.("error", disconnected);
       client.release(!committed);
     }
   },
@@ -180,7 +215,9 @@ const runtime = createSchedulingRecovery({
 
 async function hasRecoveryStorage(query) {
   const { rows } = await query(`SELECT to_regclass('public.aca_scheduling_transactions') IS NOT NULL
-    AND to_regclass('public.aca_request_outbox') IS NOT NULL AS ready`);
+    AND to_regclass('public.aca_request_outbox') IS NOT NULL
+    AND EXISTS (SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid=to_regclass('public.aca_scheduling_transactions')
+      AND attname='dispatch_claimed_at' AND NOT attisdropped) AS ready`);
   return rows[0]?.ready === true;
 }
 

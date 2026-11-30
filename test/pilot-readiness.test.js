@@ -49,7 +49,8 @@ before(async () => {
     INSERT INTO kb_entries VALUES (7,7,'Fixture KB seven','Fixture answer seven','fixture'),
       (9,9,'Fixture KB nine','Fixture answer nine','fixture')`);
   for (const file of ["007_secure_voice_routing.sql", "009_customer_requests.sql", "010_notification_recipients.sql",
-    "011_verified_business_login.sql", "draft_aca_pilot_readiness.sql"]) await apply(file);
+    "011_verified_business_login.sql", "draft_aca_scheduling_recovery.sql", "draft_aca_pilot_readiness.sql",
+    "draft_aca_pilot_dispatch_fence.sql"]) await apply(file);
   for (const schema of [custom, buildWorkflowDefinition("generic")]) {
     await db.query("INSERT INTO voice_workflow_definitions VALUES ($1,1,$2,true)", [schema.cluster_id, JSON.stringify(schema)]);
   }
@@ -116,6 +117,7 @@ test("ACA036 rejects missing prerequisites, mismatched membership and cross-tena
 });
 
 test("ACA037 validates workflow fields and binds owner verification to one immutable revision", async () => {
+  env.ACA_PILOT_READINESS_ENABLED = "true";
   const value = requirements(9);
   assert.equal((await propose(9, { ...value, workflow: { id: "missing", version: 1 } })).body.error, "invalid_workflow");
   assert.equal((await propose(9, { ...value, requiredFields: { capture_request: ["date"] } })).body.error, "invalid_workflow");
@@ -138,6 +140,7 @@ test("ACA037 validates workflow fields and binds owner verification to one immut
 });
 
 test("ACA050 validates the booking quote and recovery prerequisites offline", async () => {
+  env.ACA_PILOT_READINESS_ENABLED = "true";
   const value = requirements(7);
   assert.equal((await propose(7, { ...value, integration: { operations: ["book"], durableRecovery: true } })).body.error,
     "invalid_integration");
@@ -149,8 +152,7 @@ test("ACA050 validates the booking quote and recovery prerequisites offline", as
   assert.equal((await ownerVerify(7, first)).body.error, "provider_mapping_not_prepared");
   env.ACA_PILOT_PROPOSED_SCHEDULING_ENDPOINTS = endpoints;
   assert.equal((await ownerVerify(7, first)).body.error, "recovery_not_prepared");
-  await apply("draft_aca_scheduling_recovery.sql");
-  await apply("draft_aca_pilot_dispatch_fence.sql");
+  await apply("draft_aca_integrated_dispatch_acceptance.sql");
   assert.equal((await ownerVerify(7, first)).body.status, "verified");
   assert.equal((await invoke(7, "get")).body.operationalAcceptance, "hold");
   assert.equal((await db.query("SELECT count(*)::int AS n FROM aca_scheduling_transactions")).rows[0].n, 0);
@@ -159,8 +161,7 @@ test("ACA050 validates the booking quote and recovery prerequisites offline", as
 test("ACA050 gates the existing adapter on separate authorization and detects tenant configuration drift", async () => {
   env.ACA_PILOT_READINESS_ENABLED = "true";
   if ((await invoke(7, "get")).body.status === "missing") {
-    await apply("draft_aca_scheduling_recovery.sql");
-    await apply("draft_aca_pilot_dispatch_fence.sql");
+    await apply("draft_aca_integrated_dispatch_acceptance.sql");
     env.ACA_PILOT_PROPOSED_SCHEDULING_ENDPOINTS = endpoints;
     const proposal = (await propose(7, requirements(7))).body;
     assert.equal((await ownerVerify(7, proposal)).body.status, "verified");
@@ -184,6 +185,7 @@ test("ACA050 gates the existing adapter on separate authorization and detects te
   env.ACA_PILOT_MANAGED_TENANTS = "[7]";
   const current = (await invoke(7, "get")).body;
   assert.equal(current.status, "verified");
+  assert.equal(current.dispatchAuthority, "not_authorized");
   const authorization = { revision: current.revision, verificationDigest: current.verificationDigest,
     authorizationRef: "fixture/separate-owner-authorization" };
   env.ACA_PILOT_CONNECTION_AUTHORIZATIONS = JSON.stringify({ 9: authorization });

@@ -38,13 +38,15 @@ const contextFor = (n, tenant = 7) => resolve({
 
 async function seed(db) {
   await db.exec("CREATE TABLE public.master_tenants (id INTEGER PRIMARY KEY); INSERT INTO master_tenants VALUES (7), (9)");
-  for (const name of ["007_secure_voice_routing.sql", "009_customer_requests.sql", "draft_aca_scheduling_recovery.sql"]) {
+  for (const name of ["007_secure_voice_routing.sql", "009_customer_requests.sql", "draft_aca_scheduling_recovery.sql",
+    "draft_aca_pilot_readiness.sql", "draft_aca_pilot_dispatch_fence.sql", "draft_aca_integrated_dispatch_acceptance.sql"]) {
     await db.exec(fs.readFileSync(path.join(__dirname, "../migrations", name), "utf8"));
   }
   await db.query("INSERT INTO voice_workflow_definitions VALUES ($1,1,$2,true)", [schema.cluster_id, JSON.stringify(schema)]);
 }
 
 const providerOptions = (fetch) => ({
+  readinessQuery: async () => ({ rows: [{ has_revisions: false, has_enrollments: false }] }),
   env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: endpoints },
   fetchImpl: (url, options) => fetch(url, JSON.parse(options.body)),
 });
@@ -165,9 +167,10 @@ test("durable recovery admits a single mutation and atomically queues only a rev
   const first = recovery.submit(context, request);
   await dispatched;
   const second = recovery.submit(context, request);
-  assert.equal((await second).status, "unconfirmed");
+  // Embedded PostgreSQL serializes transactions on one connection.
   finish();
   assert.equal((await first).status, "unconfirmed");
+  assert.equal((await second).status, "unconfirmed");
   await assert.rejects(ordinaryRequest, /SCHEDULING_REVIEW_REQUIRED/);
   assert.equal((await recovery.submit(context, prepareSchedulingRequest(context, "reschedule", slots))).status, "unconfirmed");
   const transaction = (await recovery.list(7)).find(row => row.operation === "cancel");
@@ -211,7 +214,7 @@ test("durable recovery fails closed on database outages and lost database acknow
   assert.equal(calls, 0);
   const restored = service(db, fetch);
   assert.equal((await restored.submit(context, request)).status, "unconfirmed");
-  assert.equal(calls, 1);
+  assert.equal(calls, 0, "a reservation without an acknowledged dispatch claim cannot be reconciled");
 
   const next = await contextFor(22, 9);
   const nextRequest = prepareSchedulingRequest(next, "cancel", slots);
@@ -220,7 +223,10 @@ test("durable recovery fails closed on database outages and lost database acknow
     if (input.operation !== "reconcile") mutations++;
     return receipt(input, "cancelled");
   };
-  const receiptOutage = service(db, success, { query: outage });
+  const receiptOutage = service(db, success, {
+    transact: work => db.transaction(tx => work((text, values) =>
+      text.includes("SET receipt=") ? outage() : tx.query(text, values))),
+  });
   assert.equal((await receiptOutage.submit(next, nextRequest)).status, "unconfirmed");
   const repaired = service(db, success);
   assert.equal((await repaired.submit(next, nextRequest)).status, "cancelled");

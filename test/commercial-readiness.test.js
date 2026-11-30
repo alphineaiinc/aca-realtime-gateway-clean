@@ -95,6 +95,7 @@ test("ACA077/078 reads verified tenant usage, exact costs and separately approve
   assert.deepEqual(seven.body.summary.subscription, { monthlyCents: "999", status: "proposed" });
   const nine = await read(business(9));
   assert.equal(nine.body.summary.operatingCosts.totalMicros, "900");
+  assert.equal(nine.body.summary.subscription.status, "approval_unverified");
   assert.equal(nine.body.summary.subscription.approvalRef, "fixture-approval-9");
   delete terms[9]["2026-11"].subscription.approvalRef;
   settings.ACA_COMMERCIAL_TERMS_JSON = JSON.stringify(terms);

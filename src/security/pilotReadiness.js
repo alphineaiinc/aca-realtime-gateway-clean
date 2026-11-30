@@ -110,20 +110,51 @@ async function latest(query, tenantId) {
   return row;
 }
 
+async function pilotPersistence(query) {
+  const { rows } = await query(`SELECT to_regclass('public.aca_pilot_revisions') IS NOT NULL AS has_revisions,
+    to_regclass('public.aca_pilot_managed_tenants') IS NOT NULL AS has_enrollments`);
+  const state = rows[0];
+  if (!state || typeof state.has_revisions !== "boolean" || typeof state.has_enrollments !== "boolean" ||
+      (state.has_enrollments && !state.has_revisions)) problem("pilot_storage_unavailable");
+  return state;
+}
+
+async function isRevoked(query, tenantId, revision) {
+  const { rows } = await query("SELECT 1 FROM public.aca_pilot_dispatch_revocations WHERE tenant_id=$1 AND revision=$2",
+    [tenantId, revision]);
+  return rows.length > 0;
+}
+
+function releaseApproval(env, tenantId, row) {
+  const approval = JSON.parse(env.ACA_PILOT_CONNECTION_AUTHORIZATIONS || "{}")?.[tenantId];
+  return exact(approval, ["revision", "verificationDigest", "authorizationRef"]) &&
+    typeof approval.authorizationRef === "string" && reference.test(approval.authorizationRef) &&
+    !!row?.verification_digest && row.revision === approval.revision && row.verification_digest === approval.verificationDigest;
+}
+
 async function status(query, tenantId, env) {
+  const storage = await pilotPersistence(query);
+  if (!storage.has_revisions) problem("pilot_storage_unavailable");
   const row = await latest(query, tenantId);
-  if (!row) return { status: "missing", revision: 0, operationalAcceptance: "hold" };
+  if (!row) return { status: "missing", revision: 0, dispatchAuthority: "not_authorized", operationalAcceptance: "hold" };
   let verified = false;
+  let configured = false;
+  const revoked = !!row.verification_digest && await isRevoked(query, tenantId, row.revision);
   if (row.verification_digest) {
     try {
       const check = await checkConfiguration(query, tenantId, row.requirements, env, true);
       verified = check.verificationDigest === row.verification_digest;
+      configured = env.ACA_PILOT_READINESS_ENABLED === "true" && storage.has_enrollments && verified && !!check.providerBinding &&
+        describeSchedulingEndpoint(tenantId, env) === check.providerBinding &&
+        (!check.scheduling.durableRecovery || env.ACA_SCHEDULING_RECOVERY_ENABLED === "true") && releaseApproval(env, tenantId, row);
     } catch (error) { if (!error.readinessCode) throw error; }
   }
   return {
-    status: verified ? "verified" : "proposed", revision: row.revision,
+    status: revoked ? "revoked" : verified ? "verified" : "proposed",
+    configurationStatus: verified ? "verified" : "proposed", revision: row.revision,
+    dispatchAuthority: revoked ? "revoked" : configured ? "authorized" : "not_authorized",
     requirements: row.requirements, requirementsDigest: row.requirements_digest,
-    ...(verified ? { verificationDigest: row.verification_digest, approvalRef: row.approval_ref } : {}),
+    ...(verified && !revoked ? { verificationDigest: row.verification_digest, approvalRef: row.approval_ref } : {}),
     verificationStale: !!row.verification_digest && !verified, operationalAcceptance: "hold",
   };
 }
@@ -186,7 +217,7 @@ async function verify(pool, tenantId, input, env) {
     const { verificationDigest } = await checkConfiguration(query, tenantId, row.requirements, env, true, true);
     await query(`INSERT INTO public.aca_pilot_verifications (tenant_id,revision,verification_digest,approval_ref)
       VALUES ($1,$2,$3,$4)`, [tenantId, row.revision, verificationDigest, input.approvalRef]);
-    return { status: "verified", revision: row.revision, verificationDigest, operationalAcceptance: "hold" };
+    return { status: "verified", revision: row.revision, verificationDigest, dispatchAuthority: "not_authorized", operationalAcceptance: "hold" };
   });
 }
 
@@ -196,35 +227,49 @@ async function availableKnowledge(query, tenantId) {
   return { entryIds: rows.map(row => row.entry_id) };
 }
 
-async function isManaged(query, tenantId, env, row) {
+function configuredManagement(env, tenantId) {
   const managed = JSON.parse(env.ACA_PILOT_MANAGED_TENANTS || "[]");
   if (!Array.isArray(managed) || !managed.every(id => Number.isSafeInteger(id) && id > 0)) problem("invalid_pilot_mapping");
-  return managed.includes(tenantId) || !!(row ?? await latest(query, tenantId));
+  return managed.includes(tenantId);
 }
 
-// Callers that can dispatch hold the tenant lock for this check and use.
-async function connectionGrant(tenantId, request, providerBinding, env, query, sessionSchema) {
-  try {
-    const row = await latest(query, tenantId);
-    if (!await isManaged(query, tenantId, env, row ?? false)) return { managed: false };
-    const approval = JSON.parse(env.ACA_PILOT_CONNECTION_AUTHORIZATIONS || "{}")?.[tenantId];
-    if (!exact(approval, ["revision", "verificationDigest", "authorizationRef"]) ||
-        typeof approval.verificationDigest !== "string" ||
-        typeof approval.authorizationRef !== "string" || !reference.test(approval.authorizationRef)) return false;
-    if (!row?.verification_digest || row.revision !== approval.revision ||
-        row.verification_digest !== approval.verificationDigest) return false;
-    const value = row.requirements;
-    if (request.workflowId !== value.workflow.id || request.workflowVersion !== value.workflow.version ||
-        !value.integration.operations.includes(request.operation)) return false;
-    const check = await checkConfiguration(query, tenantId, value, env, true, true);
-    if (!providerBinding || check.providerBinding !== providerBinding ||
-        check.verificationDigest !== row.verification_digest ||
-        (sessionSchema && check.schemaDigest !== digest(sessionSchema)) ||
-        (check.scheduling.durableRecovery && env.ACA_SCHEDULING_RECOVERY_ENABLED !== "true")) return false;
-    const revoked = await query("SELECT 1 FROM public.aca_pilot_dispatch_revocations WHERE tenant_id=$1 AND revision=$2",
-      [tenantId, row.revision]);
-    return revoked.rows.length ? null : { managed: true, revision: row.revision, verificationDigest: row.verification_digest };
-  } catch { return null; }
+async function persistedEnrollment(query, tenantId) {
+  const { rows } = await query("SELECT 1 FROM public.aca_pilot_managed_tenants WHERE tenant_id=$1", [tenantId]);
+  return rows.length > 0;
+}
+
+async function isManaged(query, tenantId, env) {
+  const storage = await pilotPersistence(query);
+  if (configuredManagement(env, tenantId)) return true;
+  if (storage.has_enrollments && await persistedEnrollment(query, tenantId)) return true;
+  return storage.has_revisions && !!await latest(query, tenantId);
+}
+
+// Callers hold the tenant lock for the grant and any use of it.
+async function connectionGrant(tenantId, request, providerBinding, env, query, sessionSchema, storage) {
+  const configured = configuredManagement(env, tenantId);
+  if (!storage.has_revisions) {
+    return configured || env.ACA_PILOT_READINESS_ENABLED === "true" ? null : { managed: false };
+  }
+  const row = await latest(query, tenantId);
+  const persisted = storage.has_enrollments && await persistedEnrollment(query, tenantId);
+  if (!configured && !row && !persisted) return { managed: false };
+  if (!storage.has_enrollments) return null;
+  if (!persisted) {
+    await query(`INSERT INTO public.aca_pilot_managed_tenants(tenant_id) VALUES($1)
+      ON CONFLICT DO NOTHING`, [tenantId]);
+  }
+  if (env.ACA_PILOT_READINESS_ENABLED !== "true" || !releaseApproval(env, tenantId, row) ||
+      await isRevoked(query, tenantId, row.revision)) return null;
+  const value = row.requirements;
+  if (request.workflowId !== value.workflow.id || request.workflowVersion !== value.workflow.version ||
+      !value.integration.operations.includes(request.operation)) return false;
+  const check = await checkConfiguration(query, tenantId, value, env, true, true);
+  if (!providerBinding || check.providerBinding !== providerBinding ||
+      check.verificationDigest !== row.verification_digest ||
+      (sessionSchema && check.schemaDigest !== digest(sessionSchema)) ||
+      (check.scheduling.durableRecovery && env.ACA_SCHEDULING_RECOVERY_ENABLED !== "true")) return false;
+  return { managed: true, revision: row.revision, verificationDigest: row.verification_digest };
 }
 
 async function revoke(pool, tenantId, input) {
@@ -247,4 +292,4 @@ async function hasHistoricalVerification(query, tenantId, proof) {
   return rows.length === 1;
 }
 
-module.exports = { status, propose, verify, revoke, availableKnowledge, connectionGrant, withTenant, lockTenant, isManaged, hasHistoricalVerification };
+module.exports = { status, propose, verify, revoke, availableKnowledge, connectionGrant, withTenant, lockTenant, isManaged, hasHistoricalVerification, pilotPersistence };

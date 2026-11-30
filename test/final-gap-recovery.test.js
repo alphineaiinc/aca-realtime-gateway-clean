@@ -37,10 +37,11 @@ before(async () => {
     INSERT INTO kb_entries VALUES (7,7,'Fixture knowledge','Fixture answer','fixture')`);
   for (const file of ["007_secure_voice_routing.sql", "009_customer_requests.sql", "010_notification_recipients.sql",
     "011_verified_business_login.sql", "draft_aca_scheduling_recovery.sql", "draft_aca_pilot_readiness.sql",
-    "draft_aca_pilot_dispatch_fence.sql"]) await db.exec(fs.readFileSync(path.join(__dirname, "../migrations", file), "utf8"));
+    "draft_aca_pilot_dispatch_fence.sql", "draft_aca_integrated_dispatch_acceptance.sql"]) await db.exec(fs.readFileSync(path.join(__dirname, "../migrations", file), "utf8"));
   await query("INSERT INTO voice_workflow_definitions VALUES ($1,1,$2,true)", [schema.cluster_id, JSON.stringify(schema)]);
   await db.exec(`INSERT INTO tenant_workflow_configs VALUES (7,'fixture_cancel',1,true);
-    INSERT INTO tenant_phone_numbers VALUES ('+14165550107',7,true);
+    INSERT INTO tenant_workflow_configs VALUES (9,'fixture_cancel',1,true);
+    INSERT INTO tenant_phone_numbers VALUES ('+14165550107',7,true),('+14165550109',9,true);
     INSERT INTO aca_notification_recipients VALUES (7,'seven@example.test',NOW(),true);
     INSERT INTO aca_business_identities VALUES ('seven@example.test',7,NOW(),true),('nine@example.test',9,NOW(),true)`);
   // Embedded PostgreSQL has one connection. Serialize synthetic client lifetimes,
@@ -80,8 +81,8 @@ async function authorize(env, expectedRevision) {
   env.ACA_PILOT_CONNECTION_AUTHORIZATIONS = JSON.stringify({ 7: { ...selected, authorizationRef: "fixture/release" } });
   return selected;
 }
-async function caller(n) {
-  return createTenantResolver({ query })({ calledNumber: "+14165550107", callSid: "CA" + String(n).padStart(32, "0") });
+async function caller(n, tenant = 7) {
+  return createTenantResolver({ query })({ calledNumber: "+1416555010" + tenant, callSid: "CA" + String(n).padStart(32, "0") });
 }
 
 test("ACA050 fence orders revocation after active dispatch and permits only original-endpoint read-only recovery", async () => {
@@ -220,14 +221,14 @@ test("ACA045/046/086 rejects evaluation-only locales before reaching voice adapt
 });
 
 test("ACA065 ordinary durable scheduling stores only receipt context and reconciles without original caller details", async () => {
-  const context = await caller(705);
+  const context = await caller(705, 9);
   const request = prepareSchedulingRequest(context, "cancel", { name: "unique-synthetic-private-reference" });
   const operations = [];
-  const providerOptions = { env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: endpoint }, fetchImpl: (_url, options) => {
+  const providerOptions = { env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: '{"9":"https://nine.example.test/scheduling"}' }, fetchImpl: (_url, options) => {
     const body = JSON.parse(options.body);
     operations.push(body.operation);
     if (body.operation === "cancel") return new Response(null, { status: 202 });
-    return new Response(JSON.stringify({ tenantId: 7, operation: "cancel", requestHash: body.requestHash,
+    return new Response(JSON.stringify({ tenantId: 9, operation: "cancel", requestHash: body.requestHash,
       idempotencyKey: body.idempotencyKey, receiptId: "fixture-ordinary", status: "cancelled" }));
   } };
   const store = createSchedulingRecovery({ query, transact, providerOptions });
@@ -235,6 +236,91 @@ test("ACA065 ordinary durable scheduling stores only receipt context and reconci
   const { rows } = await query("SELECT id,payload FROM aca_scheduling_transactions WHERE call_sid=$1", [context.callSid]);
   assert.doesNotMatch(rows[0].payload, /unique-synthetic-private-reference|"details"/);
   assert.equal(JSON.parse(rows[0].payload).requestHash, request.requestHash);
-  assert.equal((await store.reconcile(7, rows[0].id)).status, "cancelled");
+  assert.equal((await store.reconcile(9, rows[0].id)).status, "cancelled");
   assert.deepEqual(operations, ["cancel", "reconcile"]);
+});
+
+test("integrated acceptance keeps persisted enrollment and revocation when pilot environment controls disappear", async () => {
+  const env = environment();
+  const previous = await readiness.status(query, 7, env);
+  const approval = await authorize(env, previous.revision);
+  assert.equal((await readiness.status(query, 7, env)).dispatchAuthority, "authorized");
+  const context = await caller(800);
+  const request = prepareSchedulingRequest(context, "cancel", { name: "fixture-enrolled" });
+  let calls = 0;
+  const endpointOnly = { ...env, ACA_PILOT_READINESS_ENABLED: "false" };
+  assert.equal((await dispatchSchedulingReceipt(context, request, {
+    env: endpointOnly, readinessQuery: query, readinessPool: pool, fetchImpl: () => { calls++; },
+  })).status, "not_configured");
+  await readiness.revoke(pool, 7, approval);
+  const revoked = await readiness.status(query, 7, env);
+  assert.equal(revoked.status, "revoked");
+  assert.equal(revoked.configurationStatus, "verified");
+  assert.equal(revoked.dispatchAuthority, "revoked");
+  assert.equal(Object.hasOwn(revoked, "verificationDigest"), false);
+  const disabledEnv = { ACA_SCHEDULING_PROVIDER_ENDPOINTS: endpoint };
+  const options = { env: disabledEnv, readinessQuery: query, readinessPool: pool, fetchImpl: () => { calls++; } };
+  assert.equal((await dispatchSchedulingReceipt(context, request, options)).status, "not_configured");
+  const store = createSchedulingRecovery({ query, transact, providerOptions: options });
+  assert.equal((await store.submit(context, request)).status, "not_configured");
+  assert.equal((await readiness.status(query, 7, disabledEnv)).dispatchAuthority, "revoked");
+  assert.equal(calls, 0);
+
+  const unmanaged = await caller(801, 9);
+  const standalone = prepareSchedulingRequest(unmanaged, "cancel", { name: "fixture-unmanaged" });
+  const unmanagedEnv = { ACA_SCHEDULING_PROVIDER_ENDPOINTS: '{"9":"https://nine.example.test/scheduling"}' };
+  const unmanagedOptions = { ...options, env: unmanagedEnv, fetchImpl: () => {
+    calls++;
+    return new Response(JSON.stringify({ tenantId: 9, operation: "cancel", requestHash: standalone.requestHash,
+      idempotencyKey: standalone.idempotencyKey, receiptId: "fixture-legacy", status: "cancelled" }));
+  } };
+  assert.equal((await dispatchSchedulingReceipt(unmanaged, standalone, unmanagedOptions)).status, "cancelled");
+  assert.equal((await dispatchSchedulingReceipt(unmanaged, standalone, {
+    ...unmanagedOptions, readinessQuery: () => { throw Error("synthetic readiness database failure"); },
+  })).status, "unconfirmed");
+  unmanagedEnv.ACA_PILOT_MANAGED_TENANTS = "[9]";
+  assert.equal((await dispatchSchedulingReceipt(unmanaged, standalone, unmanagedOptions)).status, "not_configured");
+  delete unmanagedEnv.ACA_PILOT_MANAGED_TENANTS;
+  assert.equal((await dispatchSchedulingReceipt(unmanaged, standalone, unmanagedOptions)).status, "not_configured");
+  assert.equal((await query("SELECT 1 FROM aca_pilot_managed_tenants WHERE tenant_id=9")).rows.length, 1);
+  assert.equal(calls, 1);
+});
+
+test("integrated acceptance suppresses preclaim reconciliation and dispatch after locally recorded terminal rejection", async () => {
+  const env = environment();
+  const previous = await readiness.status(query, 7, env);
+  await authorize(env, previous.revision);
+  const context = await caller(802);
+  const request = prepareSchedulingRequest(context, "cancel", { name: "fixture-pre-dispatch" });
+  const operations = [];
+  const options = { env, readinessQuery: query, readinessPool: pool, fetchImpl: (_url, input) => {
+    const incoming = JSON.parse(input.body);
+    operations.push(incoming.operation);
+    return new Response(JSON.stringify({ tenantId: 7, operation: "cancel", requestHash: request.requestHash,
+      idempotencyKey: request.idempotencyKey, receiptId: "fixture-provider-terminal-rejection", status: "rejected" }));
+  } };
+  const recovered = createSchedulingRecovery({ query, transact, providerOptions: options });
+  let transactions = 0;
+  const active = createSchedulingRecovery({ query, providerOptions: options, transact: async work => {
+    const result = await transact(work);
+    transactions++;
+    if (transactions <= 2) {
+      const row = (await query("SELECT id,dispatch_claimed_at FROM aca_scheduling_transactions WHERE call_sid=$1",
+        [context.callSid])).rows[0];
+      if (transactions === 1) {
+        assert.equal(row.dispatch_claimed_at, null);
+        assert.equal((await recovered.reconcile(7, row.id)).status, "unconfirmed");
+        assert.deepEqual(operations, []);
+      } else {
+        assert.ok(row.dispatch_claimed_at);
+        assert.equal(await recovered.reconcile(9, row.id), null);
+        assert.equal((await recovered.reconcile(7, row.id)).status, "rejected");
+      }
+    }
+    return result;
+  } });
+  assert.equal((await active.submit(context, request)).status, "rejected");
+  assert.deepEqual(operations, ["reconcile"]);
+  assert.equal((await active.submit(context, request)).status, "rejected");
+  assert.deepEqual(operations, ["reconcile"]);
 });

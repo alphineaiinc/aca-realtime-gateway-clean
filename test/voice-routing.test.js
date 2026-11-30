@@ -541,9 +541,12 @@ function schedulingSchema(operation) {
   return value;
 }
 
+const absentPilotStorage = async () => ({ rows: [{ has_revisions: false, has_enrollments: false }] });
+
 function syntheticScheduling(dispatch) {
   const { dispatchSchedulingRequest } = require("../src/voice/schedulingProvider");
   return (context, request) => dispatchSchedulingRequest(context, request, {
+    readinessQuery: absentPilotStorage,
     env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: JSON.stringify({
       7: "https://seven.example.test/schedule",
       9: "https://nine.example.test/schedule",
@@ -725,6 +728,7 @@ test("provider failures and unmatched receipts cannot acknowledge any scheduling
     schedulingReceipt(body, "rejected"))(context, request), "rejected");
   let aborted = false;
   assert.equal(await dispatchSchedulingRequest(context, request, {
+    readinessQuery: absentPilotStorage,
     env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: '{"7":"https://seven.example.test/schedule"}' },
     timeoutMs: 25,
     fetchImpl: (_url, { signal }) => new Promise((_resolve, reject) => {
@@ -756,6 +760,7 @@ function commercialSchedulingController(operation, fetchImpl, {
 } = {}) {
   const provider = require("../src/voice/schedulingProvider");
   const providerOptions = {
+    readinessQuery: absentPilotStorage,
     env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: JSON.stringify(endpoints) },
     fetchImpl: (url, options) => fetchImpl(url, JSON.parse(options.body), options),
   };
@@ -996,6 +1001,7 @@ test("ACA049 reuses the provider contract and rejects unbound, invalid or expire
   const { prepareSchedulingRequest, dispatchSchedulingReceipt } = require("../src/voice/schedulingProvider");
   const quoteRequest = prepareSchedulingRequest(context, "book", commercialSlots);
   const send = (fields) => dispatchSchedulingReceipt(context, quoteRequest, {
+    readinessQuery: absentPilotStorage,
     env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: '{"7":"https://seven.example.test/schedule"}' },
     fetchImpl: () => schedulingReceipt(quoteRequest, "available", { ...providerQuote(), ...fields }),
   });
