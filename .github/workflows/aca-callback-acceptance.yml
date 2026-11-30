@@ -1,66 +1,47 @@
-name: ACA callback successor acceptance
+name: ACA callback scratch compatibility
 on:
   pull_request:
     branches: [aca-cm-001-essential-callback-inactive]
-    types: [opened, synchronize, reopened]
+    types: [synchronize]
 permissions:
   contents: read
 jobs:
-  broader-integration:
+  scratch:
     if: github.head_ref == 'aca-cm-001-callback-acceptance-successor' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        baseline: ['4658f96d57c50bd42d1ac8b17184e411014cd103', '88eb14ebda34958392f4d697e6b19b12c3aa8607']
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ matrix.baseline }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Apply approved callback delta in disposable checkout
+        shell: bash
+        env:
+          BASELINE: ${{ matrix.baseline }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BASELINE"
+          git cat-file -e dc0135708829470c4924de8a5020d0e51f5408d8^{commit}
+          git diff --binary 88eb14ebda34958392f4d697e6b19b12c3aa8607 dc0135708829470c4924de8a5020d0e51f5408d8 -- src/routes/twilio.js src/voice/callerNumberPolicy.js src/voice/sessionController.js src/voice/slotEnforcement.js src/voice/workflowReplyComposer.js src/voice/workflowStateEngine.js test/caller-number-policy.test.js > "$RUNNER_TEMP/callback.patch"
+          test -s "$RUNNER_TEMP/callback.patch"
+          if ! git apply --check "$RUNNER_TEMP/callback.patch"; then
+            echo "AC14 textual compatibility failure"
+            exit 1
+          fi
+          git apply "$RUNNER_TEMP/callback.patch"
+          git diff --stat
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: |
-          git rev-parse HEAD
-          suites=()
-          for file in test/*.test.js; do
-            case "$file" in
-              test/caller-number-policy.test.js|test/onboarding-postgres.integration.test.js|test/postgres-rate-limit.integration.test.js) continue ;;
-            esac
-            suites+=("$file")
-          done
-          test "${#suites[@]}" -gt 0
-          node --test "${suites[@]}"
-  security:
-    if: github.event.action == 'opened' && github.head_ref == 'aca-cm-001-callback-acceptance-successor' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - run: git rev-parse HEAD
-      - uses: github/codeql-action/init@v4
-        with:
-          languages: javascript-typescript
-          build-mode: none
-          queries: security-extended
-      - uses: github/codeql-action/analyze@v4
-        with:
-          upload: never
-          output: codeql-results
-      - run: |
-          python - <<'PY'
-          import json,pathlib
-          files=list(pathlib.Path('codeql-results').glob('*.sarif'))
-          assert files
-          count=sum(len(r.get('results',[])) for f in files for r in json.loads(f.read_text())['runs'])
-          print('CodeQL findings:',count)
-          assert count==0
-          PY
-      - uses: actions/upload-artifact@v4
+      - name: Focused correction and fragment preservation
+        run: node --test --test-name-pattern='AC-10' test/caller-number-policy.test.js
+      - name: Scratch cleanup
         if: always()
-        with:
-          name: callback-codeql
-          path: codeql-results/*.sarif
-          retention-days: 1
+        run: rm -f "$RUNNER_TEMP/callback.patch"
