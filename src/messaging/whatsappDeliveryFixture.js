@@ -14,7 +14,7 @@ function createDeliveryFixture({pool,syntheticEnabled=false,fixtureKey}={}){
     JOIN public.aca_whatsapp_inbound i USING(account_id,message_id,tenant_id)
     JOIN public.aca_whatsapp_bindings b USING(account_id,number_id,tenant_id)
     JOIN public.aca_whatsapp_consents s ON s.account_id=i.account_id AND s.number_id=i.number_id AND s.tenant_id=i.tenant_id AND s.sender=i.sender
-    WHERE r.account_id=$1 AND r.message_id=$2 AND r.tenant_id=$3 AND r.state='disabled' AND b.active AND s.active AND s.verified_at IS NOT NULL
+    WHERE r.account_id=$1 AND r.message_id=$2 AND r.tenant_id=$3 AND r.state='disabled' AND r.body IS NOT NULL AND b.active AND s.active AND s.verified_at IS NOT NULL
     ON CONFLICT(account_id,message_id) DO NOTHING RETURNING reservation_id`,[...ids(x),id]);
    return r.rowCount===1?{status:"reserved",reservationId:id}:{status:"denied"};
   }catch{return {status:"unavailable"};}
@@ -30,7 +30,7 @@ function createDeliveryFixture({pool,syntheticEnabled=false,fixtureKey}={}){
   try{
    const x=JSON.parse(raw.toString("utf8"));
    if(!valid(x)||x.kind!=="synthetic_delivery_observation"||typeof x.observationId!=="string"||!/^fixture_[a-zA-Z0-9_-]{1,100}$/.test(x.observationId)||!["acknowledged","not_delivered"].includes(x.outcome))return {status:"denied"};
-   const r=await pool.query("UPDATE public.aca_whatsapp_delivery_fixture SET state=$5,observation_id=$6 WHERE account_id=$1 AND message_id=$2 AND tenant_id=$3 AND reservation_id=$4 AND state IN ('reserved','uncertain') RETURNING state",[...ids(x),x.reservationId,x.outcome,x.observationId]);
+   const r=await pool.query("UPDATE public.aca_whatsapp_delivery_fixture SET state=$5,observation_id=$6,terminal_observed_at=now() WHERE account_id=$1 AND message_id=$2 AND tenant_id=$3 AND reservation_id=$4 AND state IN ('reserved','uncertain') RETURNING state",[...ids(x),x.reservationId,x.outcome,x.observationId]);
    return {status:r.rowCount===1?r.rows[0].state:"denied"};
   }catch{return {status:"denied"};}
  }
