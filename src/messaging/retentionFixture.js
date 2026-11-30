@@ -12,7 +12,7 @@ function createRetentionFixture({pool,syntheticEnabled=false}={}){
    const policy=(await c.query("SELECT enabled,hold_status,age_seconds FROM public.aca_retention_fixture_policy WHERE tenant_id=$1 FOR UPDATE",[tenantId])).rows[0];
    if(!policy||policy.enabled!==true||policy.hold_status!=="clear"){await c.query("ROLLBACK");return {status:"denied"};}
    // Serialize fixture dependency mutations with cleanup; bounded lock timeout fails closed.
-   await c.query("LOCK TABLE public.aca_request_outbox,public.aca_whatsapp_reminder_fixture,public.aca_whatsapp_inbound,public.aca_whatsapp_escalations,public.aca_retention_fixture_message_hold,public.aca_retention_fixture_request_closure,public.aca_retention_fixture_conversation_closure IN SHARE ROW EXCLUSIVE MODE");
+   await c.query("LOCK TABLE public.aca_customer_requests,public.aca_request_outbox,public.aca_whatsapp_reminder_fixture,public.aca_whatsapp_inbound,public.aca_whatsapp_escalations,public.aca_retention_fixture_message_hold,public.aca_retention_fixture_request_closure,public.aca_retention_fixture_conversation_closure IN SHARE ROW EXCLUSIVE MODE");
    const args=[tenantId,policy.age_seconds];
    // Only abandoned pending messages without downstream reply/escalation. Retain identity and sender binding.
    const inbound=await c.query(`WITH picked AS (
