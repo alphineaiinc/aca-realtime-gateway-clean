@@ -40,8 +40,26 @@ function createRetentionFixture({pool,syntheticEnabled=false}={}){
     UPDATE public.aca_whatsapp_replies r SET body=NULL,content_cleared_at=now() FROM picked p
     WHERE r.tenant_id=$1 AND r.account_id=p.account_id AND r.message_id=p.message_id RETURNING r.tenant_id,r.account_id,r.message_id
    ) INSERT INTO public.aca_retention_fixture_tombstones(tenant_id,account_id,message_id) SELECT tenant_id,account_id,message_id FROM cleared`,args);
-   await c.query("INSERT INTO public.aca_retention_fixture_audit(tenant_id,expired_inbound,cleared_conversations,cleared_replies) VALUES($1,$2,$3,$4)",[tenantId,inbound.rowCount,conv.rowCount,replies.rowCount]);
-   await c.query("COMMIT");return {status:"completed",expiredInbound:inbound.rowCount,clearedConversations:conv.rowCount,clearedReplies:replies.rowCount};
+   // Explicit closure only; preserve request identity and all FK edges.
+   const requests=await c.query(`WITH picked AS (
+    SELECT q.id FROM public.aca_customer_requests q JOIN public.aca_retention_fixture_request_closure h ON h.request_id=q.id AND h.tenant_id=q.tenant_id
+    WHERE q.tenant_id=$1 AND q.details<>'{}'::jsonb AND h.hold_status='clear' AND h.closed_at<now()-make_interval(secs=>$2::integer)
+    AND EXISTS(SELECT 1 FROM public.aca_request_outbox o WHERE o.request_id=q.id AND o.tenant_id=q.tenant_id AND o.delivered_at IS NOT NULL)
+    AND NOT EXISTS(SELECT 1 FROM public.aca_whatsapp_reminder_fixture m WHERE m.request_id=q.id AND m.tenant_id=q.tenant_id AND m.state<>'denied')
+    ORDER BY q.id LIMIT 100 FOR UPDATE OF q,h SKIP LOCKED
+   ) UPDATE public.aca_customer_requests q SET details='{}'::jsonb FROM picked p WHERE q.tenant_id=$1 AND q.id=p.id`,args);
+   const slots=await c.query(`WITH picked AS (
+    SELECT v.account_id,v.number_id,v.tenant_id,v.sender FROM public.aca_whatsapp_conversations v JOIN public.aca_retention_fixture_conversation_closure h USING(account_id,number_id,tenant_id,sender)
+    WHERE v.tenant_id=$1 AND h.hold_status='clear' AND h.observed_updated_at=v.updated_at AND h.closed_at<now()-make_interval(secs=>$2::integer)
+    AND v.confirmation_code IS NULL AND (v.slots<>'{}'::jsonb OR v.intent IS NOT NULL)
+    AND NOT EXISTS(SELECT 1 FROM public.aca_whatsapp_inbound i WHERE i.tenant_id=v.tenant_id AND i.account_id=v.account_id AND i.number_id=v.number_id AND i.sender=v.sender AND i.state='pending')
+    AND NOT EXISTS(SELECT 1 FROM public.aca_whatsapp_inbound i JOIN public.aca_whatsapp_escalations e USING(account_id,message_id,tenant_id) WHERE i.tenant_id=v.tenant_id AND i.account_id=v.account_id AND i.number_id=v.number_id AND i.sender=v.sender AND e.resolved_at IS NULL)
+    ORDER BY v.account_id,v.number_id,v.sender LIMIT 100 FOR UPDATE OF v,h SKIP LOCKED
+   ) UPDATE public.aca_whatsapp_conversations v SET slots='{}'::jsonb,intent=NULL FROM picked p WHERE v.tenant_id=$1 AND v.account_id=p.account_id AND v.number_id=p.number_id AND v.sender=p.sender`,args);
+   await c.query("INSERT INTO public.aca_retention_fixture_audit(tenant_id,expired_inbound,cleared_conversations,cleared_replies,cleared_requests,cleared_slots) VALUES($1,$2,$3,$4,$5,$6)",[tenantId,inbound.rowCount,conv.rowCount,replies.rowCount,requests.rowCount,slots.rowCount]);
+   /* replaced legacy audit */
+   // await c.query("INSERT INTO public.aca_retention_fixture_audit(tenant_id,expired_inbound,cleared_conversations,cleared_replies) VALUES($1,$2,$3,$4)",[tenantId,inbound.rowCount,conv.rowCount,replies.rowCount]);
+   await c.query("COMMIT");return {status:"completed",expiredInbound:inbound.rowCount,clearedConversations:conv.rowCount,clearedReplies:replies.rowCount,clearedRequests:requests.rowCount,clearedSlots:slots.rowCount};
   }catch{if(c)try{await c.query("ROLLBACK")}catch{}return {status:"unavailable"};}finally{if(c)c.release();}
  };
 }
