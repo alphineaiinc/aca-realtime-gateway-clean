@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: ownership approval is retrieved for the verified tenant and subject
+ok 1 - ownership approval is retrieved for the verified tenant and subject
+  ---
+  duration_ms: 2852.780682
+  type: 'test'
+  ...
+# Subtest: explicit consent must match the immutable approved agreement version and digest
+ok 2 - explicit consent must match the immutable approved agreement version and digest
+  ---
+  duration_ms: 1505.09525
+  type: 'test'
+  ...
+# Subtest: concurrent submissions cannot commit duplicate or competing owners
+ok 3 - concurrent submissions cannot commit duplicate or competing owners
+  ---
+  duration_ms: 1300.493852
+  type: 'test'
+  ...
+# Subtest: failure after acceptance rolls back both writes and leaves the approval retryable
+ok 4 - failure after acceptance rolls back both writes and leaves the approval retryable
+  ---
+  duration_ms: 1036.487858
+  type: 'test'
+  ...
+# Subtest: ownership and the exact consent binding survive database reopening with issuance disabled
+ok 5 - ownership and the exact consent binding survive database reopening with issuance disabled
+  ---
+  duration_ms: 1532.369909
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8346.575989
