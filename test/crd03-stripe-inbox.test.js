@@ -13,10 +13,13 @@ test("signed inbox distinguishes exact replay from conflicting payloads", async 
   t.after(() => db.close());
   await db.exec("CREATE TABLE aca_stripe_webhook_events(event_id text PRIMARY KEY, event_type text, status text, processed_at timestamptz)");
   await db.exec(readFileSync("migrations/013_stripe_event_inbox.sql", "utf8"));
+  await db.exec("ALTER TABLE aca_stripe_event_inbox ADD COLUMN provider_account text");
   const poolPath = require.resolve("../src/db/pool");
   require.cache[poolPath] = { exports: db };
   const env = {
     ACA_STRIPE_WEBHOOK_ENABLED: "true",
+    ACA_STRIPE_PLATFORM_ACCOUNT: "acct_fixture",
+    ACA_STRIPE_WEBHOOK_MODE: "test",
     STRIPE_SECRET_KEY: "sk_test_synthetic_fixture",
     STRIPE_WEBHOOK_SECRET: "whsec_synthetic_fixture",
   };
