@@ -8,10 +8,12 @@ const {adminAuth}=require('../src/auth/adminAuth');
 test('approved legacy routes deny wrong purpose before data access and keep payouts disabled',async()=>{
  const old=process.env.JWT_SECRET;process.env.JWT_SECRET='synthetic-test-only-not-a-real-credential';
  let reads=0;
- const source=fs.readFileSync(require.resolve('../src/routes/partnerLeaderboard'),'utf8');
+ const filename=require.resolve('../src/routes/partnerLeaderboard');
+ const source=fs.readFileSync(filename,'utf8');
  const mod={exports:{}};
  const fakeRequire=(id)=>{if(id==='../db/pool')return {query:async()=>{reads++;return {rows:[]}}};if(id==='../auth/adminAuth')return {adminAuth};if(id==='../security/ingressLimit')return {ingressLimit:()=> (_q,_s,n)=>n()};if(id==='../middleware/postgresRateLimit')return {createPostgresRateLimiter:()=> (_q,_s,n)=>n()};if(id==='../brain/utils/rewardEngine')return {rankPartners:x=>x};if(id==='../brain/utils/cryptoVault')return {};if(id==='fs')return {existsSync:()=>true};return require(id)};
- vm.runInNewContext(source,{require:fakeRequire,module:mod,__dirname:__dirname,console});
+ // Express expects handler promises to use the same native Promise as the router.
+ vm.compileFunction(source,['require','module','__dirname'],{filename})(fakeRequire,mod,__dirname);
  const app=express();app.use(mod.exports);const server=app.listen(0,'127.0.0.1');
  try{await new Promise(r=>server.once('listening',r));const base='http://127.0.0.1:'+server.address().port;
  const token=(purpose)=>jwt.sign({role:'admin',purpose,sub:'fixture'},process.env.JWT_SECRET,{algorithm:'HS256',issuer:'alphine-ai',audience:'aca-admin',expiresIn:60});
