@@ -433,7 +433,7 @@ before(async () => {
     const pool = [];
     for (let i = 0; i < CONTROLLER_POOL_SIZE; i += 1) {
       const callSid = "CA_SYNTH_B" + (extraRequired.length ? "X" : "D") + String(i).padStart(4, "0");
-      pool.push(await mintRoutingContext({ callSid, schema }));
+      pool.push(await mintRoutingContext({ callSid, schema, tenantId: SYNTH_TENANT_ID + (i % 2) }));
     }
     CONTROLLER_CONTEXTS.set(variant, pool);
   }
@@ -1106,6 +1106,7 @@ test("ACA044 concurrent controller sessions retain independent callback slots", 
   const ctx=loadController(t);
   const a=startControllerCall(ctx,BOOKING);
   const b=startControllerCall(ctx,BOOKING);
+  assert.notEqual(a.session.tenantId ?? a.session.tenant_id,b.session.tenantId ?? b.session.tenant_id);
   await Promise.all([
     ctx.controller.handleCallerTurn({callSid:a.callSid,transcript:NANP_NSN}),
     ctx.controller.handleCallerTurn({callSid:b.callSid,transcript:NANP_ALT})
