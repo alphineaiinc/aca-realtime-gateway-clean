@@ -1,6 +1,6 @@
 # ACA-CM-001 original story acceptance matrix
 
-Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 7178873594. ACA052 approved extension retained within existing story, not an extra denominator. Evidence candidate eeda7e77d4c7610ccb2ad920199fcf6f19dd8937, PR223 receipt 7266264225; master 7201588594; Windows 7209560682. R = restricted focused supporting evidence, P = provisional grouped evidence association requiring individual verification, H = outstanding or no demonstrated acceptance, U = unclassified. None implies full technical or operational acceptance. No individual full closure established by retrieved receipts; certified actual completion percentage indeterminate. Evidence classification counts {"R":18,"P":49,"H":22,"U":0}. Operational HOLD retained. 407 baseline passes, 326 broader passes with overlap, 23 SARIF, historical 2597/2641 separate. CAP001 CAD0, frozen candidates, Dec5/12/31, no activation or merge. Documentation-only commit does not transfer tested SHA evidence.
+Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 7178873594. ACA052 approved extension retained within existing story, not an extra denominator. Evidence candidate eeda7e77d4c7610ccb2ad920199fcf6f19dd8937, PR223 receipt 7266264225; master 7201588594; Windows 7209560682. R = restricted focused supporting evidence, P = provisional grouped evidence association requiring individual verification, H = outstanding or no demonstrated acceptance, U = unclassified. None implies full technical or operational acceptance. No individual full closure established by retrieved receipts; certified actual completion percentage indeterminate. Evidence classification counts {"R":21,"P":49,"H":19,"U":0}. Operational HOLD retained. 407 baseline passes, 326 broader passes with overlap, 23 SARIF, historical 2597/2641 separate. CAP001 CAD0, frozen candidates, Dec5/12/31, no activation or merge. Documentation-only commit does not transfer tested SHA evidence.
 
 | Story | Original requirement | Technical evidence | Operational acceptance | Reference / limitation |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-009 | Verify caller interruption/barge-in. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-010 | Verify playback locks. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-011 | Prevent duplicate dispatch and overlapping events. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
-| ACA-012 | Measure and optimize conversation latency. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused voice efficiency evidence](aca-cm-001-voice-efficiency-acceptance.md#original-story-evidence) |
+| ACA-012 | Measure and optimize conversation latency. | R | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused voice efficiency evidence](aca-cm-001-voice-efficiency-acceptance.md#original-story-evidence) |
 | ACA-013 | Verify dynamic required-slot schemas. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-014 | Normalize slot names and aliases. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-015 | Fix phone-number accumulation edge cases. | R | HOLD / not established | callback/AC14 46332945706 |
@@ -51,7 +51,7 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-045 | Test Nigerian English recognition. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-046 | Evaluate Nigerian Pidgin support. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-047 | Handle poor connections and call disconnections. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
-| ACA-048 | Optimize speech quality and cost. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused voice efficiency evidence](aca-cm-001-voice-efficiency-acceptance.md#original-story-evidence) |
+| ACA-048 | Optimize speech quality and cost. | R | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused voice efficiency evidence](aca-cm-001-voice-efficiency-acceptance.md#original-story-evidence) |
 | ACA-049 | Define reusable integration interfaces. | R | HOLD / not established | Restricted focused source and published synthetic evidence; independent execution and operational acceptance not established. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
 | ACA-050 | Connect the first pilot's operational system. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-051 | Implement notifications. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
@@ -91,7 +91,7 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-085 | Evaluate target African countries. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-086 | Expand supported languages. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-087 | Develop reseller/partner onboarding. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
-| ACA-088 | Improve scalability and regional deployment options. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused voice efficiency evidence](aca-cm-001-voice-efficiency-acceptance.md#original-story-evidence) |
+| ACA-088 | Improve scalability and regional deployment options. | R | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused voice efficiency evidence](aca-cm-001-voice-efficiency-acceptance.md#original-story-evidence) |
 | ACA-089 | Measure expansion readiness. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 
 ## Rerun prevention
@@ -106,3 +106,8 @@ Restricted source and published synthetic evidence for ACA025/026/038/039/049: t
 ## Durable recovery reconciliation
 
 Evidence association 67/89 (75.28%); R18 P49 H22 U0. Inherited corrected matrix 8afb0172cad9f32bfc967c7a8f4274cde8d4eb2b, durable tested source a59647999833232c6351f693e66a2ae868577b53, evidence 494c39f09b41628f3f8fa13187ba3c4b76a5726d. Seven changed source/test files inspected: tenant-scoped journal, acknowledged reservation, read-only lookup, request/outbox guard, explicit review, route and test assertions. Five reported focused passes not independently reproduced. Provider fencing, authentication, hosted grants, retention of journal payloads, staff least privilege and delivery remain HOLD. Separate inventories 407/326/396/5/5, 23 SARIF, historical 2597/2641. No new execution or operational promotion. CAP001 CAD0, original89 including ACA052 extension, frozen candidates and Dec5/12/31 preserved.
+
+
+## Voice efficiency restricted evidence reconciliation
+
+Evidence association 70/89 (78.65%); R21 P49 H19 U0. Tested source 7d7a0c7a7c4ee5e96ba024cdc6c94b9cd949baf4; evidence 4a84dba4be3424351d3adbc6fb45c7c8bedaeec7. Eight changed JS files inspected, including five focused test cases. Source supports opt-in stage deadlines, speech ownership cancellation, local frame acceptance metric, stale STT retirement, backpressure and playback watchdog. Model deadlines exclude confirmed scheduling and durable writes; matching marks remain required. Five reported passes not independently reproduced. Actual provider cancellation, expenditure, hosted latency, speech quality, capacity and regional operation remain HOLD. Frame-send callback awaiting is also used with bounds disabled; stalled default-mode transport remains an operational compatibility risk. No runtime correction or new tests. Separate inventories 407/326/396/5/5/5, 23 SARIF, historical2597/2641; CAP001 CAD0, original89 including ACA052 extension, frozen candidates and Dec5/12/31 preserved.
