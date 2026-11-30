@@ -1198,7 +1198,7 @@ function handleProcessingResult(callSid, brainResult) {
 
   let replyText = normalizeText(brainResult.replyText);
 
-  if (brainResult.replyType?.startsWith("scheduling_") && replyText) {
+  if ((brainResult.replyType === "confirmation" || brainResult.replyType?.startsWith("scheduling_")) && replyText) {
     session.lastAssistantReply = replyText;
     pushRecentTurn(session, "assistant", replyText);
     transition(session, STATES.READY_TO_SPEAK, "brain_ready");
@@ -1347,6 +1347,10 @@ function handleCallEnded(callSid) {
   logEvent(callSid, "CALL_ENDED");
 }
 
+function intakeSnapshot(session) {
+  return Object.freeze({ intent: session.active_intent, slots: Object.freeze({ ...session.slots }) });
+}
+
 async function handleCallerTurn({ callSid, businessId = null, transcript, meta = {}, signal }) {
   const session = getSession(callSid);
 
@@ -1391,6 +1395,7 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
     session.workflowStatus === "ready_for_confirmation" && !session.confirmationBlocked;
   if (intakeConfirmationPending && /^(no|no thanks|stop)[.!]?$/i.test(utterance)) {
     session.workflowStatus = "idle";
+    session.intakeConfirmation = null;
     session.confirmationBlocked = true;
     session.active_intent = null;
     session.workflow = null;
@@ -1400,14 +1405,28 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
     return { shouldSpeak: true, replyText: "Okay. What else can I help with?", replyType: "confirmation_declined" };
   }
   if (intakeConfirmationPending && /^(yes|yes please|correct|that is correct|that's correct|okay|ok)[.!]?$/i.test(utterance)) {
-    try {
-      await require("./confirmedRequestStore").saveConfirmedRequest(routing, session.active_intent, session.slots);
-    } catch {
-      return { shouldSpeak: true, replyText: "I could not save your request yet. Would you like me to try again?", replyType: "request_save_failed" };
+    if (session.intakeSave) return session.intakeSave;
+    const snapshot = session.intakeConfirmation;
+    if (!snapshot) {
+      return { shouldSpeak: true, replyText: "Please confirm the request details again.", replyType: "repair" };
     }
-    session.workflowStatus = "details_confirmed";
-    session.lastAskedSlot = null;
-    return { shouldSpeak: true, replyText: "Thank you. Your request has been recorded. Availability and fulfillment are not yet confirmed.", replyType: "details_confirmed" };
+    session.intakeSave = (async () => {
+      try {
+        await require("./confirmedRequestStore").saveConfirmedRequest(routing, snapshot.intent, snapshot.slots);
+      } catch {
+        return { shouldSpeak: true, replyText: "I could not save your request yet. Would you like me to try again?", replyType: "request_save_failed" };
+      }
+      if (session.intakeConfirmation === snapshot) {
+        session.workflowStatus = "details_confirmed";
+        session.lastAskedSlot = null;
+      }
+      return { shouldSpeak: true, replyText: "Thank you. Your request has been recorded. Availability and fulfillment are not yet confirmed.", replyType: "details_confirmed" };
+    })();
+    try {
+      return await session.intakeSave;
+    } finally {
+      session.intakeSave = null;
+    }
   }
   if (session.workflowStatus === "details_confirmed" && /^(yes|correct|okay|ok)[.!]?$/i.test(utterance)) {
     return { shouldSpeak: true, replyText: "Is there anything else I can help with?", replyType: "acknowledgement" };
@@ -1435,6 +1454,7 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
       if (intakeConfirmationPending) {
         session.workflowSlots = { ...session.slots };
         const replyText = buildConfirmationReplyFromSession(session);
+        session.intakeConfirmation = intakeSnapshot(session);
         session.lastAssistantReply = replyText;
         pushRecentTurn(session, "assistant", replyText);
         return { shouldSpeak: true, replyText, replyType: "confirmation" };
@@ -1470,6 +1490,7 @@ if (isClosing) {
 }
 
   if (intakeConfirmationPending) {
+    session.intakeConfirmation = null;
     session.workflowStatus = "collecting";
     session.confirmationBlocked = true;
   }
@@ -1745,6 +1766,7 @@ if (coreComplete && session.requiredSlots.includes("name") && !has("name")) {
   session.confirmationBlocked = false;
 
   const replyText = buildConfirmationReplyFromSession(session);
+  session.intakeConfirmation = intakeSnapshot(session);
 
   session.lastAssistantReply = replyText;
   if (isUsableReply(replyText)) {

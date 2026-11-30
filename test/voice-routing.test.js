@@ -1242,13 +1242,13 @@ test("default WebSocket callback timeout cannot acknowledge an unsent quoted boo
   effects.stt[0].onFinal("Please book this fixture");
   await untilVoice(() => !!lateCallback);
   assert.deepEqual(calls, ["quote"]);
-  assert.ok(ws.__unplayedBookingPrompt);
+  assert.ok(ws.__unplayedConfirmation);
   await untilVoice(() => ws.closeCode === 1011, 6500);
   lateCallback();
   effects.stt[0].onFinal("yes");
   assert.deepEqual(calls, ["quote"]);
   assert.equal(store.getSession(call(1214)), undefined);
-  assert.equal(ws.__unplayedBookingPrompt, null);
+  assert.equal(ws.__unplayedConfirmation, null);
   assert.equal(effects.destroyed, 1);
 });
 
@@ -1263,6 +1263,7 @@ test("ACA021/022/028 reads back a correction, withdraws rejection and requires a
   definition.intake_profile.slotQuestions.name = "What is your name?";
   const saved = [];
   let storageAvailable = false;
+  let releaseSave;
   const controller = isolated("src/voice/sessionController.js", {
     "./workflowReplyComposer": { composeReply: async () => ({ reply_text: "Please give the request details." }) },
     "./workflowExtractor": { extractWorkflowTurn: async ({ utterance }) => ({
@@ -1272,6 +1273,7 @@ test("ACA021/022/028 reads back a correction, withdraws rejection and requires a
     "./confirmedRequestStore": { saveConfirmedRequest: async (_context, _intent, slots) => {
       if (!storageAvailable) throw new Error("synthetic storage failure");
       saved.push({ ...slots });
+      await new Promise(resolve => { releaseSave = resolve; });
       return 1;
     } },
   });
@@ -1295,7 +1297,14 @@ test("ACA021/022/028 reads back a correction, withdraws rejection and requires a
     assert.doesNotMatch(failed.replyText, /has been recorded|booking confirmed/i);
     assert.equal(saved.length, 0);
     storageAvailable = true;
-    assert.equal((await turn("Yes")).replyType, "details_confirmed");
+    const first = turn("Yes");
+    const duplicate = turn("Yes");
+    await untilVoice(() => Boolean(releaseSave));
+    assert.equal(saved.length, 1);
+    releaseSave();
+    for (const result of await Promise.all([first, duplicate])) {
+      assert.equal(result.replyType, "details_confirmed");
+    }
     assert.deepEqual(saved, [{ request: "synthetic request", name: "Final" }]);
   } finally {
     controller.handleCallEnded(context.callSid);
@@ -1326,5 +1335,58 @@ test("ACA016 repeated non-answers do not replay the same field question", async 
     assert.equal((await turn("I need a callback")).replyType, "confirmation");
   } finally {
     controller.handleCallEnded(context.callSid);
+  }
+});
+
+test("CRD05 only an intact Twilio intake read-back can authorize one durable request", async () => {
+  const f = fixture();
+  const saves = [];
+  const controller = isolated("src/voice/sessionController.js", {
+    "./workflowExtractor": { extractWorkflowTurn: async ({ utterance }) => ({
+      intent: "capture_request", slot_updates: utterance === "Start a request" ? { request: "fixture callback" } : {},
+    }) },
+    "./workflowReplyComposer": { composeReply: async () => ({ reply_text: "Please provide the request." }) },
+    "./confirmedRequestStore": { saveConfirmedRequest: async (_context, intent, slots) => {
+      saves.push({ intent, ...slots });
+      return 1;
+    } },
+  });
+  const spoken = [];
+  const { route, effects } = voiceHarness(f, { controller, tts: async text => {
+    spoken.push(text);
+    return Buffer.alloc(80);
+  } });
+  const ws = new SecuritySocket();
+  await route.handleTwilioStream(ws, {});
+  const sid = call(1765);
+  const marks = () => ws.sent.filter(packet => packet.event === "mark");
+  async function acknowledge(count) {
+    await untilVoice(() => marks().length === count && !ws.__dispatchInFlight);
+    await ws.packet({ event: "mark", streamSid: stream, mark: marks().at(-1).mark });
+    await untilVoice(() => Date.now() >= ws.__acaPlayback.ignoreInboundUntil);
+  }
+  try {
+    await ws.packet({ event: "start", start: await issue(f, 1765) });
+    await acknowledge(1);
+    effects.stt[0].onFinal("Start a request");
+    await untilVoice(() => marks().length === 2 && !ws.__dispatchInFlight);
+    assert.match(spoken.at(-1), /fixture callback/);
+    assert.ok(ws.__unplayedConfirmation);
+    effects.stt[0].onSpeechStart();
+    assert.equal(ws.__unplayedConfirmation, null);
+    await ws.packet({ event: "mark", streamSid: stream, mark: marks().at(-1).mark });
+    await untilVoice(() => Date.now() >= ws.__acaPlayback.ignoreInboundUntil);
+    effects.stt[0].onFinal("yes");
+    await untilVoice(() => marks().length === 3 && !ws.__dispatchInFlight);
+    assert.deepEqual(saves, []);
+    await acknowledge(3);
+    effects.stt[0].onFinal("yes");
+    await untilVoice(() => saves.length === 1 && marks().length === 4 && !ws.__dispatchInFlight);
+    assert.match(spoken.at(-1), /recorded/i);
+    assert.doesNotMatch(spoken.at(-1), /booking (?:is )?confirmed/i);
+    assert.deepEqual(saves, [{ intent: "capture_request", request: "fixture callback" }]);
+    assert.equal(store.getSession(sid).workflowStatus, "details_confirmed");
+  } finally {
+    ws.close(1000);
   }
 });

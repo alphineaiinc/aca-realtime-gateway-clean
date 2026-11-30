@@ -306,8 +306,19 @@ function finishAssistantPlaybackMark(session, markName) {
   }
 }
 
+function invalidateUnplayedConfirmation(ws, callSid) {
+  const pending = ws.__unplayedConfirmation;
+  ws.__unplayedConfirmation = null;
+  const session = getSession(callSid);
+  if (!pending || !session || session[pending.key] !== pending.snapshot) return;
+  session[pending.key] = null;
+  session.workflowStatus = "collecting";
+  session.confirmationBlocked = true;
+}
+
 function endPlaybackLock(ws, activeCallSid, activeStreamSid, reason = "unknown") {
   if (!ws) return;
+  if (reason !== "mark_received") invalidateUnplayedConfirmation(ws, activeCallSid);
 
   ws.__isSpeaking = false;
 ws.__speakUntil = 0;
@@ -432,6 +443,9 @@ async function sendTwilioAudioWithMark(ws, activeCallSid, activeStreamSid, ttsBu
   const markName = `aca_tts_${Date.now()}_${ws.__playbackSequence}`;
 
   playback.currentMark = markName;
+  if (["confirmation", "scheduling"].includes(branch) && ws.__unplayedConfirmation) {
+    ws.__unplayedConfirmation.mark = markName;
+  }
 
   console.log("📡  Sending media back to Twilio:", {
     callSid: activeCallSid,
@@ -676,7 +690,7 @@ async function synthesizeAndSendReply(
   branch = "main",
   failDelivery
 ) {
-  let shapedReply = branch === "scheduling" ? normalizeIncomingVoiceText(replyText) : normalizeVoiceReply(replyText);
+  let shapedReply = ["confirmation", "scheduling"].includes(branch) ? normalizeIncomingVoiceText(replyText) : normalizeVoiceReply(replyText);
 if (!shapedReply) return false;
 
 if (branch === "ack") {
@@ -1242,29 +1256,15 @@ async function dispatchPendingVoiceTurn() {
 });
   let finalVoiceText = normalizeIncomingVoiceText(ws.__pendingVoiceTranscript);
  const session = getCurrentSession();
-  // Scheduling changes require a final caller response after the read-back.
-  if (session?.schedulingTurn && ws.__callbackPendingSource !== "final") return;
-  if (session?.schedulingTurn && session.schedulingTurn === ws.__unplayedBookingPrompt) {
-    // Barge-in can release the playback lock before the quoted terms are heard.
-    if (isPlaybackLocked(ws)) return;
-    session.schedulingTurn = null;
-    session.workflowStatus = "collecting";
-    session.confirmationBlocked = true;
-    ws.__unplayedBookingPrompt = null;
+  // Only final caller speech can confirm a read-back.
+  if ((session?.schedulingTurn || session?.intakeConfirmation) && ws.__callbackPendingSource !== "final") return;
+  if (ws.__unplayedConfirmation && isPlaybackLocked(ws)) return;
+  if (ws.__unplayedConfirmation) invalidateUnplayedConfirmation(ws, activeCallSid);
+
+  if (session?.workflowStatus === "completed") {
+    clearPendingVoiceTurn(ws);
+    return;
   }
-
-if (
-  session &&
-  ((session.workflowStatus === "ready_for_confirmation" && !session.schedulingTurn) ||
-    session.workflowStatus === "completed")
-) {
-  console.log("[voice][dispatch_blocked_completed_workflow]", {
-    callSid: activeCallSid,
-  });
-
-  clearPendingVoiceTurn(ws);
-  return;
-}
   const expectedSlot = session?.lastAskedSlot || null;
   const now = Date.now();
 
@@ -1468,7 +1468,13 @@ try {
   });
 
   if (turnResult?.replyType?.startsWith("scheduling_")) schedulingReplyType = turnResult.replyType;
-  if (schedulingReplyType === "scheduling_confirmation") undeliveredConfirmation = session?.schedulingTurn;
+  if (turnResult?.replyType === "confirmation") schedulingReplyType = "confirmation";
+  const key = schedulingReplyType === "scheduling_confirmation" ? "schedulingTurn" :
+    schedulingReplyType === "confirmation" ? "intakeConfirmation" : null;
+  if (key && session?.[key]) {
+    undeliveredConfirmation = { key, snapshot: session[key] };
+    ws.__unplayedConfirmation = undeliveredConfirmation;
+  }
   reply = schedulingReplyType ? turnResult.replyText : normalizeVoiceReply(turnResult?.replyText || "");
 } catch (err) {
   console.error("[voice][handleCallerTurn_failed]", {
@@ -1503,9 +1509,6 @@ if (!safeReply) {
   return;
 }
 
-    if (undeliveredConfirmation?.request.operation === "book" && !undeliveredConfirmation.staffFallback) {
-      ws.__unplayedBookingPrompt = undeliveredConfirmation;
-    }
     const accepted = await synthesizeAndSendReply(
       ws,
       activeCallSid,
@@ -1513,7 +1516,7 @@ if (!safeReply) {
       tenantId,
       tenantLangCode,
       safeReply,
-      schedulingReplyType ? "scheduling" : "main", guard.fail
+      schedulingReplyType === "confirmation" ? "confirmation" : schedulingReplyType ? "scheduling" : "main", guard.fail
     );
 
     if (!accepted || dispatchedVersion !== inputVersion) return;
@@ -1527,13 +1530,8 @@ if (!safeReply) {
     resetPhoneCapture(ws);
 
   } finally {
-    if (undeliveredConfirmation && ws.__unplayedBookingPrompt === undeliveredConfirmation) {
-      ws.__unplayedBookingPrompt = null;
-    }
-    if (undeliveredConfirmation && session.schedulingTurn === undeliveredConfirmation) {
-      session.schedulingTurn = null;
-      session.workflowStatus = "collecting";
-      session.confirmationBlocked = true;
+    if (undeliveredConfirmation && ws.__unplayedConfirmation === undeliveredConfirmation) {
+      invalidateUnplayedConfirmation(ws, activeCallSid);
     }
     modelWork = null;
     ws.__dispatchInFlight = false;
@@ -2027,7 +2025,7 @@ return;
         });
 
         if (markName && playback.currentMark && markName === playback.currentMark) {
-          ws.__unplayedBookingPrompt = null;
+          if (ws.__unplayedConfirmation?.mark === markName) ws.__unplayedConfirmation = null;
           endPlaybackLock(ws, activeCallSid, activeStreamSid, "mark_received");
           handleSpeechComplete(activeCallSid);
         }
