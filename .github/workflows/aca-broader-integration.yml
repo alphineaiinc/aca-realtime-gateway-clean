@@ -1,0 +1,27 @@
+name: ACA outstanding broader integration
+on:
+  pull_request:
+    branches: [aca-cm-001-callback-acceptance-successor]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  broader-integration:
+    if: github.head_ref == 'aca-cm-001-broader-integration-reconciled' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          git rev-parse HEAD
+          mapfile -t suites < <(git ls-files 'test/*.test.js' | grep -v -E '^test/(caller-number-policy|onboarding-postgres\.integration|postgres-rate-limit\.integration)\.test\.js$')
+          test "${#suites[@]}" -gt 0
+          printf '%s\n' "${suites[@]}"
+          node --test "${suites[@]}"
