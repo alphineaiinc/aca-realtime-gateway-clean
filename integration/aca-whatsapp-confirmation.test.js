@@ -100,6 +100,16 @@ test("durable multi-turn confirmation and tenant-bound replies",async t=>{
  const prepare=createInactiveOutbound({pool,syntheticEnabled:true});
  assert.equal((await prepare({...targetReply,tenantId:2})).status,"denied");
  const envelope=await prepare(targetReply);assert.equal(envelope.status,"prepared_disabled");assert.equal(envelope.payload.to,"14165550101");
+ await pool.query("CREATE EXTENSION IF NOT EXISTS vector; ALTER TABLE kb_entries ADD COLUMN embedding vector(10)");
+ const vector=Array(10).fill(0.5),far=[-0.5,...Array(9).fill(0.5)];
+ await pool.query("INSERT INTO kb_entries(tenant_id,query_text,answer,embedding) VALUES(1,'semantic fixture','Own nearest',$1::vector),(1,'far fixture','Own farther',$2::vector),(2,'other fixture','Other tenant exact',$1::vector)",["["+vector.join(",")+"]","["+far.join(",")+"]"]);
+ await pool.query("INSERT INTO aca_whatsapp_consents VALUES('100','200',1,'14165550103',true,now())");
+ assert.equal(await store.recordInbound({account:"100",number:"200",sender:"14165550103",tenantId:1,messageId:"wamid.semantic",text:"paraphrased synthetic question"}),"recorded");
+ // Existing HTTP fixture is pending; process it before the semantic message.
+ assert.equal((await make()(1)).status,"staff_review");
+ const semantic=createWhatsAppConversationProcessor({pool,syntheticEnabled:true,fixtureEmbedding:()=>vector,extract:()=>{throw Error("semantic lookup expected")}});
+ assert.equal((await semantic(1)).status,"staff_review");
+ assert.equal((await pool.query("SELECT body FROM aca_whatsapp_replies WHERE message_id='wamid.semantic'")).rows[0].body,"Related business information: Own nearest");
  await add("unprocessed","fixture");await assert.rejects(pool.query("INSERT INTO aca_whatsapp_replies(account_id,message_id,tenant_id,body) VALUES('100','wamid.unprocessed',2,'wrong')"),e=>e.code==="23503");
  assert.equal((await pool.query("SELECT count(*)::int n FROM aca_whatsapp_replies WHERE state<>'disabled'")).rows[0].n,0);
 });
