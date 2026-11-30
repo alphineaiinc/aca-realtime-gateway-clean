@@ -10,7 +10,6 @@ const { loadClusterSchema } = require("./clusterSchemaLoader");
 const { extractWorkflowTurn } = require("./workflowExtractor");
 const { computeWorkflowState } = require("./workflowStateEngine");
 const { composeReply } = require("./workflowReplyComposer");
-const { prepareSchedulingTurn, confirmSchedulingTurn } = require("./schedulingTurn");
 
 const {
   getMissingRequiredSlots,
@@ -1365,7 +1364,7 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
   session.lastCallerText = utterance;
   // An explicit confirmation applies to the scheduling snapshot that was read back.
   if (session.schedulingTurn) {
-    const reply = await confirmSchedulingTurn(session, utterance);
+    const reply = await require("./schedulingTurn").confirmSchedulingTurn(session, utterance);
     if (reply) return reply;
   }
   const activeScheduling = routing.schema.intents.find(i => i.intent === session.active_intent)?.scheduling;
@@ -1503,7 +1502,7 @@ if (isClosing) {
       session: continuing ? session : { active_intent: requestedIntent.intent, slots: {} },
       extraction,
     });
-    return prepareSchedulingTurn(session, state);
+    return require("./schedulingTurn").prepareSchedulingTurn(session, state);
   }
   if (activeScheduling && requestedIntent) {
     session.slots = {};
