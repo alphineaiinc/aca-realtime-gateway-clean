@@ -1,14 +1,14 @@
 # ACA-CM-001 original story acceptance matrix
 
-Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 7178873594. ACA052 approved extension retained within existing story, not an extra denominator. Evidence candidate eeda7e77d4c7610ccb2ad920199fcf6f19dd8937, PR223 receipt 7266264225; master 7201588594; Windows 7209560682. R = restricted focused supporting evidence, P = provisional grouped evidence association requiring individual verification, H = outstanding or no demonstrated acceptance, U = unclassified. None implies full technical or operational acceptance. No individual full closure established by retrieved receipts; certified actual completion percentage indeterminate. Evidence classification counts {"R":10,"P":48,"H":27,"U":4}. Operational HOLD retained. 407 baseline passes, 326 broader passes with overlap, 23 SARIF, historical 2597/2641 separate. CAP001 CAD0, frozen candidates, Dec5/12/31, no activation or merge. Documentation-only commit does not transfer tested SHA evidence.
+Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 7178873594. ACA052 approved extension retained within existing story, not an extra denominator. Evidence candidate eeda7e77d4c7610ccb2ad920199fcf6f19dd8937, PR223 receipt 7266264225; master 7201588594; Windows 7209560682. R = restricted focused supporting evidence, P = provisional grouped evidence association requiring individual verification, H = outstanding or no demonstrated acceptance, U = unclassified. None implies full technical or operational acceptance. No individual full closure established by retrieved receipts; certified actual completion percentage indeterminate. Evidence classification counts {"R":10,"P":52,"H":27,"U":0}. Operational HOLD retained. 407 baseline passes, 326 broader passes with overlap, 23 SARIF, historical 2597/2641 separate. CAP001 CAD0, frozen candidates, Dec5/12/31, no activation or merge. Documentation-only commit does not transfer tested SHA evidence.
 
 | Story | Original requirement | Technical evidence | Operational acceptance | Reference / limitation |
 |---|---|---|---|---|
-| ACA-001 | Audit the complete current repository. | U | HOLD / not established | No individual acceptance evidence retrieved |
+| ACA-001 | Audit the complete current repository. | P | HOLD / not established | Static repository inventory in docs/aca-product-completion-audit-2026-11-23.md (aca-audit-launch-plan-20261123); full audit explicitly unfinished |
 | ACA-002 | Verify GitHub, Render deployment, and runtime configuration. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
-| ACA-003 | Audit infrastructure dependencies and unnecessary services. | U | HOLD / not established | No individual acceptance evidence retrieved |
+| ACA-003 | Audit infrastructure dependencies and unnecessary services. | P | HOLD / not established | Same audit documents infrastructure and database inventory; unnecessary-service disposition not established |
 | ACA-004 | Establish baseline smoke tests and reproducible test calls. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
-| ACA-005 | Document the current application architecture. | U | HOLD / not established | No individual acceptance evidence retrieved |
+| ACA-005 | Document the current application architecture. | P | HOLD / not established | Same audit documents source/component architecture; completeness not established |
 | ACA-006 | Fix premature dispatch. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-007 | Verify transcript buffering. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-008 | Improve end-of-turn and silence detection. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
@@ -52,7 +52,7 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-046 | Evaluate Nigerian Pidgin support. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-047 | Handle poor connections and call disconnections. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-048 | Optimize speech quality and cost. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
-| ACA-049 | Define reusable integration interfaces. | U | HOLD / not established | No individual acceptance evidence retrieved |
+| ACA-049 | Define reusable integration interfaces. | P | HOLD / not established | Same audit documents reusable workflow/action architecture; formal adapter interface acceptance not established |
 | ACA-050 | Connect the first pilot's operational system. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-051 | Implement notifications. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-052 | Evaluate WhatsApp Business integration. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
@@ -93,3 +93,6 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-087 | Develop reseller/partner onboarding. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-088 | Improve scalability and regional deployment options. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-089 | Measure expansion readiness. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+
+## Rerun prevention
+Documentation SHA 6e5dc7c1252f6cd9a7c52d53b64fb030e3274478 triggered completed duplicate run 46335837067; excluded from inventory. Workflow narrowed to opened event and explicit action gate in 67dc37ab5312305a55eff7c299dc82ec51bbdd7d. Four formerly unclassified stories now provisional, not closed.
