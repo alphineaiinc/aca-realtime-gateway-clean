@@ -6,7 +6,7 @@ const {createRestoreFixture}=require("../src/messaging/retentionRestoreFixture")
 test("signed external ledger restores deletion identity atomically",async t=>{
  const pool=new Pool({connectionString:"postgres://restore_fixture:restore_fixture_only@127.0.0.1:5432/restore_fixture"});t.after(()=>pool.end());
  await pool.query("CREATE TABLE master_tenants(id integer PRIMARY KEY); INSERT INTO master_tenants VALUES(1),(2); CREATE TABLE voice_workflow_definitions(workflow_id text,version integer,PRIMARY KEY(workflow_id,version))");
- for(const p of ["009_customer_requests.sql","draft_aca_whatsapp_inbound.sql","draft_aca_whatsapp_conversation.sql","draft_aca_whatsapp_delivery.sql","draft_aca_whatsapp_staff_handoff.sql","draft_aca_retention_fixture.sql","draft_aca_retention_lifecycle.sql","draft_aca_retention_closure.sql","draft_aca_retention_closure_audit.sql"])await pool.query(fs.readFileSync("migrations/"+p,"utf8"));
+ for(const p of ["009_customer_requests.sql","draft_aca_whatsapp_inbound.sql","draft_aca_whatsapp_conversation.sql","draft_aca_whatsapp_delivery.sql","draft_aca_whatsapp_staff_handoff.sql","draft_aca_retention_fixture.sql","draft_aca_retention_lifecycle.sql","draft_aca_retention_closure.sql","draft_aca_retention_closure_audit.sql","draft_aca_retention_restore_gate.sql"])await pool.query(fs.readFileSync("migrations/"+p,"utf8"));
  await pool.query("INSERT INTO aca_whatsapp_bindings VALUES('100','200',1,true); INSERT INTO aca_whatsapp_consents VALUES('100','200',1,'14165550101',true,now()); INSERT INTO aca_retention_fixture_policy VALUES(1,true,'clear',60)");
  await pool.query("INSERT INTO aca_whatsapp_inbound(account_id,message_id,number_id,tenant_id,sender,pending_text,state,workflow_id,workflow_version,workflow_status) VALUES('100','wamid.restore','200',1,'14165550101','fixture','staff_review','fixture',1,'staff_review'); INSERT INTO aca_whatsapp_replies(account_id,message_id,tenant_id,body) VALUES('100','wamid.restore',1,'restored content'); INSERT INTO aca_retention_fixture_message_hold VALUES('100','wamid.restore',1,'clear')");
  const {publicKey,privateKey}=generateKeyPairSync("ed25519");
@@ -31,4 +31,5 @@ test("signed external ledger restores deletion identity atomically",async t=>{
  assert.equal((await runEmpty(empty)).status,"denied");
  assert.equal((await run(envelope([entry]))).status,"reconciled_fixture");
  assert.equal((await pool.query("SELECT count(*)::int n FROM aca_retention_fixture_tombstones")).rows[0].n,1);
+ assert.equal((await pool.query("SELECT digest FROM aca_retention_fixture_restore_receipt WHERE tenant_id=1")).rows[0].digest,expectedDigest);
 });
