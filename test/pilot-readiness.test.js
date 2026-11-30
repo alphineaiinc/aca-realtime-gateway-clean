@@ -11,6 +11,7 @@ const { PGlite } = require("@electric-sql/pglite");
 const { buildWorkflowDefinition } = require("../src/voice/workflowDefinitionCatalog");
 const { createTenantResolver } = require("../src/voice/tenantResolver");
 const { prepareSchedulingRequest, dispatchSchedulingReceipt } = require("../src/voice/schedulingProvider");
+const { createSchedulingRecovery } = require("../src/voice/schedulingRecovery");
 
 let db, router;
 const endpoints = JSON.stringify({ 7: "https://provider-seven.example.test/scheduling" });
@@ -164,7 +165,8 @@ test("ACA050 gates the existing adapter on separate authorization and detects te
     calls.push(JSON.parse(message.body));
     const { tenantId, operation, idempotencyKey, requestHash } = request;
     return new Response(JSON.stringify({ tenantId, operation, idempotencyKey, requestHash,
-      receiptId: "fixture-receipt", status: "unavailable" }));
+      receiptId: "fixture-receipt", status: "available", quoteId: "fixture-quote",
+      amount: "1.00", currency: "CAD", expiresAt: Date.now() + 60000 }));
   } };
   const dispatch = () => dispatchSchedulingReceipt(context, request, options);
   assert.equal((await dispatch()).status, "not_configured");
@@ -185,8 +187,21 @@ test("ACA050 gates the existing adapter on separate authorization and detects te
   assert.equal((await dispatch()).status, "not_configured");
   assert.equal(calls.length, 0);
   env.ACA_SCHEDULING_PROVIDER_ENDPOINTS = endpoints;
-  assert.equal((await dispatch()).status, "unavailable");
+  const result = await dispatch();
+  assert.equal(result.status, "available");
   assert.equal(calls.length, 1);
+  const booking = prepareSchedulingRequest(context, "book", request.details, result.quote);
+  const authorizationConfig = env.ACA_PILOT_CONNECTION_AUTHORIZATIONS;
+  delete env.ACA_PILOT_CONNECTION_AUTHORIZATIONS;
+  const recovery = createSchedulingRecovery({
+    query: (...args) => db.query(...args),
+    transact: work => db.transaction(tx => work((...args) => tx.query(...args))),
+    providerOptions: options,
+  });
+  assert.equal((await recovery.submit(context, booking)).status, "not_configured");
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM aca_scheduling_transactions")).rows[0].n, 0);
+  assert.equal(calls.length, 1);
+  env.ACA_PILOT_CONNECTION_AUTHORIZATIONS = authorizationConfig;
   await db.query("UPDATE kb_entries SET answer='Changed fixture answer' WHERE tenant_id=7 AND id=7");
   const changed = (await invoke(7, "get")).body;
   assert.equal(changed.status, "proposed");
