@@ -11,6 +11,8 @@ function createRetentionFixture({pool,syntheticEnabled=false}={}){
    await c.query("SET LOCAL statement_timeout='3000ms'; SET LOCAL lock_timeout='1000ms'; SET LOCAL idle_in_transaction_session_timeout='5000ms'");
    const policy=(await c.query("SELECT enabled,hold_status,age_seconds FROM public.aca_retention_fixture_policy WHERE tenant_id=$1 FOR UPDATE",[tenantId])).rows[0];
    if(!policy||policy.enabled!==true||policy.hold_status!=="clear"){await c.query("ROLLBACK");return {status:"denied"};}
+   // Serialize fixture dependency mutations with cleanup; bounded lock timeout fails closed.
+   await c.query("LOCK TABLE public.aca_request_outbox,public.aca_whatsapp_reminder_fixture,public.aca_whatsapp_inbound,public.aca_whatsapp_escalations,public.aca_retention_fixture_message_hold,public.aca_retention_fixture_request_closure,public.aca_retention_fixture_conversation_closure IN SHARE ROW EXCLUSIVE MODE");
    const args=[tenantId,policy.age_seconds];
    // Only abandoned pending messages without downstream reply/escalation. Retain identity and sender binding.
    const inbound=await c.query(`WITH picked AS (
@@ -53,6 +55,7 @@ function createRetentionFixture({pool,syntheticEnabled=false}={}){
     SELECT v.account_id,v.number_id,v.tenant_id,v.sender FROM public.aca_whatsapp_conversations v JOIN public.aca_retention_fixture_conversation_closure h USING(account_id,number_id,tenant_id,sender)
     WHERE v.tenant_id=$1 AND h.hold_status='clear' AND h.observed_updated_at=v.updated_at AND h.closed_at<now()-make_interval(secs=>$2::integer)
     AND v.confirmation_code IS NULL AND (v.slots<>'{}'::jsonb OR v.intent IS NOT NULL)
+    AND NOT EXISTS(SELECT 1 FROM public.aca_customer_requests q WHERE q.tenant_id=v.tenant_id AND q.channel='whatsapp' AND q.details<>'{}'::jsonb)
     AND NOT EXISTS(SELECT 1 FROM public.aca_whatsapp_inbound i WHERE i.tenant_id=v.tenant_id AND i.account_id=v.account_id AND i.number_id=v.number_id AND i.sender=v.sender AND i.state='pending')
     AND NOT EXISTS(SELECT 1 FROM public.aca_whatsapp_inbound i JOIN public.aca_whatsapp_escalations e USING(account_id,message_id,tenant_id) WHERE i.tenant_id=v.tenant_id AND i.account_id=v.account_id AND i.number_id=v.number_id AND i.sender=v.sender AND e.resolved_at IS NULL)
     ORDER BY v.account_id,v.number_id,v.sender LIMIT 100 FOR UPDATE OF v,h SKIP LOCKED
