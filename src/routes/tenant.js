@@ -106,6 +106,9 @@ router.get("/requests", ingressRateLimit, loginLimit,verifiedBusiness,async(req,
  }catch{return res.status(500).json({ok:false,error:"internal_error"});}
 });
 
+router.get("/call-history", ingressRateLimit, requestLimit, verifiedBusiness,
+  require("../voice/callHistory").createCallHistory((...args) => pool.query(...args)));
+
 router.post("/requests/support", ingressRateLimit, requestLimit, verifiedBusiness, async (req, res) => {
   if (process.env.ACA_SUPPORT_REQUESTS_ENABLED !== "true") {
     return res.status(503).json({ ok: false, error: "support_unavailable" });
