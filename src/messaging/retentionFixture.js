@@ -26,8 +26,20 @@ function createRetentionFixture({pool,syntheticEnabled=false}={}){
     WHERE tenant_id=$1 AND confirmation_expires_at<=now() ORDER BY confirmation_expires_at,account_id,number_id,sender LIMIT 100 FOR UPDATE SKIP LOCKED
    ) UPDATE public.aca_whatsapp_conversations c SET confirmation_code=NULL,confirmation_expires_at=NULL FROM picked p
     WHERE c.tenant_id=$1 AND c.account_id=p.account_id AND c.number_id=p.number_id AND c.sender=p.sender`,[tenantId]);
-   await c.query("INSERT INTO public.aca_retention_fixture_audit(tenant_id,expired_inbound,cleared_conversations) VALUES($1,$2,$3)",[tenantId,inbound.rowCount,conv.rowCount]);
-   await c.query("COMMIT");return {status:"completed",expiredInbound:inbound.rowCount,clearedConversations:conv.rowCount};
+   // Terminal observations only; unknown timestamps and unresolved escalations deny cleanup.
+   const replies=await c.query(`WITH picked AS (
+    SELECT r.account_id,r.message_id,r.tenant_id FROM public.aca_whatsapp_replies r
+    JOIN public.aca_whatsapp_delivery_fixture d USING(account_id,message_id,tenant_id)
+    WHERE r.tenant_id=$1 AND r.body IS NOT NULL AND d.state IN ('acknowledged','not_delivered')
+    AND d.terminal_observed_at<now()-make_interval(secs=>$2::integer)
+    AND NOT EXISTS(SELECT 1 FROM public.aca_whatsapp_escalations e WHERE e.account_id=r.account_id AND e.message_id=r.message_id AND e.tenant_id=r.tenant_id AND e.resolved_at IS NULL)
+    ORDER BY d.terminal_observed_at,r.account_id,r.message_id LIMIT 100 FOR UPDATE OF r,d SKIP LOCKED
+   ), cleared AS (
+    UPDATE public.aca_whatsapp_replies r SET body=NULL,content_cleared_at=now() FROM picked p
+    WHERE r.tenant_id=$1 AND r.account_id=p.account_id AND r.message_id=p.message_id RETURNING r.tenant_id,r.account_id,r.message_id
+   ) INSERT INTO public.aca_retention_fixture_tombstones(tenant_id,account_id,message_id) SELECT tenant_id,account_id,message_id FROM cleared`,args);
+   await c.query("INSERT INTO public.aca_retention_fixture_audit(tenant_id,expired_inbound,cleared_conversations,cleared_replies) VALUES($1,$2,$3,$4)",[tenantId,inbound.rowCount,conv.rowCount,replies.rowCount]);
+   await c.query("COMMIT");return {status:"completed",expiredInbound:inbound.rowCount,clearedConversations:conv.rowCount,clearedReplies:replies.rowCount};
   }catch{if(c)try{await c.query("ROLLBACK")}catch{}return {status:"unavailable"};}finally{if(c)c.release();}
  };
 }
