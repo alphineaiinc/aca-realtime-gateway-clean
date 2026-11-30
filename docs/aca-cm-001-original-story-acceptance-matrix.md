@@ -44,18 +44,18 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-038 | Connect actual availability/pricing sources where required. | R | HOLD / not established | Restricted focused source and published synthetic evidence; independent execution and operational acceptance not established. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
 | ACA-039 | Configure booking or staff handoff. | R | HOLD / not established | Restricted focused source and published synthetic evidence; independent execution and operational acceptance not established. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
 | ACA-040 | Configure human escalation. | R | HOLD / not established | Restricted focused source and published synthetic evidence; independent execution and operational acceptance not established. [Durable recovery evidence](aca-cm-001-durable-scheduling-acceptance.md#original-story-evidence) |
-| ACA-041 | Conduct real-world pilot calls. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
-| ACA-042 | Measure performance and business outcomes. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
-| ACA-043 | Verify Nigerian telephony availability and routing. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-041 | Conduct real-world pilot calls. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Final gap evidence and remaining gates](aca-cm-001-final-gap-evidence.md) |
+| ACA-042 | Measure performance and business outcomes. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Final gap evidence and remaining gates](aca-cm-001-final-gap-evidence.md) |
+| ACA-043 | Verify Nigerian telephony availability and routing. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Final gap evidence and remaining gates](aca-cm-001-final-gap-evidence.md) |
 | ACA-044 | Support international phone-number normalization. | R | HOLD / not established | AC14 46332945706 |
-| ACA-045 | Test Nigerian English recognition. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
-| ACA-046 | Evaluate Nigerian Pidgin support. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-045 | Test Nigerian English recognition. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Final gap evidence and remaining gates](aca-cm-001-final-gap-evidence.md) |
+| ACA-046 | Evaluate Nigerian Pidgin support. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Final gap evidence and remaining gates](aca-cm-001-final-gap-evidence.md) |
 | ACA-047 | Handle poor connections and call disconnections. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-048 | Optimize speech quality and cost. | R | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused voice efficiency evidence](aca-cm-001-voice-efficiency-acceptance.md#original-story-evidence). [Commercial readiness and voice follow-up evidence](aca-cm-001-commercial-readiness-acceptance.md#original-story-evidence) |
 | ACA-049 | Define reusable integration interfaces. | R | HOLD / not established | Restricted focused source and published synthetic evidence; independent execution and operational acceptance not established. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
-| ACA-050 | Connect the first pilot's operational system. | R | HOLD / not established | Restricted synthetic configuration evidence; actual pilot requirements, hosted configuration and live connection remain HOLD. [Focused pilot readiness evidence](aca-cm-001-pilot-readiness-acceptance.md#original-story-evidence) |
+| ACA-050 | Connect the first pilot's operational system. | R | HOLD / not established | Restricted synthetic configuration evidence; actual pilot requirements, hosted configuration and live connection remain HOLD. [Focused pilot readiness evidence](aca-cm-001-pilot-readiness-acceptance.md#original-story-evidence). [Final gap evidence and remaining gates](aca-cm-001-final-gap-evidence.md) |
 | ACA-051 | Implement notifications. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
-| ACA-052 | Evaluate WhatsApp Business integration. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-052 | Evaluate WhatsApp Business integration. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Final gap evidence and remaining gates](aca-cm-001-final-gap-evidence.md) |
 | ACA-053 | Handle integration failures and retries. | R | HOLD / not established | Restricted focused source and published synthetic evidence; independent execution and operational acceptance not established. [Durable recovery evidence](aca-cm-001-durable-scheduling-acceptance.md#original-story-evidence) |
 | ACA-054 | Audit existing dashboard functionality. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-055 | Implement tenant onboarding. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
@@ -68,7 +68,7 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-062 | Secure Twilio webhooks and API endpoints. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-063 | Enforce tenant-level authorization. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-064 | Define data retention and recording policies. | R | HOLD / not established | PR221 cca66d05742579271e8034720b05e0e8a79816ce |
-| ACA-065 | Review applicable privacy requirements, including Nigeria. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-065 | Review applicable privacy requirements, including Nigeria. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Final gap evidence and remaining gates](aca-cm-001-final-gap-evidence.md) |
 | ACA-066 | Handle external provider and database failures. | R | HOLD / not established | Restricted focused source and published synthetic evidence; independent execution and operational acceptance not established. [Durable recovery evidence](aca-cm-001-durable-scheduling-acceptance.md#original-story-evidence) |
 | ACA-067 | Add abuse prevention and spending controls. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-068 | Implement backup and recovery. | R | HOLD / not established | PR221 cca66d05742579271e8034720b05e0e8a79816ce |
@@ -79,20 +79,20 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-073 | Implement deployment checks. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-074 | Add monitoring and alerts. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-075 | Establish rollback procedures. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
-| ACA-076 | Conduct pilot acceptance testing. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-076 | Conduct pilot acceptance testing. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Final gap evidence and remaining gates](aca-cm-001-final-gap-evidence.md) |
 | ACA-077 | Calculate real operating costs. | R | HOLD / not established | Open or not evidenced in retrieved receipts. [Commercial readiness and voice follow-up evidence](aca-cm-001-commercial-readiness-acceptance.md#original-story-evidence) |
 | ACA-078 | Define subscription pricing. | R | HOLD / not established | Open or not evidenced in retrieved receipts. [Commercial readiness and voice follow-up evidence](aca-cm-001-commercial-readiness-acceptance.md#original-story-evidence) |
 | ACA-079 | Integrate a suitable payment provider. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-080 | Implement subscription lifecycle. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
-| ACA-081 | Prepare commercial agreements. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-081 | Prepare commercial agreements. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Final gap evidence and remaining gates](aca-cm-001-final-gap-evidence.md) |
 | ACA-082 | Build product demonstrations. | R | HOLD / not established | Open or not evidenced in retrieved receipts. [Commercial readiness and voice follow-up evidence](aca-cm-001-commercial-readiness-acceptance.md#original-story-evidence) |
 | ACA-083 | Establish customer support operations. | R | HOLD / not established | Open or not evidenced in retrieved receipts. [Commercial readiness and voice follow-up evidence](aca-cm-001-commercial-readiness-acceptance.md#original-story-evidence) |
 | ACA-084 | Validate additional business industries. | R | HOLD / not established | PR223 7266264225 |
-| ACA-085 | Evaluate target African countries. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
-| ACA-086 | Expand supported languages. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-085 | Evaluate target African countries. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Final gap evidence and remaining gates](aca-cm-001-final-gap-evidence.md) |
+| ACA-086 | Expand supported languages. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Final gap evidence and remaining gates](aca-cm-001-final-gap-evidence.md) |
 | ACA-087 | Develop reseller/partner onboarding. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-088 | Improve scalability and regional deployment options. | R | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused voice efficiency evidence](aca-cm-001-voice-efficiency-acceptance.md#original-story-evidence). [Commercial readiness and voice follow-up evidence](aca-cm-001-commercial-readiness-acceptance.md#original-story-evidence) |
-| ACA-089 | Measure expansion readiness. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-089 | Measure expansion readiness. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Final gap evidence and remaining gates](aca-cm-001-final-gap-evidence.md) |
 
 ## Rerun prevention
 Documentation SHA 6e5dc7c1252f6cd9a7c52d53b64fb030e3274478 triggered completed duplicate run 46335837067; excluded from inventory. Workflow narrowed to opened event and explicit action gate in 67dc37ab5312305a55eff7c299dc82ec51bbdd7d. Four formerly unclassified stories now provisional, not closed.
@@ -121,3 +121,7 @@ R25 P49 H15 U0; 74/89 evidence association (83.15%), not certified completion. S
 ## Pilot readiness restricted evidence reconciliation
 
 R28 P49 H12 U0; 77/89 evidence association (86.52%), not certified completion. Tested c49a3a22ff4093ff730ec746a86c5c07c680a012; earlier tested 4b7472e642999f5fb2aba5f06af36acc65af4728; evidence 88885dd57e13611baa8ff415155062362c1bfecf. Earlier three test sections byte-identical; shared ingress fixture changed to tenant-specific synthetic IPs. Four reported passes across two SHAs, one superseded fixture failure; no independent rerun. Restricted evidence supports tenant requirements, revision verification and separate connection gate. Final revision recheck is not an atomic external dispatch fence; configuration revocation can block read-only reconciliation of existing uncertain transactions. Both require corrective acceptance before activation. Actual pilot requirements, owner approval, hosted grants, provider connection, staff policy and all operational gates HOLD. No runtime changes or new tests. Separate inventories 407/326/396/5/5/5/4/4, 23 SARIF, historical2597/2641; CAP001 CAD0, original89 including ACA052 extension, frozen candidates and Dec5/12/31 preserved.
+
+## Individual provisional review
+
+All 49 provisional stories have individual evidence and remaining criteria in the [original49 supplement](aca-cm-001-original49-reconciliation.md). The baseline classification and operational HOLD gates remain in place.
