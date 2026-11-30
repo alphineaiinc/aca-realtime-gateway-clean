@@ -976,26 +976,7 @@ app.use((req, res, next) => {
 });
 
 // ✅ Story 12.8 — protect monitoring/admin-only endpoints
-function requireAdmin(req, res, next) {
-  try {
-    const auth = req.headers.authorization || "";
-    if (!auth.startsWith("Bearer ")) {
-      return res.status(401).json({ ok: false, error: "unauthorized" });
-    }
-
-    const token = auth.slice(7).trim();
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    if (String(decoded?.role || "").toLowerCase() !== "admin") {
-      return res.status(403).json({ ok: false, error: "forbidden" });
-    }
-
-    req.user = decoded;
-    next();
-  } catch {
-    return res.status(401).json({ ok: false, error: "unauthorized" });
-  }
-}
+const { adminAuth: requireAdmin } = require("./src/auth/adminAuth");
 
 // Bounded pre-authentication IP budgets; never key on unverified bearer text.
 const { ingressLimit: createIngressLimit } = require("./src/security/ingressLimit");
