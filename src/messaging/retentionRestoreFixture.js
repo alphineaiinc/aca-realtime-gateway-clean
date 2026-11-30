@@ -19,6 +19,8 @@ function createRestoreFixture({pool,syntheticEnabled=false,publicKey,expectedChe
    await c.query("SET LOCAL statement_timeout='3000ms'; SET LOCAL lock_timeout='1000ms'");
    const policy=(await c.query("SELECT enabled,hold_status FROM public.aca_retention_fixture_policy WHERE tenant_id=$1 FOR UPDATE",[x.tenantId])).rows[0];
    if(!policy||!policy.enabled||policy.hold_status!=="clear")throw Error("policy");
+   const prior=(await c.query("SELECT checkpoint,digest FROM public.aca_retention_fixture_restore_receipt WHERE tenant_id=$1 FOR UPDATE",[x.tenantId])).rows[0];
+   if(prior&&(BigInt(prior.checkpoint)>BigInt(expectedCheckpoint)||(BigInt(prior.checkpoint)===BigInt(expectedCheckpoint)&&prior.digest!==expectedDigest)))throw Error("checkpoint conflict");
    const local=await c.query("SELECT account_id,message_id FROM public.aca_retention_fixture_tombstones WHERE tenant_id=$1",[x.tenantId]);
    if(local.rows.some(r=>!seen.has(JSON.stringify([r.account_id,r.message_id]))))throw Error("incomplete ledger");
    for(const e of x.entries){
@@ -28,6 +30,7 @@ function createRestoreFixture({pool,syntheticEnabled=false,publicKey,expectedChe
     await c.query("UPDATE public.aca_whatsapp_replies SET body=NULL,content_cleared_at=COALESCE(content_cleared_at,now()) WHERE tenant_id=$1 AND account_id=$2 AND message_id=$3",args);
     await c.query("INSERT INTO public.aca_retention_fixture_tombstones(tenant_id,account_id,message_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",args);
    }
+   await c.query("INSERT INTO public.aca_retention_fixture_restore_receipt(tenant_id,checkpoint,digest) VALUES($1,$2,$3) ON CONFLICT(tenant_id) DO UPDATE SET checkpoint=EXCLUDED.checkpoint,digest=EXCLUDED.digest,reconciled_at=now()",[x.tenantId,expectedCheckpoint,expectedDigest]);
    await c.query("COMMIT");return {status:"reconciled_fixture",checkpoint:x.checkpoint,count:x.entries.length};
   }catch{if(c)try{await c.query("ROLLBACK")}catch{}return {status:"denied"};}finally{if(c)c.release();}
  };
