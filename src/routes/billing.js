@@ -264,4 +264,7 @@ router.get("/document/:id", billingIpRateLimit, authenticate, rateLimit, async(r
   return res.send(Buffer.from(await doc.save()));
  }catch{return res.status(503).json({ok:false,error:"Invoice unavailable"});}
 });
+router.get("/subscriptions", billingIpRateLimit, authenticate, rateLimit,
+  require("../brain/subscriptionOverview").createSubscriptionOverview((...args) => pool.query(...args)));
+
 module.exports=router;
