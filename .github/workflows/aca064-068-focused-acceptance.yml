@@ -1,0 +1,55 @@
+name: ACA064-068 focused acceptance
+on:
+  pull_request:
+    branches: [aca-cm-001-retention-recovery-closure]
+permissions:
+  contents: read
+jobs:
+  restore:
+    if: github.head_ref == 'aca-cm-001-retention-behavioral-acceptance' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: restore_fixture
+          POSTGRES_PASSWORD: restore_fixture_only
+          POSTGRES_DB: restore_fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U restore_fixture -d restore_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --test integration/aca-retention-restore.test.js
+  codeql:
+    if: github.head_ref == 'aca-cm-001-retention-behavioral-acceptance' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@v3
+        with:
+          upload: never
+          output: sarif-results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aca064-068-codeql-sarif
+          path: sarif-results
+          if-no-files-found: error
