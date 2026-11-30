@@ -1,0 +1,47 @@
+name: ACA callback scratch compatibility
+on:
+  pull_request:
+    branches: [aca-cm-001-essential-callback-inactive]
+    types: [synchronize]
+permissions:
+  contents: read
+jobs:
+  scratch:
+    if: github.head_ref == 'aca-cm-001-callback-acceptance-successor' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        baseline: ['4658f96d57c50bd42d1ac8b17184e411014cd103', '88eb14ebda34958392f4d697e6b19b12c3aa8607']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.baseline }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apply approved callback delta in disposable checkout
+        shell: bash
+        env:
+          BASELINE: ${{ matrix.baseline }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BASELINE"
+          git cat-file -e dc0135708829470c4924de8a5020d0e51f5408d8^{commit}
+          git diff --binary 88eb14ebda34958392f4d697e6b19b12c3aa8607 dc0135708829470c4924de8a5020d0e51f5408d8 -- src/routes/twilio.js src/voice/callerNumberPolicy.js src/voice/sessionController.js src/voice/slotEnforcement.js src/voice/workflowReplyComposer.js src/voice/workflowStateEngine.js test/caller-number-policy.test.js > "$RUNNER_TEMP/callback.patch"
+          test -s "$RUNNER_TEMP/callback.patch"
+          if ! git apply --check "$RUNNER_TEMP/callback.patch"; then
+            echo "AC14 textual compatibility failure"
+            exit 1
+          fi
+          git apply "$RUNNER_TEMP/callback.patch"
+          git diff --stat
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Focused correction and fragment preservation
+        run: node --test --test-name-pattern='AC-10' test/caller-number-policy.test.js
+      - name: Scratch cleanup
+        if: always()
+        run: rm -f "$RUNNER_TEMP/callback.patch"

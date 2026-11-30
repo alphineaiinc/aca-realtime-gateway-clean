@@ -120,11 +120,11 @@ const realTenantResolver = require("../src/voice/tenantResolver");
 const SYNTH_TENANT_ID = 7001;
 const SYNTH_CALLED_NUMBER = "+1" + "416" + "555" + "0100";
 
-async function mintRoutingContext({ callSid, schema, calledNumber, region = null, lang = null }) {
+async function mintRoutingContext({ callSid, schema, calledNumber, region = null, lang = null, tenantId = SYNTH_TENANT_ID }) {
   const resolve = realTenantResolver.createTenantResolver({
     query: async (sql) => ({
       rows: sql.includes("tenant_phone_numbers")
-        ? [{ tenant_id: SYNTH_TENANT_ID, is_active: true, preferred_lang: lang, region }]
+        ? [{ tenant_id: tenantId, is_active: true, preferred_lang: lang, region }]
         : [{ workflow_id: schema.cluster_id, workflow_version: schema.version, is_active: true,
             definition_active: true, schema_json: schema }],
     }),
@@ -433,7 +433,7 @@ before(async () => {
     const pool = [];
     for (let i = 0; i < CONTROLLER_POOL_SIZE; i += 1) {
       const callSid = "CA_SYNTH_B" + (extraRequired.length ? "X" : "D") + String(i).padStart(4, "0");
-      pool.push(await mintRoutingContext({ callSid, schema }));
+      pool.push(await mintRoutingContext({ callSid, schema, tenantId: SYNTH_TENANT_ID + (i % 2) }));
     }
     CONTROLLER_CONTEXTS.set(variant, pool);
   }
@@ -1100,4 +1100,19 @@ test("T-C renderSpoken and truncation guard", () => {
   assert.equal(digitsOf(renderSpoken("+91" + IN_NSN)), "91" + IN_NSN);
   const cut = truncatePreservingNumbers("Your number is 803 123 4567 thanks", 22);
   assert.ok(!/\d/.test(cut), cut);
+});
+
+test("ACA044 concurrent controller sessions retain independent callback slots", async t => {
+  const ctx=loadController(t);
+  const a=startControllerCall(ctx,BOOKING);
+  const b=startControllerCall(ctx,BOOKING);
+  assert.notEqual(a.session.tenantId ?? a.session.tenant_id,b.session.tenantId ?? b.session.tenant_id);
+  await Promise.all([
+    ctx.controller.handleCallerTurn({callSid:a.callSid,transcript:NANP_NSN}),
+    ctx.controller.handleCallerTurn({callSid:b.callSid,transcript:NANP_ALT})
+  ]);
+  assert.equal(a.session.slots.phone,NANP_NSN);
+  assert.equal(b.session.slots.phone,NANP_ALT);
+  ctx.controller.handleCallEnded(a.callSid);
+  assert.equal(ctx.store.getSession(b.callSid).slots.phone,NANP_ALT);
 });
