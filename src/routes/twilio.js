@@ -1202,6 +1202,14 @@ async function dispatchPendingVoiceTurn() {
  const session = getCurrentSession();
   // Scheduling changes require a final caller response after the read-back.
   if (session?.schedulingTurn && ws.__callbackPendingSource !== "final") return;
+  if (session?.schedulingTurn && session.schedulingTurn === ws.__unplayedBookingPrompt) {
+    // Barge-in can release the playback lock before the quoted terms are heard.
+    if (isPlaybackLocked(ws)) return;
+    session.schedulingTurn = null;
+    session.workflowStatus = "collecting";
+    session.confirmationBlocked = true;
+    ws.__unplayedBookingPrompt = null;
+  }
 
 if (
   session &&
@@ -1451,6 +1459,9 @@ if (!safeReply) {
   return;
 }
 
+    if (undeliveredConfirmation?.request.operation === "book" && !undeliveredConfirmation.staffFallback) {
+      ws.__unplayedBookingPrompt = undeliveredConfirmation;
+    }
     const accepted = await synthesizeAndSendReply(
       ws,
       activeCallSid,
@@ -1472,6 +1483,9 @@ if (!safeReply) {
     resetPhoneCapture(ws);
 
   } finally {
+    if (undeliveredConfirmation && ws.__unplayedBookingPrompt === undeliveredConfirmation) {
+      ws.__unplayedBookingPrompt = null;
+    }
     if (undeliveredConfirmation && session.schedulingTurn === undeliveredConfirmation) {
       session.schedulingTurn = null;
       session.workflowStatus = "collecting";
@@ -1958,6 +1972,7 @@ return;
         });
 
         if (markName && playback.currentMark && markName === playback.currentMark) {
+          ws.__unplayedBookingPrompt = null;
           endPlaybackLock(ws, activeCallSid, activeStreamSid, "mark_received");
           handleSpeechComplete(activeCallSid);
         }

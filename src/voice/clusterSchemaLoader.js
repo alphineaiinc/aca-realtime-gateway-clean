@@ -26,9 +26,9 @@ function validateWorkflowSchema(schema) {
         !intent.confirmation_slots.length) throw new Error("INVALID_WORKFLOW_SCHEMA");
     if (Object.hasOwn(intent, "scheduling")) {
       const scheduling = intent.scheduling;
-      if (!plain(scheduling) || !["availability", "cancel", "reschedule"].includes(scheduling.operation) ||
+      if (!plain(scheduling) || !["availability", "cancel", "reschedule", "quote", "book", "handoff"].includes(scheduling.operation) ||
           intent.required_slots.some((slot) => !intent.confirmation_slots.includes(slot)) ||
-          (scheduling.operation !== "availability" &&
+          (["cancel", "reschedule"].includes(scheduling.operation) &&
             (!intent.required_slots.includes(scheduling.reference_slot) ||
               schema.slot_definitions[scheduling.reference_slot].type !== "string")) ||
           (scheduling.operation === "reschedule" && !intent.required_slots.some((slot) =>

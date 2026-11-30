@@ -738,3 +738,278 @@ test("provider failures and unmatched receipts cannot acknowledge any scheduling
   }), "unconfirmed");
   assert.equal(aborted, true);
 });
+
+function commercialSchedulingSchema(operation) {
+  const value = schedulingSchema("availability");
+  Object.assign(value.intents[0], { intent: operation, scheduling: { operation } });
+  return value;
+}
+
+const commercialSlots = { date: "2026-12-05", time: "4:30 pm" };
+const providerQuote = () => ({
+  quoteId: "quote-1", amount: "125.50", currency: "CAD", expiresAt: Date.now() + 60_000,
+});
+
+function commercialSchedulingController(operation, fetchImpl, {
+  endpoints = { 7: "https://seven.example.test/schedule", 9: "https://nine.example.test/schedule" },
+  requestQuery,
+} = {}) {
+  const provider = require("../src/voice/schedulingProvider");
+  const providerOptions = {
+    env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: JSON.stringify(endpoints) },
+    fetchImpl: (url, options) => fetchImpl(url, JSON.parse(options.body), options),
+  };
+  const schedulingTurn = isolated("src/voice/schedulingTurn.js", {
+    "./schedulingProvider": {
+      ...provider,
+      dispatchSchedulingReceipt: (context, request) => provider.dispatchSchedulingReceipt(context, request, providerOptions),
+    },
+    "./confirmedRequestStore": {
+      saveConfirmedRequest: (context, intent, slots) => {
+        assert.ok(requestQuery, "unexpected staff request");
+        return require("../src/voice/confirmedRequestStore").saveConfirmedRequest(context, intent, slots, requestQuery);
+      },
+    },
+  });
+  return isolated("src/voice/sessionController.js", {
+    "./schedulingTurn": schedulingTurn,
+    "./workflowReplyComposer": { composeReply: () => { throw new Error("unexpected model-composed scheduling reply"); } },
+    "./workflowExtractor": { extractWorkflowTurn: async () => ({
+      intent: operation,
+      slot_updates: commercialSlots,
+      handoff_required: operation === "handoff",
+    }) },
+  });
+}
+
+test("ACA038 binds authoritative pricing to the tenant, intent and quoted details", async () => {
+  const f = fixture();
+  for (const tenant of [7, 9]) f.workflows.get(tenant)[0].schema_json = commercialSchedulingSchema("quote");
+  const requests = [];
+  const controller = commercialSchedulingController("quote", (url, request) => {
+    requests.push({ request, host: url.hostname });
+    return schedulingReceipt(request, "available", { ...providerQuote(), tenantId: 7 });
+  });
+  for (const [tenant, phone] of [[7, "+14165550101"], [9, "+14165550102"]]) {
+    const context = await f.routing.consumeStart(await issue(f, 830 + tenant, phone));
+    controller.handleCallStarted(context.callSid, { routingContext: context });
+    try {
+      const turn = (transcript) => controller.handleCallerTurn({ callSid: context.callSid, transcript });
+      const prompt = await turn("Check the price and availability");
+      assert.equal(prompt.replyType, "scheduling_confirmation");
+      assert.doesNotMatch(prompt.replyText, /125\.50/);
+      const reply = await turn("yes");
+      assert.equal(requests.at(-1).request.operation, "quote");
+      assert.equal(requests.at(-1).request.tenantId, tenant);
+      assert.equal(requests.at(-1).host, tenant === 7 ? "seven.example.test" : "nine.example.test");
+      if (tenant === 7) {
+        assert.equal(reply.replyType, "scheduling_quoted");
+        assert.match(reply.replyText, /125\.50 CAD/);
+      } else {
+        assert.equal(reply.replyType, "scheduling_unconfirmed");
+        assert.doesNotMatch(reply.replyText, /125\.50|confirmed availability/);
+      }
+    } finally {
+      controller.handleCallEnded(context.callSid);
+    }
+  }
+});
+
+test("ACA039 sends the quoted booking from the Twilio path only after caller confirmation", async () => {
+  const f = fixture();
+  f.workflows.get(7)[0].schema_json = commercialSchedulingSchema("book");
+  const calls = [];
+  const controller = commercialSchedulingController("book", (_url, request, options) => {
+    calls.push(request);
+    assert.equal(options.headers["idempotency-key"], request.idempotencyKey);
+    if (request.operation === "quote") return schedulingReceipt(request, "available", providerQuote());
+    const { quoteId, amount, currency } = request.quote;
+    return schedulingReceipt(request, "booked", { quoteId, amount, currency, bookingId: "booked-1" });
+  });
+  const spoken = [];
+  const { route, effects } = voiceHarness(f, { controller, tts: async (reply) => {
+    spoken.push(reply);
+    return Buffer.alloc(80);
+  } });
+  const ws = new SecuritySocket();
+  await route.handleTwilioStream(ws, {});
+  await ws.packet({ event: "start", start: await issue(f, 839) });
+  const waitFor = async (predicate) => {
+    const deadline = Date.now() + 3000;
+    while (!predicate() && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 15));
+    }
+    assert.ok(predicate(), "timed out waiting for the synthetic voice turn");
+  };
+  const completePlayback = async (markNumber) => {
+    const marks = () => ws.sent.filter((packet) => packet.event === "mark");
+    await waitFor(() => marks().length === markNumber && !ws.__dispatchInFlight);
+    await ws.packet({ event: "mark", streamSid: stream, mark: marks().at(-1).mark });
+    await waitFor(() => Date.now() >= ws.__acaPlayback.ignoreInboundUntil);
+  };
+  try {
+    await completePlayback(1);
+    effects.stt[0].onFinal("I'd like to book these details");
+    await waitFor(() => spoken.length === 2 && !ws.__dispatchInFlight);
+    assert.match(spoken.at(-1), /125\.50 CAD\. Should I book it\?/);
+    assert.deepEqual(calls.map(request => request.operation), ["quote"]);
+
+    effects.stt[0].onSpeechStart();
+    await waitFor(() => Date.now() >= ws.__acaPlayback.ignoreInboundUntil);
+    effects.stt[0].onFinal("yes");
+    await completePlayback(3);
+    assert.match(spoken.at(-1), /125\.50 CAD\. Should I book it\?/);
+    assert.deepEqual(calls.map(request => request.operation), ["quote", "quote"]);
+
+    effects.stt[0].onFinal("yes");
+    await completePlayback(4);
+    assert.match(spoken.at(-1), /provider confirmed your booking at 125\.50 CAD/);
+    assert.deepEqual(calls.map(request => request.operation), ["quote", "quote", "book"]);
+    assert.equal(calls[2].quote.requestHash, calls[1].requestHash);
+    assert.deepEqual(calls[2].details, calls[1].details);
+  } finally {
+    ws.close(1000);
+  }
+});
+
+test("ACA039 pins a booking with a mismatched price acknowledgement and coalesces explicit retry", async () => {
+  const f = fixture();
+  f.workflows.get(7)[0].schema_json = commercialSchedulingSchema("book");
+  const commits = new Map();
+  const attempts = [];
+  let release;
+  const controller = commercialSchedulingController("book", async (_url, request) => {
+    if (request.operation === "quote") return schedulingReceipt(request, "available", providerQuote());
+    attempts.push(request);
+    const { quoteId, amount, currency } = request.quote;
+    const previous = commits.get(request.idempotencyKey);
+    if (!previous) {
+      commits.set(request.idempotencyKey, request.requestHash);
+      return schedulingReceipt(request, "booked", { quoteId, amount: "126.00", currency, bookingId: "booked-2" });
+    }
+    assert.equal(request.requestHash, previous);
+    await new Promise((resolve) => { release = resolve; });
+    return schedulingReceipt(request, "booked", { quoteId, amount, currency, bookingId: "booked-2" });
+  });
+  const context = await f.routing.consumeStart(await issue(f, 840));
+  controller.handleCallStarted(context.callSid, { routingContext: context });
+  const turn = (transcript) => controller.handleCallerTurn({ callSid: context.callSid, transcript });
+  try {
+    assert.equal((await turn("Book this")).replyType, "scheduling_confirmation");
+    const mismatch = await turn("yes");
+    assert.equal(mismatch.replyType, "scheduling_unconfirmed");
+    assert.doesNotMatch(mismatch.replyText, /126\.00|confirmed your booking/);
+    assert.equal((await turn("send to staff")).replyType, "scheduling_unconfirmed");
+    assert.equal((await turn("change the price")).replyType, "scheduling_unconfirmed");
+    assert.equal(attempts.length, 1);
+    const retry = turn("yes");
+    const duplicate = turn("yes");
+    assert.equal(attempts.length, 2);
+    release();
+    for (const reply of await Promise.all([retry, duplicate, turn("yes")])) {
+      assert.equal(reply.replyType, "scheduling_booked");
+    }
+    assert.equal((await turn("yes")).replyType, "scheduling_booked");
+    assert.deepEqual(attempts[0], attempts[1]);
+    assert.equal(commits.size, 1);
+    assert.equal(attempts.length, 2);
+  } finally {
+    controller.handleCallEnded(context.callSid);
+  }
+});
+
+test("ACA039 records unavailable booking and configured handoff through the existing durable staff outbox", async () => {
+  const { PGlite } = require("@electric-sql/pglite");
+  const f = fixture();
+  const db = new PGlite();
+  try {
+    await db.exec("CREATE TABLE public.master_tenants (id INTEGER PRIMARY KEY); INSERT INTO master_tenants VALUES (7), (9)");
+    for (const filename of ["007_secure_voice_routing.sql", "009_customer_requests.sql"]) {
+      await db.exec(fs.readFileSync(path.join(__dirname, "../migrations", filename), "utf8"));
+    }
+    const readOutbox = () => db.query(`SELECT r.tenant_id, r.intent, r.details, o.delivered_at
+      FROM aca_customer_requests r JOIN aca_request_outbox o ON o.request_id = r.id AND o.tenant_id = r.tenant_id
+      ORDER BY r.tenant_id`);
+    const scenarios = [
+      [7, "+14165550101", "book", 847, false],
+      [7, "+14165550101", "book", 848, true],
+      [9, "+14165550102", "handoff", 849, false],
+    ];
+    for (const [tenant, phone, operation, callNumber, terminalRejection] of scenarios) {
+      const definition = commercialSchedulingSchema(operation);
+      definition.cluster_id = operation + "_fixture";
+      Object.assign(f.workflows.get(tenant)[0], { workflow_id: definition.cluster_id, schema_json: definition });
+      await db.query("INSERT INTO voice_workflow_definitions VALUES ($1, 1, $2, true) ON CONFLICT DO NOTHING",
+        [definition.cluster_id, JSON.stringify(definition)]);
+      const context = await f.routing.consumeStart(await issue(f, callNumber, phone));
+      let attempts = 0;
+      const operations = [];
+      const controller = commercialSchedulingController(operation, (_url, request) => {
+        operations.push(request.operation);
+        if (request.operation === "quote") return schedulingReceipt(request, "available", providerQuote());
+        return schedulingReceipt(request, "rejected", { quoteId: request.quote.quoteId });
+      }, {
+        endpoints: terminalRejection ? { 7: "https://seven.example.test/schedule" } : {},
+        requestQuery: async (...args) => {
+          attempts += 1;
+          const result = await db.query(...args);
+          if (attempts === 1) throw new Error("synthetic lost database acknowledgement after commit");
+          return result;
+        },
+      });
+      controller.handleCallStarted(context.callSid, { routingContext: context });
+      const turn = (transcript) => controller.handleCallerTurn({ callSid: context.callSid, transcript });
+      try {
+        assert.equal((await turn("I'd like staff to help")).replyType, "scheduling_confirmation");
+        assert.equal(attempts, 0);
+        if (terminalRejection) {
+          const rejected = await turn("yes");
+          assert.equal(rejected.replyType, "scheduling_confirmation");
+          assert.match(rejected.replyText, /declined the booking/);
+        }
+        if (operation === "book") {
+          assert.equal((await turn("yes")).replyType, "scheduling_staff_consent");
+          assert.equal(attempts, 0);
+        }
+        const consent = operation === "book" ? "send to staff" : "yes";
+        assert.equal((await turn(consent)).replyType, "scheduling_handoff_unconfirmed");
+        assert.equal((await turn(consent)).replyType, "scheduling_staff_requested");
+        assert.equal((await turn(consent)).replyType, "scheduling_staff_requested");
+        assert.equal(attempts, 2);
+        assert.deepEqual(operations, terminalRejection ? ["quote", "book"] : []);
+      } finally {
+        controller.handleCallEnded(context.callSid);
+      }
+    }
+    assert.deepEqual((await readOutbox()).rows.map(row => [row.tenant_id, row.intent, row.delivered_at]),
+      [[7, "book", null], [7, "book", null], [9, "handoff", null]]);
+  } finally {
+    await db.close();
+  }
+});
+
+test("ACA049 reuses the provider contract and rejects unbound, invalid or expired booking quotes", async () => {
+  const f = fixture();
+  for (const tenant of [7, 9]) f.workflows.get(tenant)[0].schema_json = commercialSchedulingSchema("book");
+  const context = await f.routing.consumeStart(await issue(f, 849));
+  const other = await f.routing.consumeStart(await issue(f, 949, "+14165550102"));
+  const { prepareSchedulingRequest, dispatchSchedulingReceipt } = require("../src/voice/schedulingProvider");
+  const quoteRequest = prepareSchedulingRequest(context, "book", commercialSlots);
+  const send = (fields) => dispatchSchedulingReceipt(context, quoteRequest, {
+    env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: '{"7":"https://seven.example.test/schedule"}' },
+    fetchImpl: () => schedulingReceipt(quoteRequest, "available", { ...providerQuote(), ...fields }),
+  });
+  for (const fields of [{ amount: 125.5 }, { currency: "ZZZ" }, { expiresAt: 1 },
+    { idempotencyKey: "wrong-key" }, { requestHash: "wrong-digest" }]) {
+    assert.deepEqual(await send(fields), { status: "unconfirmed" });
+  }
+  const { quote } = await send({});
+  assert.ok(Object.isFrozen(quote));
+  assert.throws(() => prepareSchedulingRequest(context, "book", commercialSlots, { ...quote }), /UNVERIFIED/);
+  assert.throws(() => prepareSchedulingRequest(context, "book", { ...commercialSlots, time: "9:00 am" }, quote), /MISMATCH/);
+  assert.throws(() => prepareSchedulingRequest(other, "book", commercialSlots, quote), /MISMATCH/);
+  const booking = prepareSchedulingRequest(context, "book", commercialSlots, quote);
+  assert.deepEqual(await dispatchSchedulingReceipt(other, booking, {
+    fetchImpl: () => assert.fail("mismatched tenant must never dispatch"),
+  }), { status: "unconfirmed" });
+});
