@@ -39,7 +39,15 @@ test("signed external ledger restores deletion identity atomically",async t=>{
  assert.equal((await pool.query("SELECT count(*)::int n FROM aca_retention_fixture_tombstones")).rows[0].n,1);
  assert.equal((await pool.query("SELECT digest FROM aca_retention_fixture_restore_receipt WHERE tenant_id=1")).rows[0].digest,expectedDigest);
  assert.equal((await read(target)).status,"denied");
+ assert.equal((await read(kept)).status,"denied");
+ await pool.query("INSERT INTO aca_retention_fixture_message_hold VALUES('100','wamid.keep',1,'unknown')");
+ assert.equal((await read(kept)).status,"denied");
+ await pool.query("UPDATE aca_retention_fixture_message_hold SET hold_status='held' WHERE message_id='wamid.keep'");
+ assert.equal((await read(kept)).status,"denied");
+ await pool.query("UPDATE aca_retention_fixture_message_hold SET hold_status='clear' WHERE message_id='wamid.keep'");
  assert.deepEqual(await read(kept),{status:"fixture_read",body:"keep content"});
+ await pool.query("UPDATE aca_retention_fixture_message_hold SET hold_status='held' WHERE message_id='wamid.keep'");
+ assert.equal((await read(kept)).status,"denied");
  assert.equal((await read({...kept,tenantId:2})).status,"denied");
  const stale=createRestoreAccess({pool,syntheticEnabled:true,expectedCheckpoint:8,expectedTenantId:1,expectedDigest});
  assert.equal((await stale(kept)).status,"denied");
