@@ -1,0 +1,39 @@
+name: ACA commercial regression
+on:
+  pull_request:
+    branches: [aca-cm-001-essential-callback-inactive]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  commercial:
+    if: github.head_ref == 'aca-cm-001-commercial-regression' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_USER: onboarding_test
+          POSTGRES_PASSWORD: onboarding_test_only
+          POSTGRES_DB: aca_commercial_ci
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U onboarding_test -d aca_commercial_ci" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Exact source and original commercial acceptance
+        run: |
+          git rev-parse HEAD
+          node --test integration/aca-commercial-postgres.test.js
