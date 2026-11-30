@@ -43,7 +43,7 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-037 | Configure the pilot's knowledge and workflows. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-038 | Connect actual availability/pricing sources where required. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
 | ACA-039 | Configure booking or staff handoff. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
-| ACA-040 | Configure human escalation. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-040 | Configure human escalation. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused durable recovery evidence](aca-cm-001-durable-scheduling-acceptance.md#original-story-evidence) |
 | ACA-041 | Conduct real-world pilot calls. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-042 | Measure performance and business outcomes. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-043 | Verify Nigerian telephony availability and routing. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
@@ -56,7 +56,7 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-050 | Connect the first pilot's operational system. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-051 | Implement notifications. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-052 | Evaluate WhatsApp Business integration. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
-| ACA-053 | Handle integration failures and retries. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-053 | Handle integration failures and retries. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified. [Focused durable recovery evidence](aca-cm-001-durable-scheduling-acceptance.md#original-story-evidence) |
 | ACA-054 | Audit existing dashboard functionality. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-055 | Implement tenant onboarding. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-056 | Build business knowledge/configuration management. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
@@ -69,7 +69,7 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-063 | Enforce tenant-level authorization. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-064 | Define data retention and recording policies. | R | HOLD / not established | PR221 cca66d05742579271e8034720b05e0e8a79816ce |
 | ACA-065 | Review applicable privacy requirements, including Nigeria. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
-| ACA-066 | Handle external provider and database failures. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-066 | Handle external provider and database failures. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified. [Focused durable recovery evidence](aca-cm-001-durable-scheduling-acceptance.md#original-story-evidence) |
 | ACA-067 | Add abuse prevention and spending controls. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-068 | Implement backup and recovery. | R | HOLD / not established | PR221 cca66d05742579271e8034720b05e0e8a79816ce |
 | ACA-069 | Unit-test voice turn-taking. | R | HOLD / not established | PR223 7266264225 |
