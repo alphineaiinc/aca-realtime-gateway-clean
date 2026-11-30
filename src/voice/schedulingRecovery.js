@@ -17,7 +17,10 @@ function requireTenant(tenantId) {
 const byCall = `SELECT * FROM public.aca_scheduling_transactions WHERE tenant_id=$1 AND call_sid=$2`;
 const byOperation = byCall + " AND operation=$3";
 const byId = `SELECT * FROM public.aca_scheduling_transactions WHERE tenant_id=$1 AND id=$2`;
-const resultFor = (row) => row.receipt ? { status: row.receipt.status } : uncertain;
+function resultFor(row) {
+  if (!row.receipt) return uncertain;
+  return { status: row.receipt.status, reviewRequested: row.review_request_id != null };
+}
 
 function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
   // Serializes reservation and ordinary request/outbox writes for the same call.
@@ -29,7 +32,7 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
   async function recordReceipt(tenantId, row, outcome) {
     if (!outcome.receipt) return uncertain;
     const updated = await query(`UPDATE public.aca_scheduling_transactions
-      SET receipt=$3::jsonb,resolved_at=NOW() WHERE tenant_id=$1 AND id=$2 AND receipt IS NULL RETURNING receipt`,
+      SET receipt=$3::jsonb,resolved_at=NOW() WHERE tenant_id=$1 AND id=$2 AND receipt IS NULL RETURNING receipt,review_request_id`,
     [tenantId, row.id, JSON.stringify(outcome.receipt)]);
     if (updated.rows[0]) return resultFor(updated.rows[0]);
     const current = (await query(byId, [tenantId, row.id])).rows[0];
@@ -51,10 +54,10 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
         const row = (await run(byOperation, [tenantId, callSid, request.operation])).rows[0];
         if (row) return { row };
         if (recoveryOnly) return { outcome: uncertain };
-        if (!providerBinding) return { outcome: { status: "not_configured" } };
-        if (request.quote && request.quote.expiresAt <= Date.now()) return { outcome: { status: "expired" } };
         const pending = await run(byCall + " AND receipt IS NULL", [tenantId, callSid]);
         if (pending.rows.length) return { outcome: uncertain };
+        if (!providerBinding) return { outcome: { status: "not_configured" } };
+        if (request.quote && request.quote.expiresAt <= Date.now()) return { outcome: { status: "expired" } };
         const existing = await run("SELECT id FROM public.aca_customer_requests WHERE tenant_id=$1 AND call_sid=$2",
           [tenantId, callSid]);
         if (existing.rows.length) return { outcome: uncertain };

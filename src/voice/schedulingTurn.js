@@ -106,8 +106,9 @@ async function executeSchedulingTurn(session, turn) {
     if (!durable && !turn.uncertain && request.quote.expiresAt <= Date.now()) {
       return offerStaffFallback(session, request, "The quoted price has expired.");
     }
-    const { status } = await (durable ? recover() : dispatchSchedulingReceipt(context, request));
+    const { status, reviewRequested } = await (durable ? recover() : dispatchSchedulingReceipt(context, request));
     if (status === "expired") return offerStaffFallback(session, request, "The quoted price has expired.");
+    if (status === "rejected" && reviewRequested) return say(replies.rejected, "scheduling_rejected");
     if (status === "rejected" || (status === "not_configured" && !turn.uncertain)) {
       return offerStaffFallback(session, request, status === "rejected" ?
         "The provider declined the booking." : "Booking is currently unavailable.");
