@@ -24,6 +24,18 @@ function validateWorkflowSchema(schema) {
         !validSlots(intent.required_slots) || !intent.required_slots.length ||
         !validSlots(intent.optional_slots) || !validSlots(intent.confirmation_slots) ||
         !intent.confirmation_slots.length) throw new Error("INVALID_WORKFLOW_SCHEMA");
+    if (Object.hasOwn(intent, "scheduling")) {
+      const scheduling = intent.scheduling;
+      if (!plain(scheduling) || !["availability", "cancel", "reschedule"].includes(scheduling.operation) ||
+          intent.required_slots.some((slot) => !intent.confirmation_slots.includes(slot)) ||
+          (scheduling.operation !== "availability" &&
+            (!intent.required_slots.includes(scheduling.reference_slot) ||
+              schema.slot_definitions[scheduling.reference_slot].type !== "string")) ||
+          (scheduling.operation === "reschedule" && !intent.required_slots.some((slot) =>
+            ["date", "time"].includes(schema.slot_definitions[slot].type)))) {
+        throw new Error("INVALID_WORKFLOW_SCHEMA");
+      }
+    }
     intents.add(intent.intent);
   }
   if (!validSlots(schema.intake_profile.required) || !schema.intake_profile.required.length ||

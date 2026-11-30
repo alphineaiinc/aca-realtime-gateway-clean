@@ -528,3 +528,213 @@ test("HTTP infrastructure failures advertise retry without Streams and recover s
   const recovered = await fetch(url, { method: "POST", headers, body: new URLSearchParams(body) });
   assert.equal(recovered.status, 200); assert.ok((await recovered.text()).includes("<Stream")); assert.equal(f.grants.size, 1);
 });
+
+function schedulingSchema(operation) {
+  const value = schema();
+  value.slot_definitions = { reference: { type: "string" }, date: { type: "date" }, time: { type: "time" } };
+  const required = operation === "availability" ? ["date", "time"] :
+    operation === "cancel" ? ["reference"] : ["reference", "date", "time"];
+  value.intents = [{ intent: operation, required_slots: required, optional_slots: [], confirmation_slots: required,
+    scheduling: operation === "availability" ? { operation } : { operation, reference_slot: "reference" } }];
+  value.intake_profile = { required, optional: [],
+    slotQuestions: { reference: "What is your booking reference?", date: "Which date?", time: "Which time?" } };
+  return value;
+}
+
+function syntheticScheduling(dispatch) {
+  const { dispatchSchedulingRequest } = require("../src/voice/schedulingProvider");
+  return (context, request) => dispatchSchedulingRequest(context, request, {
+    env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: JSON.stringify({
+      7: "https://seven.example.test/schedule",
+      9: "https://nine.example.test/schedule",
+    }) },
+    fetchImpl: (url, options) => dispatch(url, options, JSON.parse(options.body)),
+  });
+}
+
+function schedulingReceipt(request, status, overrides = {}) {
+  const { tenantId, operation, requestHash, idempotencyKey } = request;
+  return new Response(JSON.stringify({ tenantId, operation, requestHash, idempotencyKey,
+    receiptId: "synthetic-receipt", status, ...overrides }));
+}
+
+test("ACA025 routes final voice confirmation to its tenant's availability provider and speaks only the acknowledged outcome", async () => {
+  const f = fixture();
+  for (const tenant of [7, 9]) f.workflows.get(tenant)[0].schema_json = schedulingSchema("availability");
+  const requests = [];
+  const dispatch = syntheticScheduling((url, options, request) => {
+    requests.push(request);
+    assert.equal(url.hostname, request.tenantId === 7 ? "seven.example.test" : "nine.example.test");
+    assert.equal(options.headers["idempotency-key"], request.idempotencyKey);
+    assert.equal(options.redirect, "error");
+    return schedulingReceipt(request, request.tenantId === 7 ? "available" : "unavailable");
+  });
+  const controller = isolated("src/voice/sessionController.js", {
+    "./workflowReplyComposer": { composeReply: () => { throw new Error("Unexpected reply composition"); } },
+    "./schedulingTurn": isolated("src/voice/schedulingTurn.js", {
+      "./schedulingProvider": { ...require("../src/voice/schedulingProvider"), dispatchSchedulingRequest: dispatch },
+    }),
+    "./workflowExtractor": { extractWorkflowTurn: async () => ({ intent: "availability",
+      slot_updates: { date: "2026-12-04", time: "4:30 pm", reference: "ignored" } }) },
+  });
+  for (const [tenant, number, callNumber] of [[7, "+14165550101", 701], [9, "+14165550102", 901]]) {
+    const spoken = [];
+    const { route, effects } = voiceHarness(f, { controller, tts: async (reply) => {
+      spoken.push(reply);
+      return Buffer.alloc(80);
+    } });
+    const ws = new SecuritySocket();
+    await route.handleTwilioStream(ws, {});
+    const start = await issue(f, callNumber, number);
+    await ws.packet({ event: "start", start });
+    try {
+      if (!spoken.length) await new Promise((resolve) => setTimeout(resolve, 100));
+      const mark = async () => {
+        const last = ws.sent.filter((packet) => packet.event === "mark").at(-1);
+        if (last) await ws.packet({ event: "mark", streamSid: stream, mark: last.mark });
+        while (Date.now() < ws.__acaPlayback.ignoreInboundUntil) {
+          await new Promise((resolve) => setTimeout(resolve, 15));
+        }
+      };
+      await mark();
+      const providerCalls = requests.length;
+      const send = async (text, pattern) => {
+        effects.stt[0].onFinal(text);
+        const deadline = Date.now() + 2000;
+        while (!pattern.test(spoken.at(-1) || "") && Date.now() < deadline) {
+          await new Promise((resolve) => setTimeout(resolve, 15));
+        }
+        assert.match(spoken.at(-1), pattern);
+        while (ws.__dispatchInFlight && Date.now() < deadline) {
+          await new Promise((resolve) => setTimeout(resolve, 15));
+        }
+        await mark();
+      };
+      await send("Can you check availability?", /^Should I check availability for date 2026-12-04, time .+\?$/);
+      assert.equal(requests.length, providerCalls);
+      effects.stt[0].onInterim("yes");
+      effects.stt[0].onSpeechEnd();
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      assert.equal(requests.length, providerCalls, "interim speech cannot confirm a request");
+      await send("yes", tenant === 7 ? /confirmed availability.+No booking was made/ : /confirmed.+unavailable/);
+      assert.equal(requests.length, providerCalls + 1);
+      assert.deepEqual(Object.keys(requests.at(-1).details), ["date", "time"]);
+    } finally {
+      ws.close(1000);
+    }
+  }
+});
+
+test("ACA026 dispatches only configured and confirmed changes, with stable retry and matching acknowledgements", async () => {
+  const f = fixture();
+  for (const [tenant, operation] of [[7, "cancel"], [9, "reschedule"]]) {
+    f.workflows.get(tenant)[0].schema_json = schedulingSchema(operation);
+  }
+  const { prepareSchedulingRequest, dispatchSchedulingRequest } = require("../src/voice/schedulingProvider");
+  const requests = [];
+  let effects = 0;
+  let release;
+  const dispatch = syntheticScheduling(async (_url, _options, request) => {
+    requests.push(request);
+    if (request.operation === "reschedule") return schedulingReceipt(request, "rescheduled");
+    if (requests.length === 1) {
+      effects += 1;
+      // Simulate the provider performing the change before the response is lost.
+      throw new Error("synthetic disconnect");
+    }
+    await new Promise((resolve) => { release = resolve; });
+    return schedulingReceipt(request, "cancelled");
+  });
+  const controller = isolated("src/voice/sessionController.js", {
+    "./workflowReplyComposer": { composeReply: () => { throw new Error("Unexpected reply composition"); } },
+    "./schedulingTurn": isolated("src/voice/schedulingTurn.js", {
+      "./schedulingProvider": { prepareSchedulingRequest, dispatchSchedulingRequest: dispatch },
+    }),
+    "./workflowExtractor": { extractWorkflowTurn: async ({ utterance }) => ({
+      intent: utterance.includes("reschedule") ? "reschedule" : "cancel",
+      slot_updates: utterance.includes("details") ? { reference: "TEST-BOOKING", date: "2026-12-05", time: "4:30 pm" } : {},
+    }) },
+  });
+  const cancel = await f.routing.consumeStart(await issue(f, 702));
+  const reschedule = await f.routing.consumeStart(await issue(f, 902, "+14165550102"));
+  const turn = (ctx, transcript) => controller.handleCallerTurn({ callSid: ctx.callSid, transcript });
+  for (const ctx of [cancel, reschedule]) controller.handleCallStarted(ctx.callSid, { routingContext: ctx });
+  try {
+    assert.throws(() => prepareSchedulingRequest(cancel, "reschedule", {}), /NOT_CONFIGURED/);
+    assert.throws(() => prepareSchedulingRequest({ ...cancel }, "cancel", {}), /UNVERIFIED/);
+    assert.equal((await turn(cancel, "cancel")).replyType, "scheduling_collect");
+    assert.equal((await turn(cancel, "cancel details")).replyType, "scheduling_confirmation");
+    assert.equal((await turn(cancel, "no")).replyType, "scheduling_acknowledgement");
+    assert.equal(requests.length, 0);
+    assert.equal((await turn(cancel, "cancel details")).replyType, "scheduling_confirmation");
+    assert.equal((await turn(reschedule, "reschedule details")).replyType, "scheduling_confirmation");
+    assert.equal(requests.length, 0);
+    assert.equal(await dispatchSchedulingRequest(reschedule,
+      prepareSchedulingRequest(cancel, "cancel", { reference: "TEST-BOOKING" })), "unconfirmed");
+    assert.equal((await turn(cancel, "yes")).replyType, "scheduling_unconfirmed");
+    assert.equal((await turn(cancel, "change the details")).replyType, "scheduling_unconfirmed");
+    assert.equal(requests.length, 1);
+    const first = turn(cancel, "yes");
+    const duplicate = turn(cancel, "yes");
+    assert.equal(requests.length, 2);
+    release();
+    assert.equal((await first).replyType, "scheduling_cancelled");
+    assert.equal((await duplicate).replyType, "scheduling_cancelled");
+    assert.deepEqual(requests[0], requests[1]);
+    assert.equal(effects, 1);
+    assert.equal((await turn(reschedule, "yes")).replyType, "scheduling_rescheduled");
+    assert.equal(requests[2].tenantId, 9);
+    assert.equal(requests[2].referenceSlot, "reference");
+    assert.equal(requests[2].details.date, "2026-12-05");
+  } finally {
+    for (const ctx of [cancel, reschedule]) controller.handleCallEnded(ctx.callSid);
+  }
+});
+
+test("provider failures and unmatched receipts cannot acknowledge any scheduling operation", async () => {
+  const f = fixture();
+  f.workflows.get(7)[0].schema_json = schedulingSchema("reschedule");
+  const context = await f.routing.consumeStart(await issue(f, 703));
+  const { prepareSchedulingRequest, dispatchSchedulingRequest } = require("../src/voice/schedulingProvider");
+  const request = prepareSchedulingRequest(context, "reschedule", {
+    reference: "TEST-BOOKING", date: "2026-12-05", time: "4:30 pm",
+  });
+  assert.throws(() => validateWorkflowSchema({ ...schedulingSchema("reschedule"),
+    intents: [{ ...schedulingSchema("reschedule").intents[0], scheduling: { operation: "reschedule" } }],
+  }), /INVALID_WORKFLOW_SCHEMA/);
+  assert.equal(await dispatchSchedulingRequest(context, request, { env: {},
+    fetchImpl: () => assert.fail("missing tenant endpoint must not call the provider") }), "not_configured");
+  const attempts = [
+    () => new Response(null, { status: 202 }),
+    () => new Response(null, { status: 409 }),
+    () => new Response(null, { status: 503 }),
+    () => new Response("not JSON"),
+    () => new Response(" ".repeat(4097)),
+    (_url, _options, body) => schedulingReceipt(body, "rescheduled", { tenantId: 9 }),
+    (_url, _options, body) => schedulingReceipt(body, "rescheduled", { requestHash: "mismatch" }),
+    (_url, _options, body) => schedulingReceipt(body, "rescheduled", { receiptId: "" }),
+    (_url, _options, body) => schedulingReceipt(body, "available"),
+  ];
+  for (const response of attempts) {
+    let dispatches = 0;
+    const result = await syntheticScheduling((...args) => { dispatches += 1; return response(...args); })(context, request);
+    assert.equal(result, "unconfirmed");
+    assert.equal(dispatches, 1, "no automatic attempt after an uncertain outcome");
+  }
+  assert.equal(await syntheticScheduling((_url, _options, body) =>
+    schedulingReceipt(body, "rejected"))(context, request), "rejected");
+  let aborted = false;
+  assert.equal(await dispatchSchedulingRequest(context, request, {
+    env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: '{"7":"https://seven.example.test/schedule"}' },
+    timeoutMs: 25,
+    fetchImpl: (_url, { signal }) => new Promise((_resolve, reject) => {
+      const hold = setTimeout(() => reject(new Error("abort missing")), 1000);
+      signal.addEventListener("abort", () => {
+        aborted = true;
+        clearTimeout(hold);
+        reject(signal.reason);
+      }, { once: true });
+    }),
+  }), "unconfirmed");
+  assert.equal(aborted, true);
+});

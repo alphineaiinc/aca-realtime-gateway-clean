@@ -655,7 +655,7 @@ async function synthesizeAndSendReply(
   replyText,
   branch = "main"
 ) {
-  let shapedReply = normalizeVoiceReply(replyText);
+  let shapedReply = branch === "scheduling" ? normalizeIncomingVoiceText(replyText) : normalizeVoiceReply(replyText);
 if (!shapedReply) return false;
 
 if (branch === "ack") {
@@ -1200,10 +1200,12 @@ async function dispatchPendingVoiceTurn() {
 });
   let finalVoiceText = normalizeIncomingVoiceText(ws.__pendingVoiceTranscript);
  const session = getCurrentSession();
+  // Scheduling changes require a final caller response after the read-back.
+  if (session?.schedulingTurn && ws.__callbackPendingSource !== "final") return;
 
 if (
   session &&
-  (session.workflowStatus === "ready_for_confirmation" ||
+  ((session.workflowStatus === "ready_for_confirmation" && !session.schedulingTurn) ||
     session.workflowStatus === "completed")
 ) {
   console.log("[voice][dispatch_blocked_completed_workflow]", {
@@ -1374,7 +1376,8 @@ if (ws.__dispatchInFlight) {
 }
   if (isPlaybackLocked(ws)) return;
 
-if (!isMeaningfulVoiceUtterance(finalVoiceText)) {
+if (!isMeaningfulVoiceUtterance(finalVoiceText) &&
+    !(session?.schedulingTurn && /^(no|ok)[.!]?$/i.test(finalVoiceText))) {
   console.log("[voice][dispatch_blocked_not_meaningful]", {
     callSid: activeCallSid,
     received: Boolean(finalVoiceText),
@@ -1383,6 +1386,7 @@ if (!isMeaningfulVoiceUtterance(finalVoiceText)) {
 }
 
   ws.__dispatchInFlight = true;
+  let undeliveredConfirmation;
 
   try {
     pushTwilioDebug("dispatch_turn", {
@@ -1394,6 +1398,7 @@ if (!isMeaningfulVoiceUtterance(finalVoiceText)) {
     if (!finalResult || !finalResult.shouldProcess) return;
 
     let reply = "";
+    let schedulingReplyType;
 
 try {
   const turnResult = await handleCallerTurn({
@@ -1405,12 +1410,14 @@ try {
   console.log("[voice][handleCallerTurn_result]", {
     callSid: activeCallSid,
     hasTurnResult: !!turnResult,
-    replyText: turnResult?.replyText || null,
+    replyText: turnResult?.replyType?.startsWith("scheduling_") ? null : turnResult?.replyText || null,
     lastAskedSlot: turnResult?.lastAskedSlot || null,
     workflowStatus: turnResult?.workflowStatus || null,
   });
 
-  reply = normalizeVoiceReply(turnResult?.replyText || "");
+  if (turnResult?.replyType?.startsWith("scheduling_")) schedulingReplyType = turnResult.replyType;
+  if (schedulingReplyType === "scheduling_confirmation") undeliveredConfirmation = session?.schedulingTurn;
+  reply = schedulingReplyType ? turnResult.replyText : normalizeVoiceReply(turnResult?.replyText || "");
 } catch (err) {
   console.error("[voice][handleCallerTurn_failed]", {
     callSid: activeCallSid,
@@ -1422,13 +1429,14 @@ if (dispatchedVersion !== inputVersion || guard.closed || !streamActive) return;
 const controllerReply = handleProcessingResult(activeCallSid, {
   shouldSpeak: true,
   replyText: reply || "",
+  replyType: schedulingReplyType,
 });
 
 if (!controllerReply?.shouldSpeak) {
   return;
 }
 
-const safeReply = normalizeVoiceReply(controllerReply.replyText || "");
+const safeReply = schedulingReplyType ? controllerReply.replyText : normalizeVoiceReply(controllerReply.replyText || "");
 
 if (!safeReply) {
   await synthesizeAndSendReply(
@@ -1450,10 +1458,11 @@ if (!safeReply) {
       tenantId,
       tenantLangCode,
       safeReply,
-      "main"
+      schedulingReplyType ? "scheduling" : "main"
     );
 
     if (!accepted || dispatchedVersion !== inputVersion) return;
+    undeliveredConfirmation = null;
     // Acknowledge only the input whose response was accepted for delivery.
     ws.__lastCommittedTranscript = finalVoiceText;
     ws.__pendingVoiceTranscript = "";
@@ -1463,6 +1472,11 @@ if (!safeReply) {
     resetPhoneCapture(ws);
 
   } finally {
+    if (undeliveredConfirmation && session.schedulingTurn === undeliveredConfirmation) {
+      session.schedulingTurn = null;
+      session.workflowStatus = "collecting";
+      session.confirmationBlocked = true;
+    }
     ws.__dispatchInFlight = false;
     if (dispatchedPendingVersion !== pendingVersion && ws.__pendingVoiceTranscript && streamActive && !guard.closed) {
       clearPendingVoiceTurn(ws);

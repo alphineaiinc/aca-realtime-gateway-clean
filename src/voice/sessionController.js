@@ -10,6 +10,7 @@ const { loadClusterSchema } = require("./clusterSchemaLoader");
 const { extractWorkflowTurn } = require("./workflowExtractor");
 const { computeWorkflowState } = require("./workflowStateEngine");
 const { composeReply } = require("./workflowReplyComposer");
+const { prepareSchedulingTurn, confirmSchedulingTurn } = require("./schedulingTurn");
 
 const {
   getMissingRequiredSlots,
@@ -1198,6 +1199,13 @@ function handleProcessingResult(callSid, brainResult) {
 
   let replyText = normalizeText(brainResult.replyText);
 
+  if (brainResult.replyType?.startsWith("scheduling_") && replyText) {
+    session.lastAssistantReply = replyText;
+    pushRecentTurn(session, "assistant", replyText);
+    transition(session, STATES.READY_TO_SPEAK, "brain_ready");
+    return { shouldSpeak: true, replyText, replyType: brainResult.replyType };
+  }
+
   if (!isUsableReply(replyText)) {
     replyText = buildSafeFallbackReply(session);
 
@@ -1355,7 +1363,13 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
 
   const utterance = normalizeText(transcript);
   session.lastCallerText = utterance;
-  if (session.workflowStatus === "ready_for_confirmation" &&
+  // An explicit confirmation applies to the scheduling snapshot that was read back.
+  if (session.schedulingTurn) {
+    const reply = await confirmSchedulingTurn(session, utterance);
+    if (reply) return reply;
+  }
+  const activeScheduling = routing.schema.intents.find(i => i.intent === session.active_intent)?.scheduling;
+  if (!activeScheduling && session.workflowStatus === "ready_for_confirmation" &&
       !session.confirmationBlocked && /^(yes|yes please|correct|that is correct|that's correct|okay|ok)[.!]?$/i.test(utterance)) {
     try {
       await require("./confirmedRequestStore").saveConfirmedRequest(routing, session.active_intent, session.slots);
@@ -1478,6 +1492,23 @@ if (isClosing) {
       replyText: getPremiumRecoveryLine("generic", session),
       replyType: "repair",
     };
+  }
+
+  const requestedIntent = clusterSchema.intents.find(i => i.intent === extraction?.intent) ||
+    clusterSchema.intents.find(i => i.intent === session.active_intent);
+  if (requestedIntent?.scheduling) {
+    const continuing = requestedIntent.intent === session.active_intent;
+    const state = computeWorkflowState({
+      clusterSchema,
+      session: continuing ? session : { active_intent: requestedIntent.intent, slots: {} },
+      extraction,
+    });
+    return prepareSchedulingTurn(session, state);
+  }
+  if (activeScheduling && requestedIntent) {
+    session.slots = {};
+    session.workflowSlots = {};
+    session.lastAskedSlot = null;
   }
 
  const configuredSlots = (slots) => Object.fromEntries(Object.entries(slots).filter(([key]) =>
