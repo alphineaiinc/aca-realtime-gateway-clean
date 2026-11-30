@@ -1,6 +1,6 @@
 # ACA-CM-001 original story acceptance matrix
 
-Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 7178873594. ACA052 approved extension retained within existing story, not an extra denominator. Evidence candidate eeda7e77d4c7610ccb2ad920199fcf6f19dd8937, PR223 receipt 7266264225; master 7201588594; Windows 7209560682. R = restricted focused supporting evidence, P = provisional grouped evidence association requiring individual verification, H = outstanding or no demonstrated acceptance, U = unclassified. None implies full technical or operational acceptance. No individual full closure established by retrieved receipts; certified actual completion percentage indeterminate. Evidence classification counts {"R":10,"P":52,"H":27,"U":0}. Operational HOLD retained. 407 baseline passes, 326 broader passes with overlap, 23 SARIF, historical 2597/2641 separate. CAP001 CAD0, frozen candidates, Dec5/12/31, no activation or merge. Documentation-only commit does not transfer tested SHA evidence.
+Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 7178873594. ACA052 approved extension retained within existing story, not an extra denominator. Evidence candidate eeda7e77d4c7610ccb2ad920199fcf6f19dd8937, PR223 receipt 7266264225; master 7201588594; Windows 7209560682. R = restricted focused supporting evidence, P = provisional grouped evidence association requiring individual verification, H = outstanding or no demonstrated acceptance, U = unclassified. None implies full technical or operational acceptance. No individual full closure established by retrieved receipts; certified actual completion percentage indeterminate. Evidence classification counts {"R":15,"P":51,"H":23,"U":0}. Operational HOLD retained. 407 baseline passes, 326 broader passes with overlap, 23 SARIF, historical 2597/2641 separate. CAP001 CAD0, frozen candidates, Dec5/12/31, no activation or merge. Documentation-only commit does not transfer tested SHA evidence.
 
 | Story | Original requirement | Technical evidence | Operational acceptance | Reference / limitation |
 |---|---|---|---|---|
@@ -28,8 +28,8 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-022 | Support yes/no/corrections during confirmation. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-023 | Verify booking and request persistence. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-024 | Prevent duplicate transactions. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
-| ACA-025 | Integrate authoritative availability checking where needed. | H | HOLD / not established | Open or not evidenced in retrieved receipts before this batch. [Focused synthetic candidate evidence](aca-cm-001-aca025-026-acceptance.md#story-evidence) |
-| ACA-026 | Support cancellation and rescheduling where configured. | H | HOLD / not established | Open or not evidenced in retrieved receipts before this batch. [Focused synthetic candidate evidence](aca-cm-001-aca025-026-acceptance.md#story-evidence) |
+| ACA-025 | Integrate authoritative availability checking where needed. | R | HOLD / not established | Restricted focused source and published synthetic evidence; independent execution and operational acceptance not established. [Focused synthetic candidate evidence](aca-cm-001-aca025-026-acceptance.md#story-evidence) |
+| ACA-026 | Support cancellation and rescheduling where configured. | R | HOLD / not established | Restricted focused source and published synthetic evidence; independent execution and operational acceptance not established. [Focused synthetic candidate evidence](aca-cm-001-aca025-026-acceptance.md#story-evidence) |
 | ACA-027 | Implement customer/business notifications. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-028 | Verify successful completion state. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-029 | Repair tenant resolution. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
@@ -41,8 +41,8 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-035 | Validate business configurations. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-036 | Collect pilot business requirements. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-037 | Configure the pilot's knowledge and workflows. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
-| ACA-038 | Connect actual availability/pricing sources where required. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
-| ACA-039 | Configure booking or staff handoff. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
+| ACA-038 | Connect actual availability/pricing sources where required. | R | HOLD / not established | Restricted focused source and published synthetic evidence; independent execution and operational acceptance not established. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
+| ACA-039 | Configure booking or staff handoff. | R | HOLD / not established | Restricted focused source and published synthetic evidence; independent execution and operational acceptance not established. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
 | ACA-040 | Configure human escalation. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-041 | Conduct real-world pilot calls. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-042 | Measure performance and business outcomes. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
@@ -52,7 +52,7 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-046 | Evaluate Nigerian Pidgin support. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-047 | Handle poor connections and call disconnections. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-048 | Optimize speech quality and cost. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
-| ACA-049 | Define reusable integration interfaces. | P | HOLD / not established | Same audit documents reusable workflow/action architecture; formal adapter interface acceptance not established. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
+| ACA-049 | Define reusable integration interfaces. | R | HOLD / not established | Restricted focused source and published synthetic evidence; independent execution and operational acceptance not established. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
 | ACA-050 | Connect the first pilot's operational system. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-051 | Implement notifications. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-052 | Evaluate WhatsApp Business integration. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
@@ -96,3 +96,8 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 
 ## Rerun prevention
 Documentation SHA 6e5dc7c1252f6cd9a7c52d53b64fb030e3274478 triggered completed duplicate run 46335837067; excluded from inventory. Workflow narrowed to opened event and explicit action gate in 67dc37ab5312305a55eff7c299dc82ec51bbdd7d. Four formerly unclassified stories now provisional, not closed.
+
+
+## Combined scheduling evidence reconciliation
+
+Restricted source and published synthetic evidence for ACA025/026/038/039/049: tested SHAs eef07a660949755bb3b4fbe85c9821961568b0f8 and 6315877c56a3d1e0e36f5b2980de42df37d261bc; evidence SHAs b535e8cc6c5bd12dbc14343035be0ff3cbcb53ee and 6c99b543f003028de8ccab9f456dbe850d5a3cac. Four ancestry comparisons and source/test-source inspection support restricted classification only. Evidence association 66/89 (74.16%); no certified completion claim. Separate inventories 407 baseline, 326 broader with overlap, 396 Codex reported local passes (6 skips), 5 Codex reported focused passes, 23 SARIF, historical 2597/2641. No new execution. Provider authentication, booking authorization, durable reconciliation, atomic inventory/price and live staff delivery remain HOLD, as do all existing operational gates. CAP001 CAD0; frozen candidates; original89 including ACA052 extension; Dec5/12/31. Documentation only; no runtime change or activation.
