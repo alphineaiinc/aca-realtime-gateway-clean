@@ -32,7 +32,8 @@ async function seed(t, path) {
   const db = new PGlite(path);
   t.after(async () => { if (!db.closed) await db.close(); });
   await db.exec("CREATE TABLE public.master_tenants(id INTEGER PRIMARY KEY); INSERT INTO public.master_tenants VALUES (1),(2)");
-  for (const migration of ["011_verified_business_login.sql", "draft_aca_partner_ownership_onboarding.sql"]) {
+  for (const migration of ["011_verified_business_login.sql", "draft_aca_partner_ownership_onboarding.sql",
+    "draft_aca_partner_ownership_final_closure.sql"]) {
     await db.exec(readFileSync(join(__dirname, "../migrations", migration), "utf8"));
   }
   for (const identity of identities) {
