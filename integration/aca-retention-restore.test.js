@@ -26,12 +26,12 @@ test("signed external ledger restores deletion identity atomically",async t=>{
  const incomplete=envelope([entry,{accountId:"100",messageId:"wamid.missing"}]);
  const runIncomplete=createRestoreFixture({pool,syntheticEnabled:true,publicKey,expectedCheckpoint:7,expectedTenantId:1,expectedDigest:createHash("sha256").update(incomplete.raw).digest("hex")});
  assert.equal((await runIncomplete(incomplete)).status,"denied");
- assert.equal((await pool.query("SELECT body FROM aca_whatsapp_replies")).rows[0].body,"restored content");
+ assert.equal((await pool.query("SELECT body FROM aca_whatsapp_replies WHERE message_id=\'wamid.restore\' AND tenant_id=1")).rows[0].body,"restored content");
  await pool.query("UPDATE aca_retention_fixture_message_hold SET hold_status='held'");
  assert.equal((await run(envelope([entry]))).status,"denied");
  await pool.query("UPDATE aca_retention_fixture_message_hold SET hold_status='clear'");
  assert.equal((await run(envelope([entry]))).status,"reconciled_fixture");
- assert.equal((await pool.query("SELECT body FROM aca_whatsapp_replies")).rows[0].body,null);
+ assert.equal((await pool.query("SELECT body FROM aca_whatsapp_replies WHERE message_id=\'wamid.restore\' AND tenant_id=1")).rows[0].body,null);
  const empty=envelope([]);
  const runEmpty=createRestoreFixture({pool,syntheticEnabled:true,publicKey,expectedCheckpoint:7,expectedTenantId:1,expectedDigest:createHash("sha256").update(empty.raw).digest("hex")});
  assert.equal((await runEmpty(empty)).status,"denied");
