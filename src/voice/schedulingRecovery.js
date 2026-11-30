@@ -50,13 +50,14 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
       if (!isValidatedRoutingContext(context) || !callPattern.test(context.callSid)) return uncertain;
       const { tenantId, callSid } = context;
       const providerBinding = provider.bindMutation(context, request, providerOptions.env ?? process.env);
+      const authorized = providerBinding && await provider.authorizePilotConnection(tenantId, request, providerBinding, providerOptions, context.schema);
       const claim = await withCall(tenantId, callSid, async (run) => {
         const row = (await run(byOperation, [tenantId, callSid, request.operation])).rows[0];
         if (row) return { row };
         if (recoveryOnly) return { outcome: uncertain };
         const pending = await run(byCall + " AND receipt IS NULL", [tenantId, callSid]);
         if (pending.rows.length) return { outcome: uncertain };
-        if (!providerBinding) return { outcome: { status: "not_configured" } };
+        if (!authorized) return { outcome: { status: "not_configured" } };
         if (request.quote && request.quote.expiresAt <= Date.now()) return { outcome: { status: "expired" } };
         const existing = await run("SELECT id FROM public.aca_customer_requests WHERE tenant_id=$1 AND call_sid=$2",
           [tenantId, callSid]);
@@ -173,4 +174,10 @@ const runtime = createSchedulingRecovery({
   },
 });
 
-module.exports = { enabled, createSchedulingRecovery, ...runtime };
+async function hasRecoveryStorage(query) {
+  const { rows } = await query(`SELECT to_regclass('public.aca_scheduling_transactions') IS NOT NULL
+    AND to_regclass('public.aca_request_outbox') IS NOT NULL AS ready`);
+  return rows[0]?.ready === true;
+}
+
+module.exports = { enabled, createSchedulingRecovery, hasRecoveryStorage, ...runtime };

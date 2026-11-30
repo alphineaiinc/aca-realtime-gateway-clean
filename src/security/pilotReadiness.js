@@ -1,0 +1,208 @@
+"use strict";
+
+const { createHash } = require("node:crypto");
+const { buildWorkflowDefinition } = require("../voice/workflowDefinitionCatalog");
+const { validateWorkflowSchema } = require("../voice/clusterSchemaLoader");
+const { describeSchedulingEndpoint, schedulingRequirements } = require("../voice/schedulingProvider");
+
+const plain = value => value && typeof value === "object" && !Array.isArray(value);
+const exact = (value, keys) => plain(value) && Object.keys(value).length === keys.length &&
+  keys.every(key => Object.hasOwn(value, key));
+const text = (value, max) => typeof value === "string" && value.trim().length > 0 && value === value.trim() && value.length <= max;
+const name = /^[a-z][a-z0-9_]{0,63}$/;
+const reference = /^[A-Za-z0-9][A-Za-z0-9/_-]{0,119}$/;
+const knowledgeId = /^[1-9][0-9]{0,18}$/;
+function problem(code) { throw Object.assign(new Error(code), { readinessCode: code }); }
+
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (!plain(value)) return value;
+  return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])]));
+}
+const digest = value => createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
+
+function list(value, pattern, max) {
+  return Array.isArray(value) && value.length <= max && new Set(value).size === value.length &&
+    value.every(entry => typeof entry === "string" && pattern.test(entry));
+}
+function sameEntries(left, right) {
+  return left.length === right.length && left.every(value => right.includes(value));
+}
+
+function validateRequirements(value) {
+  if (!exact(value, ["businessName", "region", "language", "requirements", "workflow", "requiredFields",
+    "knowledgeEntryIds", "escalationPolicyRef", "integration"]) ||
+    !text(value.businessName, 255) || !text(value.region, 64) || !text(value.language, 35) ||
+    !text(value.requirements, 2000) || !exact(value.workflow, ["id", "version"]) ||
+    typeof value.workflow.id !== "string" || !name.test(value.workflow.id) ||
+    !Number.isSafeInteger(value.workflow.version) || value.workflow.version < 1 || value.workflow.version > 2147483647 ||
+    !plain(value.requiredFields) || Object.keys(value.requiredFields).length > 32 ||
+    !Object.entries(value.requiredFields).every(([intent, fields]) => name.test(intent) && list(fields, name, 32)) ||
+    !list(value.knowledgeEntryIds, knowledgeId, 30) || !value.knowledgeEntryIds.length ||
+    typeof value.escalationPolicyRef !== "string" || !reference.test(value.escalationPolicyRef) ||
+    !exact(value.integration, ["operations", "durableRecovery"]) ||
+    !list(value.integration.operations, name, 8) || typeof value.integration.durableRecovery !== "boolean") {
+    problem("invalid_requirements");
+  }
+  try { if (Intl.getCanonicalLocales(value.language)[0] !== value.language) problem("invalid_requirements"); }
+  catch { problem("invalid_requirements"); }
+  return value;
+}
+
+async function checkConfiguration(query, tenantId, value, env, verifying) {
+  const profile = (await query("SELECT business_name,preferred_lang,region FROM public.master_tenants WHERE id=$1", [tenantId])).rows[0];
+  if (!profile) problem("requirements_not_found");
+  const { id, version } = value.workflow;
+  const mapping = (await query(`SELECT d.schema_json FROM public.tenant_workflow_configs c
+    JOIN public.voice_workflow_definitions d ON d.workflow_id=c.workflow_id AND d.version=c.workflow_version
+    WHERE c.tenant_id=$1 AND c.workflow_id=$2 AND c.workflow_version=$3`, [tenantId, id, version])).rows[0];
+  let schema;
+  try {
+    if (!mapping && verifying) problem("workflow_not_prepared");
+    schema = validateWorkflowSchema(mapping ? mapping.schema_json : buildWorkflowDefinition(id));
+  } catch (error) {
+    if (error.readinessCode) throw error;
+    problem("invalid_workflow");
+  }
+  if (schema.cluster_id !== id || schema.version !== version ||
+      !sameEntries(Object.keys(value.requiredFields), schema.intents.map(intent => intent.intent)) ||
+      schema.intents.some(intent => !sameEntries(value.requiredFields[intent.intent], intent.required_slots))) {
+    problem("invalid_workflow");
+  }
+
+  const scheduling = schedulingRequirements(schema);
+  if (!sameEntries(value.integration.operations, scheduling.operations) ||
+      value.integration.durableRecovery !== scheduling.durableRecovery) problem("invalid_integration");
+
+  const knowledge = (await query(`SELECT id::text AS id, query_text, answer FROM public.kb_entries
+    WHERE tenant_id=$1 AND id::text=ANY($2::text[]) AND embedding IS NOT NULL ORDER BY id`,
+  [tenantId, value.knowledgeEntryIds])).rows;
+  if (knowledge.length !== value.knowledgeEntryIds.length ||
+      knowledge.some(entry => !text(entry.query_text?.trim(), 100000) || !text(entry.answer?.trim(), 100000))) {
+    problem("knowledge_unavailable");
+  }
+  if (!verifying) return null;
+
+  if (profile.business_name !== value.businessName || profile.preferred_lang !== value.language ||
+      profile.region !== value.region) problem("business_profile_mismatch");
+  const recipient = (await query(`SELECT email FROM public.aca_notification_recipients
+    WHERE tenant_id=$1 AND is_active AND verified_at IS NOT NULL
+      AND email ~ '^[^[:space:]@,;<>]+@[^[:space:]@,;<>]+\\.[^[:space:]@,;<>]+$'`, [tenantId])).rows[0];
+  if (!recipient) problem("escalation_not_prepared");
+  const providerBinding = scheduling.operations.length ? describeSchedulingEndpoint(tenantId, {
+    ACA_SCHEDULING_PROVIDER_ENDPOINTS: env.ACA_PILOT_PROPOSED_SCHEDULING_ENDPOINTS,
+  }) : null;
+  if (scheduling.operations.length && !providerBinding) problem("provider_mapping_not_prepared");
+  if (scheduling.durableRecovery && !await require("../voice/schedulingRecovery").hasRecoveryStorage(query)) {
+    problem("recovery_not_prepared");
+  }
+  return { verificationDigest: digest({ requirements: value, schema, knowledge, recipient, providerBinding }),
+    providerBinding, scheduling, schemaDigest: digest(schema) };
+}
+
+async function latest(query, tenantId) {
+  const { rows } = await query(`SELECT r.revision,r.requirements,r.requirements_digest,v.verification_digest,v.approval_ref
+    FROM public.aca_pilot_revisions r LEFT JOIN public.aca_pilot_verifications v USING (tenant_id,revision)
+    WHERE r.tenant_id=$1 ORDER BY r.revision DESC LIMIT 1`, [tenantId]);
+  const row = rows[0];
+  if (row && digest(row.requirements) !== row.requirements_digest) problem("revision_integrity_failure");
+  return row;
+}
+
+async function status(query, tenantId, env) {
+  const row = await latest(query, tenantId);
+  if (!row) return { status: "missing", revision: 0, operationalAcceptance: "hold" };
+  let verified = false;
+  if (row.verification_digest) {
+    try {
+      const check = await checkConfiguration(query, tenantId, row.requirements, env, true);
+      verified = check.verificationDigest === row.verification_digest;
+    } catch (error) { if (!error.readinessCode) throw error; }
+  }
+  return {
+    status: verified ? "verified" : "proposed", revision: row.revision,
+    requirements: row.requirements, requirementsDigest: row.requirements_digest,
+    ...(verified ? { verificationDigest: row.verification_digest, approvalRef: row.approval_ref } : {}),
+    verificationStale: !!row.verification_digest && !verified, operationalAcceptance: "hold",
+  };
+}
+
+async function withTenant(pool, tenantId, work) {
+  const client = await pool.connect();
+  const query = (...args) => client.query(...args);
+  try {
+    await query("BEGIN ISOLATION LEVEL READ COMMITTED");
+    const locked = await query("SELECT id FROM public.master_tenants WHERE id=$1 FOR UPDATE", [tenantId]);
+    if (locked.rows.length !== 1) problem("requirements_not_found");
+    const result = await work(query);
+    await query("COMMIT");
+    return result;
+  } catch (error) {
+    try { await query("ROLLBACK"); } catch {}
+    throw error;
+  } finally { client.release(); }
+}
+
+async function propose(pool, tenantId, input, env) {
+  if (!exact(input, ["expectedRevision", "requirements"]) || !Number.isSafeInteger(input.expectedRevision) ||
+      input.expectedRevision < 0 || input.expectedRevision >= 2147483647) problem("invalid_revision");
+  const requirements = validateRequirements(input.requirements);
+  return withTenant(pool, tenantId, async query => {
+    const previous = await latest(query, tenantId);
+    if ((previous?.revision ?? 0) !== input.expectedRevision) problem("revision_conflict");
+    await checkConfiguration(query, tenantId, requirements, env, false);
+    const revision = input.expectedRevision + 1;
+    const requirementsDigest = digest(requirements);
+    await query(`INSERT INTO public.aca_pilot_revisions (tenant_id,revision,requirements,requirements_digest)
+      VALUES ($1,$2,$3::jsonb,$4)`, [tenantId, revision, JSON.stringify(requirements), requirementsDigest]);
+    return { status: "proposed", revision, requirementsDigest, operationalAcceptance: "hold" };
+  });
+}
+
+async function verify(pool, tenantId, input, env) {
+  if (!exact(input, ["revision", "requirementsDigest", "approvalRef"]) || !Number.isSafeInteger(input.revision) ||
+      input.revision < 1 || typeof input.requirementsDigest !== "string" || !/^[0-9a-f]{64}$/.test(input.requirementsDigest) ||
+      typeof input.approvalRef !== "string" || !reference.test(input.approvalRef)) problem("invalid_revision");
+  return withTenant(pool, tenantId, async query => {
+    const row = await latest(query, tenantId);
+    if (!row || row.revision !== input.revision || row.requirements_digest !== input.requirementsDigest ||
+        row.verification_digest) problem("revision_conflict");
+    const { verificationDigest } = await checkConfiguration(query, tenantId, row.requirements, env, true);
+    await query(`INSERT INTO public.aca_pilot_verifications (tenant_id,revision,verification_digest,approval_ref)
+      VALUES ($1,$2,$3,$4)`, [tenantId, row.revision, verificationDigest, input.approvalRef]);
+    return { status: "verified", revision: row.revision, verificationDigest, operationalAcceptance: "hold" };
+  });
+}
+
+async function availableKnowledge(query, tenantId) {
+  const { rows } = await query(`SELECT id::text AS entry_id FROM public.kb_entries
+    WHERE tenant_id=$1 AND embedding IS NOT NULL ORDER BY id DESC LIMIT 100`, [tenantId]);
+  return { entryIds: rows.map(row => row.entry_id) };
+}
+
+async function authorizeConnection(tenantId, request, providerBinding, env, query, sessionSchema) {
+  if (env.ACA_PILOT_READINESS_ENABLED !== "true") return true;
+  try {
+    const managed = JSON.parse(env.ACA_PILOT_MANAGED_TENANTS || "[]");
+    if (!Array.isArray(managed) || !managed.every(id => Number.isSafeInteger(id) && id > 0)) return false;
+    const row = await latest(query, tenantId);
+    if (!managed.includes(tenantId) && !row) return true;
+    const approval = JSON.parse(env.ACA_PILOT_CONNECTION_AUTHORIZATIONS || "{}")?.[tenantId];
+    if (!exact(approval, ["revision", "verificationDigest", "authorizationRef"]) ||
+        typeof approval.verificationDigest !== "string" ||
+        typeof approval.authorizationRef !== "string" || !reference.test(approval.authorizationRef)) return false;
+    if (!row?.verification_digest || row.revision !== approval.revision ||
+        row.verification_digest !== approval.verificationDigest) return false;
+    const value = row.requirements;
+    if (request.workflowId !== value.workflow.id || request.workflowVersion !== value.workflow.version ||
+        !value.integration.operations.includes(request.operation)) return false;
+    const check = await checkConfiguration(query, tenantId, value, env, true);
+    if (!providerBinding || check.providerBinding !== providerBinding ||
+        check.verificationDigest !== row.verification_digest ||
+        (sessionSchema && check.schemaDigest !== digest(sessionSchema)) ||
+        (check.scheduling.durableRecovery && env.ACA_SCHEDULING_RECOVERY_ENABLED !== "true")) return false;
+    return (await latest(query, tenantId))?.revision === row.revision;
+  } catch { return false; }
+}
+
+module.exports = { status, propose, verify, availableKnowledge, authorizeConnection };

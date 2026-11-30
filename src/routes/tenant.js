@@ -136,6 +136,43 @@ router.post("/requests/support", ingressRateLimit, requestLimit, verifiedBusines
   }
 });
 
+function hasOwnerAuthorization(req) {
+  const { timingSafeEqual } = require("node:crypto");
+  const expected = Buffer.from(process.env.PROVISION_API_KEY || "");
+  const actual = Buffer.from(String(req.headers["x-api-key"] || ""));
+  return expected.length > 0 && actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+function pilotReadiness(action) {
+  return async (req, res) => {
+    if (process.env.ACA_PILOT_READINESS_ENABLED !== "true") {
+      return res.status(503).json({ ok: false, error: "pilot_readiness_unavailable" });
+    }
+    if (action === "verify" && !hasOwnerAuthorization(req)) {
+      return res.status(403).json({ ok: false, error: "owner_authorization_required" });
+    }
+    const readiness = require("../security/pilotReadiness");
+    try {
+      const tenantId = req.verifiedTenantId;
+      const readOnly = action === "status" || action === "availableKnowledge";
+      const result = readOnly ?
+        await readiness[action]((...args) => pool.query(...args), tenantId, process.env) :
+        await readiness[action](pool, tenantId, req.body, process.env);
+      return res.status(action === "propose" ? 201 : 200).json({ ok: true, ...result });
+    } catch (error) {
+      const code = error?.readinessCode;
+      if (code === "revision_conflict") return res.status(409).json({ ok: false, error: code });
+      if (code && code !== "revision_integrity_failure") return res.status(422).json({ ok: false, error: code });
+      return res.status(503).json({ ok: false, error: "pilot_readiness_unavailable" });
+    }
+  };
+}
+
+router.get("/pilot/readiness", ingressRateLimit, requestLimit, verifiedBusiness, pilotReadiness("status"));
+router.get("/pilot/readiness/knowledge", ingressRateLimit, requestLimit, verifiedBusiness, pilotReadiness("availableKnowledge"));
+router.post("/pilot/readiness", ingressRateLimit, requestLimit, verifiedBusiness, pilotReadiness("propose"));
+router.post("/pilot/readiness/verify", ingressRateLimit, requestLimit, verifiedBusiness, pilotReadiness("verify"));
+
 // Tenant staff can recover from a lost call or process without resending a mutation.
 router.get("/scheduling-transactions", ingressRateLimit, requestLimit, verifiedBusiness, async (req, res) => {
   const recovery = require("../voice/schedulingRecovery");

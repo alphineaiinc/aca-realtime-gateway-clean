@@ -109,6 +109,26 @@ function configuredEndpoint(tenantId, env) {
   }
 }
 
+function describeSchedulingEndpoint(tenantId, env) {
+  const endpoint = configuredEndpoint(tenantId, env);
+  return endpoint ? hash(endpoint.href) : null;
+}
+
+function schedulingRequirements(schema) {
+  const configured = schema.intents.map(intent => intent.scheduling?.operation);
+  const operations = new Set(configured.filter(operation => Object.hasOwn(outcomes, operation)));
+  if (operations.has("book")) operations.add("quote");
+  return { operations: [...operations].sort(), durableRecovery: configured.some(operation => mutations.has(operation)) };
+}
+
+function authorizePilotConnection(tenantId, request, binding, options = {}, sessionSchema) {
+  const env = options.env ?? process.env;
+  if (env.ACA_PILOT_READINESS_ENABLED !== "true") return true;
+  const query = options.readinessQuery ?? ((text, values) =>
+    require("../db/pool").query({ text, values, query_timeout: 4000 }));
+  return require("../security/pilotReadiness").authorizeConnection(tenantId, request, binding, env, query, sessionSchema);
+}
+
 function matchesContext(context, request) {
   return isValidatedRoutingContext(context) && request && Object.hasOwn(outcomes, request.operation) &&
     JSON.stringify(request) === JSON.stringify(prepareSchedulingRequest(context, request.intent, request.details, request.quote));
@@ -116,8 +136,7 @@ function matchesContext(context, request) {
 
 function bindMutation(context, request, env) {
   if (!mutations.has(request?.operation) || !matchesContext(context, request)) throw new Error("INVALID_MUTATION");
-  const endpoint = configuredEndpoint(context.tenantId, env);
-  return endpoint ? hash(endpoint.href) : null;
+  return describeSchedulingEndpoint(context.tenantId, env);
 }
 
 async function postReceipt(endpoint, request, { fetchImpl = globalThis.fetch, timeoutMs = 4000 }) {
@@ -171,6 +190,9 @@ async function dispatchSchedulingReceipt(context, request, options = {}) {
     if (!endpoint || (options.providerBinding && options.providerBinding !== hash(endpoint.href))) {
       return { status: "not_configured" };
     }
+    if (!await authorizePilotConnection(context.tenantId, request, hash(endpoint.href), options, context.schema)) {
+      return { status: "not_configured" };
+    }
     return validateReceipt(request, await postReceipt(endpoint, request, options));
   } catch {
     return unconfirmed;
@@ -187,7 +209,8 @@ async function reconcileSchedulingReceipt(tenantId, row, options = {}) {
         idempotencyKey !== row.idempotency_key ||
         hash(JSON.stringify([tenantId, request.callSid, request.operation])) !== idempotencyKey) return unconfirmed;
     const endpoint = configuredEndpoint(tenantId, options.env ?? process.env);
-    if (!endpoint || hash(endpoint.href) !== row.provider_binding) return unconfirmed;
+    if (!endpoint || hash(endpoint.href) !== row.provider_binding ||
+        !await authorizePilotConnection(tenantId, request, row.provider_binding, options)) return unconfirmed;
     const lookup = { tenantId, operation: "reconcile", mutationOperation: request.operation, requestHash, idempotencyKey };
     return validateReceipt(request, await postReceipt(endpoint, lookup, options));
   } catch {
@@ -201,4 +224,4 @@ async function dispatchSchedulingRequest(context, request, options) {
   return (await dispatchSchedulingReceipt(context, request, options)).status;
 }
 
-module.exports = { prepareSchedulingRequest, dispatchSchedulingRequest, dispatchSchedulingReceipt, bindMutation, reconcileSchedulingReceipt };
+module.exports = { prepareSchedulingRequest, dispatchSchedulingRequest, dispatchSchedulingReceipt, bindMutation, reconcileSchedulingReceipt, describeSchedulingEndpoint, schedulingRequirements, authorizePilotConnection };
