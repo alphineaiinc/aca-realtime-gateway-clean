@@ -28,8 +28,8 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-022 | Support yes/no/corrections during confirmation. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-023 | Verify booking and request persistence. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-024 | Prevent duplicate transactions. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
-| ACA-025 | Integrate authoritative availability checking where needed. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
-| ACA-026 | Support cancellation and rescheduling where configured. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-025 | Integrate authoritative availability checking where needed. | H | HOLD / not established | Open or not evidenced in retrieved receipts before this batch. [Focused synthetic candidate evidence](aca-cm-001-aca025-026-acceptance.md#story-evidence) |
+| ACA-026 | Support cancellation and rescheduling where configured. | H | HOLD / not established | Open or not evidenced in retrieved receipts before this batch. [Focused synthetic candidate evidence](aca-cm-001-aca025-026-acceptance.md#story-evidence) |
 | ACA-027 | Implement customer/business notifications. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-028 | Verify successful completion state. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-029 | Repair tenant resolution. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
