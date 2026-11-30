@@ -1,126 +1,66 @@
-// src/routes/partner.js
-// 🪙 Story 10.2.1 — Global Referral Expansion by Language Region
-// -----------------------------------------------------------------------------
-// This route handles partner registration and automatically validates
-// referral eligibility based on global language registry + regional policies.
-// -----------------------------------------------------------------------------
+"use strict";
 
 const express = require("express");
-const jwt = require("jsonwebtoken");
-const crypto = require("crypto");
-const path = require("path");
-const fs = require("fs");
-const pool = require("../db/pool");
+const path = require("node:path");
+const fs = require("node:fs");
+const { verifiedBusiness } = require("../security/verifiedBusinessMiddleware");
+
 const router = express.Router();
+const configDir = path.resolve(__dirname, "../../config");
+const countryList = value => Array.isArray(value) &&
+  value.every(code => typeof code === "string" && /^[A-Z]{2}$/.test(code));
 
-// -----------------------------------------------------------------------------
-// 🔐 Load partner policy + language registry dynamically
-// -----------------------------------------------------------------------------
-const policyPath = path.resolve(__dirname, "../../config/partnerPolicy.json");
-const langRegistryPath = path.resolve(__dirname, "../../config/languageRegistry.json");
-
-let policy = {};
-let languageRegistry = {};
-
-try {
-  policy = JSON.parse(fs.readFileSync(policyPath, "utf8"));
-} catch (err) {
-  console.warn("⚠️ partnerPolicy.json not found or invalid:", err.message);
-  policy = { restricted_countries: ["CN", "RU", "IR"], global_mode: true };
-}
-
-try {
-  const raw = JSON.parse(fs.readFileSync(langRegistryPath, "utf8"));
-  languageRegistry = raw.languages || {};
-} catch (err) {
-  console.warn("⚠️ languageRegistry.json not found or invalid:", err.message);
-  languageRegistry = {};
-}
-
-// Utility → Extract country codes from language registry (e.g., "ta-IN" → "IN")
-function getAllowedCountriesFromLanguages() {
-  const codes = new Set();
-  for (const key of Object.keys(languageRegistry)) {
-    const parts = key.split("-");
-    if (parts.length === 2) codes.add(parts[1]);
-  }
-  return Array.from(codes);
-}
-
-// -----------------------------------------------------------------------------
-// 🧩 POST /partner/register — Register new partner
-// -----------------------------------------------------------------------------
-router.post("/register", async (req, res) => {
+function loadPolicy() {
   try {
-    const { name, email, country } = req.body;
-
-    if (!name || !email || !country) {
-      return res.status(400).json({ ok: false, error: "Missing name, email, or country." });
+    const policy = JSON.parse(fs.readFileSync(path.join(configDir, "partnerPolicy.json"), "utf8"));
+    if (typeof policy.global_mode !== "boolean" ||
+        typeof policy.auto_allow_language_regions !== "boolean" ||
+        !countryList(policy.restricted_countries) ||
+        (policy.allowed_countries !== undefined && !countryList(policy.allowed_countries)) ||
+        (!policy.global_mode && !policy.auto_allow_language_regions && !countryList(policy.allowed_countries))) {
+      return null;
     }
 
-    const normalizedCountry = country.toUpperCase();
-    const restricted = policy.restricted_countries || [];
-    const autoAllowed = policy.auto_allow_language_regions ?? true;
-    const allowedLangCountries = getAllowedCountriesFromLanguages();
-
-    let eligible = true;
-    if (policy.global_mode) {
-      // Global mode: block only restricted
-      if (restricted.includes(normalizedCountry)) eligible = false;
-    } else {
-      // Local mode: allow if in policy or language list
-      eligible =
-        (policy.allowed_countries && policy.allowed_countries.includes(normalizedCountry)) ||
-        (autoAllowed && allowedLangCountries.includes(normalizedCountry));
+    let languages = {};
+    if (policy.auto_allow_language_regions) {
+      languages = JSON.parse(fs.readFileSync(path.join(configDir, "languageRegistry.json"), "utf8")).languages;
+      if (!languages || typeof languages !== "object" || Array.isArray(languages)) return null;
     }
-
-    if (!eligible) {
-      return res
-        .status(403)
-        .json({ ok: false, error: `Referral not available in ${normalizedCountry} region yet.` });
-    }
-
-    const referral = "REF" + Math.random().toString(36).substring(2, 8).toUpperCase();
-    const jwtSecret = crypto.randomBytes(32).toString("hex");
-
-    const result = await pool.query(
-      `INSERT INTO partners (name, email, country, referral_code, jwt_secret, accepted_terms)
-       VALUES ($1,$2,$3,$4,$5,true)
-       RETURNING id, referral_code`,
-      [name, email, normalizedCountry, referral, jwtSecret]
-    );
-
-    const token = jwt.sign(
-      { partner_id: result.rows[0].id, role: "partner" },
-      jwtSecret,
-      { expiresIn: "7d" }
-    );
-
-    res.json({
-      ok: true,
-      message: "Partner registered successfully",
-      referral_code: referral,
-      token,
-      region: normalizedCountry,
-      global_mode: policy.global_mode,
-    });
-  } catch (err) {
-    console.error("❌ Partner register error:", err);
-    res.status(500).json({ ok: false, error: "Registration failed" });
+    return { policy, languageCount: Object.keys(languages).length };
+  } catch {
+    return null;
   }
+}
+
+function requirePolicy(req, res, next) {
+  res.set("Cache-Control", "no-store");
+  req.partnerPolicy = loadPolicy();
+  if (!req.partnerPolicy) {
+    return res.status(503).json({ ok: false, error: "partner_policy_unavailable" });
+  }
+  return next();
+}
+
+router.post("/register", requirePolicy, verifiedBusiness, (_req, res) => {
+  // Business membership does not establish partner ownership or agreement acceptance.
+  return res.status(503).json({
+    ok: false,
+    error: "partner_onboarding_authority_unavailable",
+    prerequisites: [
+      "verified business identity and tenant bound to approved partner ownership",
+      "explicit acceptance of the adopted partner agreement version bound to that identity and tenant",
+    ],
+  });
 });
 
-// -----------------------------------------------------------------------------
-// 🧩 GET /partner/policies — (Optional diagnostic route)
-// -----------------------------------------------------------------------------
-router.get("/policies", (req, res) => {
+router.get("/policies", requirePolicy, (req, res) => {
+  const { policy, languageCount } = req.partnerPolicy;
   res.json({
     ok: true,
     global_mode: policy.global_mode,
     restricted_countries: policy.restricted_countries,
-    supported_languages: Object.keys(languageRegistry).length,
+    supported_languages: languageCount,
   });
 });
 
-// -----------------------------------------------------------------------------
 module.exports = router;
