@@ -41,8 +41,8 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-035 | Validate business configurations. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-036 | Collect pilot business requirements. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-037 | Configure the pilot's knowledge and workflows. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
-| ACA-038 | Connect actual availability/pricing sources where required. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
-| ACA-039 | Configure booking or staff handoff. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-038 | Connect actual availability/pricing sources where required. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
+| ACA-039 | Configure booking or staff handoff. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
 | ACA-040 | Configure human escalation. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-041 | Conduct real-world pilot calls. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-042 | Measure performance and business outcomes. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
@@ -52,7 +52,7 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-046 | Evaluate Nigerian Pidgin support. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-047 | Handle poor connections and call disconnections. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-048 | Optimize speech quality and cost. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
-| ACA-049 | Define reusable integration interfaces. | P | HOLD / not established | Same audit documents reusable workflow/action architecture; formal adapter interface acceptance not established |
+| ACA-049 | Define reusable integration interfaces. | P | HOLD / not established | Same audit documents reusable workflow/action architecture; formal adapter interface acceptance not established. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
 | ACA-050 | Connect the first pilot's operational system. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-051 | Implement notifications. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-052 | Evaluate WhatsApp Business integration. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
