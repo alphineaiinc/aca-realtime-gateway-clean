@@ -155,7 +155,7 @@ test("ACA083 persists authorized support once in the existing tenant request and
   assert.equal((await submit(business(9))).code, 202);
   const view = await invoke(router, "get", "/requests", { authorization: business(7) });
   assert.deepEqual(view.body.requests.map(({ id, intent, details }) => ({ id, intent, details })),
-    [{ id: first.body.id, intent: "customer_support", details: { message: "Fixture help request" } }]);
+    [{ id: first.body.id, intent: "customer_support", details: null }]);
   const { rows } = await db.query("SELECT tenant_id,delivered_at FROM aca_request_outbox ORDER BY tenant_id");
   assert.deepEqual(rows, [{ tenant_id: 7, delivered_at: null }, { tenant_id: 9, delivered_at: null }]);
 });

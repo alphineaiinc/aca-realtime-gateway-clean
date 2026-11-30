@@ -131,7 +131,11 @@ test("durable recovery reopens persisted booking, cancellation and rescheduling 
     const stored = await disk.query("SELECT payload, receipt FROM aca_scheduling_transactions");
     for (const { payload, receipt: terminal } of stored.rows) {
       const original = accepted.get(terminal.idempotencyKey);
-      assert.equal(payload, JSON.stringify(original));
+      const context = JSON.parse(payload);
+      assert.equal(context.receiptContextVersion, 1);
+      assert.equal(context.requestHash, original.requestHash);
+      assert.equal(context.idempotencyKey, original.idempotencyKey);
+      assert.equal(Object.hasOwn(context, "details"), false);
       assert.equal(terminal.requestHash, original.requestHash);
       assert.equal(terminal.receiptId, "synthetic-receipt");
     }

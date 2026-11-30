@@ -49,13 +49,13 @@ function validateRequirements(value) {
   return value;
 }
 
-async function checkConfiguration(query, tenantId, value, env, verifying) {
+async function checkConfiguration(query, tenantId, value, env, verifying, fence = false) {
   const profile = (await query("SELECT business_name,preferred_lang,region FROM public.master_tenants WHERE id=$1", [tenantId])).rows[0];
   if (!profile) problem("requirements_not_found");
   const { id, version } = value.workflow;
   const mapping = (await query(`SELECT d.schema_json FROM public.tenant_workflow_configs c
     JOIN public.voice_workflow_definitions d ON d.workflow_id=c.workflow_id AND d.version=c.workflow_version
-    WHERE c.tenant_id=$1 AND c.workflow_id=$2 AND c.workflow_version=$3`, [tenantId, id, version])).rows[0];
+    WHERE c.tenant_id=$1 AND c.workflow_id=$2 AND c.workflow_version=$3${fence ? " FOR SHARE OF c,d" : ""}`, [tenantId, id, version])).rows[0];
   let schema;
   try {
     if (!mapping && verifying) problem("workflow_not_prepared");
@@ -74,20 +74,21 @@ async function checkConfiguration(query, tenantId, value, env, verifying) {
   if (!sameEntries(value.integration.operations, scheduling.operations) ||
       value.integration.durableRecovery !== scheduling.durableRecovery) problem("invalid_integration");
 
-  const knowledge = (await query(`SELECT id::text AS id, query_text, answer FROM public.kb_entries
-    WHERE tenant_id=$1 AND id::text=ANY($2::text[]) AND embedding IS NOT NULL ORDER BY id`,
-  [tenantId, value.knowledgeEntryIds])).rows;
-  if (knowledge.length !== value.knowledgeEntryIds.length ||
-      knowledge.some(entry => !text(entry.query_text?.trim(), 100000) || !text(entry.answer?.trim(), 100000))) {
-    problem("knowledge_unavailable");
-  }
+  const knowledge = (await query(`SELECT id::text AS id,
+    encode(sha256(convert_to(query_text,'UTF8')),'hex') AS query_digest,
+    encode(sha256(convert_to(answer,'UTF8')),'hex') AS answer_digest
+    FROM public.kb_entries WHERE tenant_id=$1 AND id::text=ANY($2::text[]) AND embedding IS NOT NULL
+      AND length(trim(query_text)) BETWEEN 1 AND 100000 AND length(trim(answer)) BETWEEN 1 AND 100000
+    ORDER BY id${fence ? " FOR SHARE" : ""}`, [tenantId, value.knowledgeEntryIds])).rows;
+  if (knowledge.length !== value.knowledgeEntryIds.length) problem("knowledge_unavailable");
   if (!verifying) return null;
 
+  if (require("../voice/voiceLocale").isEvaluationOnlyVoiceLocale(value.language)) problem("voice_locale_unverified");
   if (profile.business_name !== value.businessName || profile.preferred_lang !== value.language ||
       profile.region !== value.region) problem("business_profile_mismatch");
   const recipient = (await query(`SELECT email FROM public.aca_notification_recipients
     WHERE tenant_id=$1 AND is_active AND verified_at IS NOT NULL
-      AND email ~ '^[^[:space:]@,;<>]+@[^[:space:]@,;<>]+\\.[^[:space:]@,;<>]+$'`, [tenantId])).rows[0];
+      AND email ~ '^[^[:space:]@,;<>]+@[^[:space:]@,;<>]+\\.[^[:space:]@,;<>]+$'${fence ? " FOR SHARE" : ""}`, [tenantId])).rows[0];
   if (!recipient) problem("escalation_not_prepared");
   const providerBinding = scheduling.operations.length ? describeSchedulingEndpoint(tenantId, {
     ACA_SCHEDULING_PROVIDER_ENDPOINTS: env.ACA_PILOT_PROPOSED_SCHEDULING_ENDPOINTS,
@@ -127,20 +128,35 @@ async function status(query, tenantId, env) {
   };
 }
 
+async function lockTenant(query, tenantId) {
+  const locked = await query("SELECT id FROM public.master_tenants WHERE id=$1 FOR UPDATE", [tenantId]);
+  if (locked.rows.length !== 1) problem("requirements_not_found");
+}
+
 async function withTenant(pool, tenantId, work) {
   const client = await pool.connect();
-  const query = (...args) => client.query(...args);
+  const query = (text, values) => client.query(text, values);
+  const cancellation = new AbortController();
+  const disconnected = () => cancellation.abort();
+  client.once?.("error", disconnected);
+  let releasedNormally = false;
   try {
     await query("BEGIN ISOLATION LEVEL READ COMMITTED");
-    const locked = await query("SELECT id FROM public.master_tenants WHERE id=$1 FOR UPDATE", [tenantId]);
-    if (locked.rows.length !== 1) problem("requirements_not_found");
-    const result = await work(query);
+    await query("SET LOCAL lock_timeout = '3s'");
+    await query("SET LOCAL statement_timeout = '4s'");
+    await lockTenant(query, tenantId);
+    const result = await work(query, cancellation.signal);
+    cancellation.signal.throwIfAborted();
     await query("COMMIT");
+    releasedNormally = true;
     return result;
   } catch (error) {
-    try { await query("ROLLBACK"); } catch {}
+    try { await query("ROLLBACK"); releasedNormally = true; } catch {}
     throw error;
-  } finally { client.release(); }
+  } finally {
+    client.removeListener?.("error", disconnected);
+    client.release(!releasedNormally);
+  }
 }
 
 async function propose(pool, tenantId, input, env) {
@@ -167,7 +183,7 @@ async function verify(pool, tenantId, input, env) {
     const row = await latest(query, tenantId);
     if (!row || row.revision !== input.revision || row.requirements_digest !== input.requirementsDigest ||
         row.verification_digest) problem("revision_conflict");
-    const { verificationDigest } = await checkConfiguration(query, tenantId, row.requirements, env, true);
+    const { verificationDigest } = await checkConfiguration(query, tenantId, row.requirements, env, true, true);
     await query(`INSERT INTO public.aca_pilot_verifications (tenant_id,revision,verification_digest,approval_ref)
       VALUES ($1,$2,$3,$4)`, [tenantId, row.revision, verificationDigest, input.approvalRef]);
     return { status: "verified", revision: row.revision, verificationDigest, operationalAcceptance: "hold" };
@@ -180,13 +196,17 @@ async function availableKnowledge(query, tenantId) {
   return { entryIds: rows.map(row => row.entry_id) };
 }
 
-async function authorizeConnection(tenantId, request, providerBinding, env, query, sessionSchema) {
-  if (env.ACA_PILOT_READINESS_ENABLED !== "true") return true;
+async function isManaged(query, tenantId, env, row) {
+  const managed = JSON.parse(env.ACA_PILOT_MANAGED_TENANTS || "[]");
+  if (!Array.isArray(managed) || !managed.every(id => Number.isSafeInteger(id) && id > 0)) problem("invalid_pilot_mapping");
+  return managed.includes(tenantId) || !!(row ?? await latest(query, tenantId));
+}
+
+// Callers that can dispatch hold the tenant lock for this check and use.
+async function connectionGrant(tenantId, request, providerBinding, env, query, sessionSchema) {
   try {
-    const managed = JSON.parse(env.ACA_PILOT_MANAGED_TENANTS || "[]");
-    if (!Array.isArray(managed) || !managed.every(id => Number.isSafeInteger(id) && id > 0)) return false;
     const row = await latest(query, tenantId);
-    if (!managed.includes(tenantId) && !row) return true;
+    if (!await isManaged(query, tenantId, env, row ?? false)) return { managed: false };
     const approval = JSON.parse(env.ACA_PILOT_CONNECTION_AUTHORIZATIONS || "{}")?.[tenantId];
     if (!exact(approval, ["revision", "verificationDigest", "authorizationRef"]) ||
         typeof approval.verificationDigest !== "string" ||
@@ -196,13 +216,35 @@ async function authorizeConnection(tenantId, request, providerBinding, env, quer
     const value = row.requirements;
     if (request.workflowId !== value.workflow.id || request.workflowVersion !== value.workflow.version ||
         !value.integration.operations.includes(request.operation)) return false;
-    const check = await checkConfiguration(query, tenantId, value, env, true);
+    const check = await checkConfiguration(query, tenantId, value, env, true, true);
     if (!providerBinding || check.providerBinding !== providerBinding ||
         check.verificationDigest !== row.verification_digest ||
         (sessionSchema && check.schemaDigest !== digest(sessionSchema)) ||
         (check.scheduling.durableRecovery && env.ACA_SCHEDULING_RECOVERY_ENABLED !== "true")) return false;
-    return (await latest(query, tenantId))?.revision === row.revision;
-  } catch { return false; }
+    const revoked = await query("SELECT 1 FROM public.aca_pilot_dispatch_revocations WHERE tenant_id=$1 AND revision=$2",
+      [tenantId, row.revision]);
+    return revoked.rows.length ? null : { managed: true, revision: row.revision, verificationDigest: row.verification_digest };
+  } catch { return null; }
 }
 
-module.exports = { status, propose, verify, availableKnowledge, authorizeConnection };
+async function revoke(pool, tenantId, input) {
+  if (!exact(input, ["revision", "verificationDigest"]) || !Number.isSafeInteger(input.revision) ||
+      input.revision < 1 || typeof input.verificationDigest !== "string" || !/^[0-9a-f]{64}$/.test(input.verificationDigest)) {
+    problem("invalid_revision");
+  }
+  return withTenant(pool, tenantId, async query => {
+    const row = await latest(query, tenantId);
+    if (!row || row.revision !== input.revision || row.verification_digest !== input.verificationDigest) problem("revision_conflict");
+    await query(`INSERT INTO public.aca_pilot_dispatch_revocations(tenant_id,revision)
+      VALUES ($1,$2) ON CONFLICT DO NOTHING`, [tenantId, input.revision]);
+    return { revision: input.revision, dispatchAuthority: "revoked", operationalAcceptance: "hold" };
+  });
+}
+
+async function hasHistoricalVerification(query, tenantId, proof) {
+  const { rows } = await query(`SELECT 1 FROM public.aca_pilot_verifications
+    WHERE tenant_id=$1 AND revision=$2 AND verification_digest=$3`, [tenantId, proof.revision, proof.verificationDigest]);
+  return rows.length === 1;
+}
+
+module.exports = { status, propose, verify, revoke, availableKnowledge, connectionGrant, withTenant, lockTenant, isManaged, hasHistoricalVerification };

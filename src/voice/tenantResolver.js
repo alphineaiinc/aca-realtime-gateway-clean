@@ -31,6 +31,7 @@ function createTenantResolver({ query }) {
       if (phones.rows.length !== 1) return failure(phones.rows.length ? "AMBIGUOUS_NUMBER" : "UNKNOWN_NUMBER");
       const tenant = phones.rows[0];
       if (tenant.is_active !== true) return failure("INACTIVE_NUMBER");
+      if (require("./voiceLocale").isEvaluationOnlyVoiceLocale(tenant.preferred_lang)) return failure("VOICE_LOCALE_UNVERIFIED");
       if (!Number.isInteger(tenant.tenant_id) || tenant.tenant_id <= 0) return failure("INVALID_TENANT");
       const mappings = await query(`SELECT c.workflow_id, c.workflow_version, c.is_active,
           d.is_active AS definition_active, d.schema_json

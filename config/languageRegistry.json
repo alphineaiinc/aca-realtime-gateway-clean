@@ -5,6 +5,8 @@
     "en-IN": "English (India)",
     "en-AU": "English (Australia)",
     "en-ZA": "English (South Africa)",
+    "en-NG": "English (Nigeria)",
+    "pcm-NG": "Nigerian Pidgin",
     "es-ES": "Spanish (Spain)",
     "es-MX": "Spanish (Mexico)",
     "es-AR": "Spanish (Argentina)",
@@ -114,6 +116,10 @@
     "gn-PY": "Guarani (Paraguay)",
     "sm-WS": "Samoan (Samoa)",
     "mi-NZ": "Maori (New Zealand)"
+  },
+  "voiceEvaluationOnly": {
+    "en-NG": "Hosted recognition and synthesis for Nigerian English have not been verified",
+    "pcm": "Nigerian Pidgin has no verified live speech provider configuration"
   }
 }
 

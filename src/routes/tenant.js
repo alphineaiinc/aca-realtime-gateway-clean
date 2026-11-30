@@ -101,7 +101,7 @@ async function verifiedBusiness(req,res,next){
 }
 router.get("/requests", ingressRateLimit, loginLimit,verifiedBusiness,async(req,res)=>{
  try{
- const {rows}=await pool.query("SELECT id,workflow_id,intent,details,created_at FROM public.aca_customer_requests WHERE tenant_id=$1 ORDER BY id DESC LIMIT 100",[req.verifiedTenantId]);
+ const {rows}=await pool.query("SELECT id,workflow_id,intent,CASE WHEN intent='customer_support' THEN NULL ELSE details END AS details,created_at FROM public.aca_customer_requests WHERE tenant_id=$1 ORDER BY id DESC LIMIT 100",[req.verifiedTenantId]);
  res.set("Cache-Control","no-store");return res.json({ok:true,requests:rows});
  }catch{return res.status(500).json({ok:false,error:"internal_error"});}
 });
@@ -148,7 +148,7 @@ function pilotReadiness(action) {
     if (process.env.ACA_PILOT_READINESS_ENABLED !== "true") {
       return res.status(503).json({ ok: false, error: "pilot_readiness_unavailable" });
     }
-    if (action === "verify" && !hasOwnerAuthorization(req)) {
+    if (["verify", "revoke"].includes(action) && !hasOwnerAuthorization(req)) {
       return res.status(403).json({ ok: false, error: "owner_authorization_required" });
     }
     const readiness = require("../security/pilotReadiness");
@@ -172,6 +172,7 @@ router.get("/pilot/readiness", ingressRateLimit, requestLimit, verifiedBusiness,
 router.get("/pilot/readiness/knowledge", ingressRateLimit, requestLimit, verifiedBusiness, pilotReadiness("availableKnowledge"));
 router.post("/pilot/readiness", ingressRateLimit, requestLimit, verifiedBusiness, pilotReadiness("propose"));
 router.post("/pilot/readiness/verify", ingressRateLimit, requestLimit, verifiedBusiness, pilotReadiness("verify"));
+router.post("/pilot/readiness/revoke", ingressRateLimit, requestLimit, verifiedBusiness, pilotReadiness("revoke"));
 
 // Tenant staff can recover from a lost call or process without resending a mutation.
 router.get("/scheduling-transactions", ingressRateLimit, requestLimit, verifiedBusiness, async (req, res) => {

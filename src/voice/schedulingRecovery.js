@@ -50,24 +50,27 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
       if (!isValidatedRoutingContext(context) || !callPattern.test(context.callSid)) return uncertain;
       const { tenantId, callSid } = context;
       const providerBinding = provider.bindMutation(context, request, providerOptions.env ?? process.env);
-      const authorized = providerBinding && await provider.authorizePilotConnection(tenantId, request, providerBinding, providerOptions, context.schema);
       const claim = await withCall(tenantId, callSid, async (run) => {
         const row = (await run(byOperation, [tenantId, callSid, request.operation])).rows[0];
         if (row) return { row };
         if (recoveryOnly) return { outcome: uncertain };
         const pending = await run(byCall + " AND receipt IS NULL", [tenantId, callSid]);
         if (pending.rows.length) return { outcome: uncertain };
-        if (!authorized) return { outcome: { status: "not_configured" } };
+        if (!providerBinding) return { outcome: { status: "not_configured" } };
+        const grant = await provider.reservePilotGrant(context, request, providerBinding, run, providerOptions);
+        if (!grant) return { outcome: { status: "not_configured" } };
         if (request.quote && request.quote.expiresAt <= Date.now()) return { outcome: { status: "expired" } };
         const existing = await run("SELECT id FROM public.aca_customer_requests WHERE tenant_id=$1 AND call_sid=$2",
           [tenantId, callSid]);
         if (existing.rows.length) return { outcome: uncertain };
+        const id = randomUUID();
+        const payload = provider.serializeRecoveryContext(id, request, providerBinding, grant);
         const inserted = await run(`INSERT INTO public.aca_scheduling_transactions
           (id,tenant_id,call_sid,workflow_id,workflow_version,operation,idempotency_key,request_hash,provider_binding,payload)
           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-        [randomUUID(),tenantId,callSid,context.clusterId,context.workflowVersion,request.operation,
-          request.idempotencyKey,request.requestHash,providerBinding,JSON.stringify(request)]);
-        return { row: inserted.rows[0], first: true };
+        [id,tenantId,callSid,context.clusterId,context.workflowVersion,request.operation,
+          request.idempotencyKey,request.requestHash,providerBinding,payload]);
+        return { row: inserted.rows[0], first: true, managed: grant.managed };
       });
       if (claim.outcome) return claim.outcome;
       if (!claim.first) {
@@ -75,7 +78,8 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
         return await reconcileRow(tenantId, claim.row);
       }
       // The reservation commit must be acknowledged before any provider mutation.
-      const outcome = await provider.dispatchSchedulingReceipt(context, request, { ...providerOptions, providerBinding });
+      const pilotDispatchPermit = claim.managed ? provider.createPilotDispatchPermit(context, request, claim.row.id) : undefined;
+      const outcome = await provider.dispatchSchedulingReceipt(context, request, { ...providerOptions, providerBinding, pilotDispatchPermit });
       return await recordReceipt(tenantId, claim.row, outcome);
     } catch {
       return uncertain;

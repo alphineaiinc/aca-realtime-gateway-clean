@@ -32,7 +32,9 @@ async function getCommercialReadiness(pool, tenantId, month, rawConfig) {
         !(status === "owner_approved" && typeof approvalRef === "string" && /^[a-zA-Z0-9/_-]{1,100}$/.test(approvalRef))) {
       throw Error("INVALID_APPROVAL_STATUS");
     }
-    result.subscription = { monthlyCents: unsigned(monthlyCents).toString(), status, ...(approvalRef ? { approvalRef } : {}) };
+    // A configured reference is provenance to review, never proof of owner approval.
+    result.subscription = { monthlyCents: unsigned(monthlyCents).toString(),
+      status: status === "owner_approved" ? "approval_unverified" : status, ...(approvalRef ? { approvalRef } : {}) };
   }
   if (costs !== undefined) {
     const units = [["voice_seconds", costs.voiceSecondMicros], ["ai_tokens", costs.aiTokenMicros]];

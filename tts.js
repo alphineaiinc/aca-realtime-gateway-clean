@@ -621,6 +621,9 @@ async function synthesizeWithElevenLabs(text, langCode = "en-US", options = {}) 
  * Existing public interface preserved.
  */
 async function synthesizeSpeech(text, langCode = "en-US", options = {}) {
+  if (require("./src/voice/voiceLocale").isEvaluationOnlyVoiceLocale(langCode)) {
+    throw new Error("VOICE_LOCALE_UNVERIFIED");
+  }
   console.log("🎯 [tts] synthesizeSpeech ENTER", {
     file: __filename,
     provider: DEFAULT_TTS_PROVIDER,

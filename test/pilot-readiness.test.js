@@ -13,7 +13,7 @@ const { createTenantResolver } = require("../src/voice/tenantResolver");
 const { prepareSchedulingRequest, dispatchSchedulingReceipt } = require("../src/voice/schedulingProvider");
 const { createSchedulingRecovery } = require("../src/voice/schedulingRecovery");
 
-let db, router;
+let db, router, pool;
 const endpoints = JSON.stringify({ 7: "https://provider-seven.example.test/scheduling" });
 const env = { JWT_SECRET: "fixture-only-business-key", PROVISION_API_KEY: "fixture-only-owner-key",
   ACA_PILOT_MANAGED_TENANTS: "[7]", ACA_SCHEDULING_PROVIDER_ENDPOINTS: endpoints };
@@ -63,7 +63,7 @@ before(async () => {
   const filename = path.join(__dirname, "../src/routes/tenant.js");
   const actual = createRequire(filename);
   const module = { exports: {} };
-  const pool = { query: (...args) => db.query(...args),
+  pool = { query: (...args) => db.query(...args),
     connect: async () => ({ query: (...args) => db.query(...args), release() {} }) };
   vm.runInNewContext(fs.readFileSync(filename, "utf8"), {
     module, exports: module.exports, process: { env }, Buffer,
@@ -150,6 +150,7 @@ test("ACA050 validates the booking quote and recovery prerequisites offline", as
   env.ACA_PILOT_PROPOSED_SCHEDULING_ENDPOINTS = endpoints;
   assert.equal((await ownerVerify(7, first)).body.error, "recovery_not_prepared");
   await apply("draft_aca_scheduling_recovery.sql");
+  await apply("draft_aca_pilot_dispatch_fence.sql");
   assert.equal((await ownerVerify(7, first)).body.status, "verified");
   assert.equal((await invoke(7, "get")).body.operationalAcceptance, "hold");
   assert.equal((await db.query("SELECT count(*)::int AS n FROM aca_scheduling_transactions")).rows[0].n, 0);
@@ -159,6 +160,7 @@ test("ACA050 gates the existing adapter on separate authorization and detects te
   env.ACA_PILOT_READINESS_ENABLED = "true";
   if ((await invoke(7, "get")).body.status === "missing") {
     await apply("draft_aca_scheduling_recovery.sql");
+    await apply("draft_aca_pilot_dispatch_fence.sql");
     env.ACA_PILOT_PROPOSED_SCHEDULING_ENDPOINTS = endpoints;
     const proposal = (await propose(7, requirements(7))).body;
     assert.equal((await ownerVerify(7, proposal)).body.status, "verified");
@@ -168,7 +170,7 @@ test("ACA050 gates the existing adapter on separate authorization and detects te
   assert.equal(context.tenantId, 7);
   const request = prepareSchedulingRequest(context, "book", { date: "2026-12-05", time: "2 pm" });
   const calls = [];
-  const options = { env, readinessQuery: (...args) => db.query(...args), fetchImpl: (_url, message) => {
+  const options = { env, readinessPool: pool, readinessQuery: (...args) => db.query(...args), fetchImpl: (_url, message) => {
     calls.push(JSON.parse(message.body));
     const { tenantId, operation, idempotencyKey, requestHash } = request;
     return new Response(JSON.stringify({ tenantId, operation, idempotencyKey, requestHash,

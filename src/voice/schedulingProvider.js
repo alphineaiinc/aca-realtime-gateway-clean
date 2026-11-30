@@ -121,12 +121,50 @@ function schedulingRequirements(schema) {
   return { operations: [...operations].sort(), durableRecovery: configured.some(operation => mutations.has(operation)) };
 }
 
-function authorizePilotConnection(tenantId, request, binding, options = {}, sessionSchema) {
+function readinessQuery(options) {
+  return options.readinessQuery ?? ((text, values) => require("../db/pool").query({ text, values, query_timeout: 4000 }));
+}
+
+function pilotFenceConfigured(env) {
+  return env.ACA_PILOT_READINESS_ENABLED === "true" || !!env.ACA_PILOT_MANAGED_TENANTS;
+}
+
+async function reservePilotGrant(context, request, binding, query, options) {
   const env = options.env ?? process.env;
-  if (env.ACA_PILOT_READINESS_ENABLED !== "true") return true;
-  const query = options.readinessQuery ?? ((text, values) =>
-    require("../db/pool").query({ text, values, query_timeout: 4000 }));
-  return require("../security/pilotReadiness").authorizeConnection(tenantId, request, binding, env, query, sessionSchema);
+  if (!pilotFenceConfigured(env)) return { managed: false };
+  const readiness = require("../security/pilotReadiness");
+  await readiness.lockTenant(query, context.tenantId);
+  return readiness.connectionGrant(context.tenantId, request, binding, env, query, context.schema);
+}
+
+function serializeRecoveryContext(id, request, providerBinding, grant) {
+  const quote = request.quote;
+  return JSON.stringify({
+    receiptContextVersion: 1, id, tenantId: request.tenantId, callSid: request.callSid,
+    workflowId: request.workflowId, workflowVersion: request.workflowVersion,
+    operation: request.operation, requestHash: request.requestHash, idempotencyKey: request.idempotencyKey,
+    providerBinding,
+    ...(grant.managed ? { revision: grant.revision, verificationDigest: grant.verificationDigest } : {}),
+    ...(quote ? { quote: { quoteId: quote.quoteId, amount: quote.amount, currency: quote.currency } } : {}),
+  });
+}
+
+const dispatchPermits = new WeakMap();
+function createPilotDispatchPermit(context, request, id) {
+  const permit = {};
+  dispatchPermits.set(permit, { context, request, id });
+  return permit;
+}
+
+async function consumePilotDispatch(query, context, request, grant, binding, permit) {
+  const held = dispatchPermits.get(permit);
+  dispatchPermits.delete(permit);
+  if (held?.context !== context || held?.request !== request) return false;
+  const { rows } = await query(`SELECT payload FROM public.aca_scheduling_transactions
+    WHERE tenant_id=$1 AND id=$2 AND call_sid=$3 AND operation=$4 AND request_hash=$5 AND idempotency_key=$6
+      AND provider_binding=$7 AND receipt IS NULL`,
+  [context.tenantId, held.id, context.callSid, request.operation, request.requestHash, request.idempotencyKey, binding]);
+  return rows[0]?.payload === serializeRecoveryContext(held.id, request, binding, grant);
 }
 
 function matchesContext(context, request) {
@@ -139,19 +177,24 @@ function bindMutation(context, request, env) {
   return describeSchedulingEndpoint(context.tenantId, env);
 }
 
-async function postReceipt(endpoint, request, { fetchImpl = globalThis.fetch, timeoutMs = 4000 }) {
-  const response = await fetchImpl(endpoint, {
-    method: "POST",
-    redirect: "error",
-    signal: AbortSignal.timeout(timeoutMs),
-    headers: { "content-type": "application/json", "idempotency-key": request.idempotencyKey },
-    body: JSON.stringify(request),
+async function postReceipt(endpoint, request, { fetchImpl = globalThis.fetch, timeoutMs = 4000, dispatchSignal }) {
+  const timeout = AbortSignal.timeout(Math.min(timeoutMs, 4000));
+  const signal = dispatchSignal ? AbortSignal.any([dispatchSignal, timeout]) : timeout;
+  signal.throwIfAborted();
+  return require("./boundedVoiceStage").runVoiceStage(signal, async () => {
+    const response = await fetchImpl(endpoint, {
+      method: "POST",
+      redirect: "error",
+      signal,
+      headers: { "content-type": "application/json", "idempotency-key": request.idempotencyKey },
+      body: JSON.stringify(request),
+    });
+    if (response.status !== 200) {
+      void response.body?.cancel().catch(() => {});
+      return null;
+    }
+    return readReceipt(response.body);
   });
-  if (response.status !== 200) {
-    void response.body?.cancel().catch(() => {});
-    return null;
-  }
-  return readReceipt(response.body);
 }
 
 function validateReceipt(request, receipt) {
@@ -190,10 +233,25 @@ async function dispatchSchedulingReceipt(context, request, options = {}) {
     if (!endpoint || (options.providerBinding && options.providerBinding !== hash(endpoint.href))) {
       return { status: "not_configured" };
     }
-    if (!await authorizePilotConnection(context.tenantId, request, hash(endpoint.href), options, context.schema)) {
-      return { status: "not_configured" };
+    const env = options.env ?? process.env;
+    if (!pilotFenceConfigured(env) && !options.pilotDispatchPermit) {
+      return validateReceipt(request, await postReceipt(endpoint, request, options));
     }
-    return validateReceipt(request, await postReceipt(endpoint, request, options));
+    const readiness = require("../security/pilotReadiness");
+    const pool = options.readinessPool ?? require("../db/pool");
+    return await readiness.withTenant(pool, context.tenantId, async (query, dispatchSignal) => {
+      const binding = hash(endpoint.href);
+      const grant = await readiness.connectionGrant(context.tenantId, request, binding, env, query, context.schema);
+      if (!grant || (options.pilotDispatchPermit && !grant.managed) ||
+          (grant.managed && mutations.has(request.operation) &&
+            !await consumePilotDispatch(query, context, request, grant, binding, options.pilotDispatchPermit))) {
+        return { status: "not_configured" };
+      }
+      const currentEndpoint = configuredEndpoint(context.tenantId, env);
+      if (!currentEndpoint || hash(currentEndpoint.href) !== binding ||
+          (request.quote && request.quote.expiresAt <= Date.now())) return unconfirmed;
+      return validateReceipt(request, await postReceipt(endpoint, request, { ...options, dispatchSignal }));
+    });
   } catch {
     return unconfirmed;
   }
@@ -202,15 +260,29 @@ async function dispatchSchedulingReceipt(context, request, options = {}) {
 async function reconcileSchedulingReceipt(tenantId, row, options = {}) {
   try {
     const request = JSON.parse(row.payload);
-    const { requestHash, idempotencyKey, ...payload } = request;
-    if (request.tenantId !== tenantId || request.callSid !== row.call_sid ||
+    if (request.tenantId !== tenantId || row.tenant_id !== tenantId || request.callSid !== row.call_sid ||
         request.operation !== row.operation || !mutations.has(request.operation) ||
-        requestHash !== row.request_hash || hash(JSON.stringify(payload)) !== requestHash ||
-        idempotencyKey !== row.idempotency_key ||
-        hash(JSON.stringify([tenantId, request.callSid, request.operation])) !== idempotencyKey) return unconfirmed;
-    const endpoint = configuredEndpoint(tenantId, options.env ?? process.env);
-    if (!endpoint || hash(endpoint.href) !== row.provider_binding ||
-        !await authorizePilotConnection(tenantId, request, row.provider_binding, options)) return unconfirmed;
+        request.requestHash !== row.request_hash || request.idempotencyKey !== row.idempotency_key ||
+        hash(JSON.stringify([tenantId, request.callSid, request.operation])) !== request.idempotencyKey) return unconfirmed;
+    const env = options.env ?? process.env;
+    const endpoint = configuredEndpoint(tenantId, env);
+    if (!endpoint || hash(endpoint.href) !== row.provider_binding) return unconfirmed;
+    if (request.receiptContextVersion === 1) {
+      if (request.id !== row.id || request.providerBinding !== row.provider_binding ||
+          request.workflowId !== row.workflow_id || request.workflowVersion !== row.workflow_version) return unconfirmed;
+      if (Object.hasOwn(request, "revision")) {
+        if (!await require("../security/pilotReadiness").hasHistoricalVerification(readinessQuery(options), tenantId, request)) {
+          return unconfirmed;
+        }
+      } else if (pilotFenceConfigured(env) &&
+          await require("../security/pilotReadiness").isManaged(readinessQuery(options), tenantId, env)) return unconfirmed;
+    } else {
+      const { requestHash, idempotencyKey, ...payload } = request;
+      if (hash(JSON.stringify(payload)) !== requestHash ||
+          (pilotFenceConfigured(env) &&
+            await require("../security/pilotReadiness").isManaged(readinessQuery(options), tenantId, env))) return unconfirmed;
+    }
+    const { requestHash, idempotencyKey } = request;
     const lookup = { tenantId, operation: "reconcile", mutationOperation: request.operation, requestHash, idempotencyKey };
     return validateReceipt(request, await postReceipt(endpoint, lookup, options));
   } catch {
@@ -224,4 +296,4 @@ async function dispatchSchedulingRequest(context, request, options) {
   return (await dispatchSchedulingReceipt(context, request, options)).status;
 }
 
-module.exports = { prepareSchedulingRequest, dispatchSchedulingRequest, dispatchSchedulingReceipt, bindMutation, reconcileSchedulingReceipt, describeSchedulingEndpoint, schedulingRequirements, authorizePilotConnection };
+module.exports = { prepareSchedulingRequest, dispatchSchedulingRequest, dispatchSchedulingReceipt, bindMutation, reconcileSchedulingReceipt, describeSchedulingEndpoint, schedulingRequirements, reservePilotGrant, serializeRecoveryContext, createPilotDispatchPermit };

@@ -1680,6 +1680,10 @@ if (!safeReply) {
           if (getTenantVoiceProfile) {
             const profile = await getTenantVoiceProfile(tenantId, tenantLangCode);
             if (profile && profile.lang_code) {
+              if (require("../voice/voiceLocale").isEvaluationOnlyVoiceLocale(profile.lang_code)) {
+                guard.fail(1008, "Voice locale unavailable");
+                return;
+              }
               tenantLangCode = profile.lang_code;
               console.log("🌍 [twilio] Using tenant voice language:", {
                 tenantId,
