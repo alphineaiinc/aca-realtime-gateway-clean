@@ -1,0 +1,125 @@
+TAP version 13
+# Subtest: actual PostgreSQL subscription observations isolate tenants, reject ambiguous evidence and never grant access
+ok 1 - actual PostgreSQL subscription observations isolate tenants, reject ambiguous evidence and never grant access
+  ---
+  duration_ms: 4985.337705
+  type: 'test'
+  ...
+# Subtest: RB05 scoped Stripe financial lifecycle on isolated PostgreSQL
+    # Subtest: verified account and canonical tenant, customer, currency and mode bind exactly once
+    ok 1 - verified account and canonical tenant, customer, currency and mode bind exactly once
+      ---
+      duration_ms: 24.51922
+      type: 'test'
+      ...
+    # Subtest: webhook rejects connected accounts, context and modes and deduplicates simultaneous admission
+    ok 2 - webhook rejects connected accounts, context and modes and deduplicates simultaneous admission
+      ---
+      duration_ms: 250.895765
+      type: 'test'
+      ...
+    # Subtest: out-of-order concurrent replay keeps latest scoped evidence and denies wrong customer or currency
+    ok 3 - out-of-order concurrent replay keeps latest scoped evidence and denies wrong customer or currency
+      ---
+      duration_ms: 143.868518
+      type: 'test'
+      ...
+    # Subtest: cancellation and late stale events remain terminal, while resurrection is quarantined
+    ok 4 - cancellation and late stale events remain terminal, while resurrection is quarantined
+      ---
+      duration_ms: 66.805504
+      type: 'test'
+      ...
+    # Subtest: same-second conflicting states quarantine and a worker failure leaves durable data retryable
+    ok 5 - same-second conflicting states quarantine and a worker failure leaves durable data retryable
+      ---
+      duration_ms: 37.7241
+      type: 'test'
+      ...
+    # Subtest: invoice settlement requires account provenance and rollback leaves no partial settlement
+    ok 6 - invoice settlement requires account provenance and rollback leaves no partial settlement
+      ---
+      duration_ms: 62.675864
+      type: 'test'
+      ...
+    1..6
+ok 2 - RB05 scoped Stripe financial lifecycle on isolated PostgreSQL
+  ---
+  duration_ms: 987.274035
+  type: 'test'
+  ...
+# Subtest: signed inbox distinguishes exact replay from conflicting payloads
+ok 3 - signed inbox distinguishes exact replay from conflicting payloads
+  ---
+  duration_ms: 5662.834967
+  type: 'test'
+  ...
+# Subtest: binding requires matching local invoice tenant and amount
+ok 4 - binding requires matching local invoice tenant and amount
+  ---
+  duration_ms: 1.29039
+  type: 'test'
+  ...
+# Subtest: unmatched or duplicate binding rejected
+ok 5 - unmatched or duplicate binding rejected
+  ---
+  duration_ms: 0.409856
+  type: 'test'
+  ...
+# Subtest: invalid binding rejected before SQL
+ok 6 - invalid binding rejected before SQL
+  ---
+  duration_ms: 0.167191
+  type: 'test'
+  ...
+# Subtest: verified bound invoice settles and queues notification atomically
+ok 7 - verified bound invoice settles and queues notification atomically
+  ---
+  duration_ms: 1.504442
+  type: 'test'
+  ...
+# Subtest: unmatched invoice does not queue notification
+ok 8 - unmatched invoice does not queue notification
+  ---
+  duration_ms: 0.23974
+  type: 'test'
+  ...
+# Subtest: wrong currency or unpaid invoice cannot settle
+ok 9 - wrong currency or unpaid invoice cannot settle
+  ---
+  duration_ms: 0.203526
+  type: 'test'
+  ...
+# Subtest: test mode cannot settle actual invoices
+ok 10 - test mode cannot settle actual invoices
+  ---
+  duration_ms: 0.29268
+  type: 'test'
+  ...
+# Subtest: partial and out-of-band payments cannot settle
+ok 11 - partial and out-of-band payments cannot settle
+  ---
+  duration_ms: 1.078481
+  type: 'test'
+  ...
+# Subtest: verified provider invoice uses canonical binding
+ok 12 - verified provider invoice uses canonical binding
+  ---
+  duration_ms: 2.207428
+  type: 'test'
+  ...
+# Subtest: provider mismatches never reach database
+ok 13 - provider mismatches never reach database
+  ---
+  duration_ms: 0.926022
+  type: 'test'
+  ...
+1..13
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13115.653876
