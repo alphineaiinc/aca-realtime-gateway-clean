@@ -1,6 +1,6 @@
 // src/routes/partnerLegal.js
 const express = require("express");
-const jwt = require("jsonwebtoken");
+const { partnerAuth } = require("../auth/partnerAuth");
 const { generatePartnerTermsPDF, recordAcceptance } = require("../brain/utils/legalManager");
 const crypto = require("crypto");
 const fs = require("fs");
@@ -9,27 +9,21 @@ const router = express.Router();
 const ingressRateLimit = require('../security/ingressLimit').ingressLimit({ max: 30 });
 const sharedIpLimit = require('../middleware/postgresRateLimit').createPostgresRateLimiter({ pool: require('../db/pool'), scope: 'partner-legal-ip', max: 30, ipBased: true });
 
-function authenticate(req, res, next) {
-  try {
-    const auth = req.headers.authorization || "";
-    if (!auth.startsWith("Bearer ")) {
-      return res.status(401).json({ ok: false, error: "unauthorized" });
-    }
-
-    const token = auth.slice(7).trim();
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    req.user = decoded;
-    next();
-  } catch {
-    return res.status(401).json({ ok: false, error: "unauthorized" });
-  }
+function legalVersion() {
+  const version = process.env.LEGAL_CURRENT_VERSION;
+  return typeof version === "string" && /^\d+(?:\.\d+){0,3}$/.test(version) ? version : null;
 }
+
+router.use("/partner/legal", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 
 // Download current Partner Terms
 router.get("/partner/legal/download", ingressRateLimit, sharedIpLimit, async (req, res) => {
   try {
-    const version = process.env.LEGAL_CURRENT_VERSION || "1.0";
+    const version = legalVersion();
+    if (!version) return res.status(503).json({ ok: false, error: "agreement_version_unavailable" });
     const pdfPath = await generatePartnerTermsPDF(version);
 
     if (!fs.existsSync(pdfPath)) {
@@ -55,14 +49,15 @@ router.get("/partner/legal/download", ingressRateLimit, sharedIpLimit, async (re
 });
 
 // Record acceptance
-router.post("/partner/legal/accept", ingressRateLimit, sharedIpLimit, authenticate, async (req, res) => {
+router.post("/partner/legal/accept", ingressRateLimit, sharedIpLimit, partnerAuth, async (req, res) => {
   try {
-    const partner_id = req.user?.partner_id || null;
-    if (!partner_id) {
-      return res.status(403).json({ ok: false, error: "partner_required" });
+    const version = legalVersion();
+    if (!version) return res.status(503).json({ ok: false, error: "agreement_version_unavailable" });
+    if (req.body?.accepted !== true || req.body.version !== version) {
+      return res.status(400).json({ ok: false, error: "explicit_current_version_acceptance_required" });
     }
 
-    const version = process.env.LEGAL_CURRENT_VERSION || "1.0";
+    const partner_id = req.partner_id;
     const ip = req.ip || req.socket.remoteAddress || "";
     const signature = crypto.randomBytes(16).toString("hex");
 

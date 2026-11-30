@@ -17,7 +17,7 @@ test("ACA059 only an active partner with its own role and signing key enters par
     module, require: name => name === "jsonwebtoken" ? jwt : pool,
   });
   const token = (role, id = 7, key = keys.get(7), algorithm = "HS256") =>
-    jwt.sign({ partner_id: id, role }, key, { algorithm, expiresIn: "5m" });
+    jwt.sign({ partner_id: id, role, purpose: "partner_access" }, key, { algorithm, expiresIn: "5m" });
   async function check(authorization, expected) {
     const req = { headers: { authorization } };
     let status;
