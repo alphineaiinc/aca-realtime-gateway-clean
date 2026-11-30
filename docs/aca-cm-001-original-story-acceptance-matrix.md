@@ -1,0 +1,95 @@
+# ACA-CM-001 original story acceptance matrix
+
+Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 7178873594. ACA052 approved extension retained within existing story, not an extra denominator. Evidence candidate eeda7e77d4c7610ccb2ad920199fcf6f19dd8937, PR223 receipt 7266264225; master 7201588594; Windows 7209560682. R = restricted focused supporting evidence, P = provisional grouped evidence association requiring individual verification, H = outstanding or no demonstrated acceptance, U = unclassified. None implies full technical or operational acceptance. No individual full closure established by retrieved receipts; certified actual completion percentage indeterminate. Evidence classification counts {"R":10,"P":48,"H":27,"U":4}. Operational HOLD retained. 407 baseline passes, 326 broader passes with overlap, 23 SARIF, historical 2597/2641 separate. CAP001 CAD0, frozen candidates, Dec5/12/31, no activation or merge. Documentation-only commit does not transfer tested SHA evidence.
+
+| Story | Original requirement | Technical evidence | Operational acceptance | Reference / limitation |
+|---|---|---|---|---|
+| ACA-001 | Audit the complete current repository. | U | HOLD / not established | No individual acceptance evidence retrieved |
+| ACA-002 | Verify GitHub, Render deployment, and runtime configuration. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-003 | Audit infrastructure dependencies and unnecessary services. | U | HOLD / not established | No individual acceptance evidence retrieved |
+| ACA-004 | Establish baseline smoke tests and reproducible test calls. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-005 | Document the current application architecture. | U | HOLD / not established | No individual acceptance evidence retrieved |
+| ACA-006 | Fix premature dispatch. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-007 | Verify transcript buffering. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-008 | Improve end-of-turn and silence detection. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-009 | Verify caller interruption/barge-in. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-010 | Verify playback locks. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-011 | Prevent duplicate dispatch and overlapping events. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-012 | Measure and optimize conversation latency. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-013 | Verify dynamic required-slot schemas. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-014 | Normalize slot names and aliases. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-015 | Fix phone-number accumulation edge cases. | R | HOLD / not established | callback/AC14 46332945706 |
+| ACA-016 | Prevent repeated questions. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-017 | Support caller corrections. | R | HOLD / not established | PR223 7266264225 |
+| ACA-018 | Validate dates, times, and time zones. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-019 | Verify workflow state transitions. | R | HOLD / not established | PR223 7266264225 |
+| ACA-020 | Implement clarification and recovery behavior. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-021 | Verify confirmation summaries. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-022 | Support yes/no/corrections during confirmation. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-023 | Verify booking and request persistence. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-024 | Prevent duplicate transactions. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-025 | Integrate authoritative availability checking where needed. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-026 | Support cancellation and rescheduling where configured. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-027 | Implement customer/business notifications. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-028 | Verify successful completion state. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-029 | Repair tenant resolution. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-030 | Remove reliance on the clinic testing fallback. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-031 | Enforce tenant data isolation. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-032 | Audit existing business cluster schemas. | R | HOLD / not established | PR223 7266264225 |
+| ACA-033 | Build tenant-specific configuration loading. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-034 | Handle unknown tenants safely. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-035 | Validate business configurations. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-036 | Collect pilot business requirements. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-037 | Configure the pilot's knowledge and workflows. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-038 | Connect actual availability/pricing sources where required. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-039 | Configure booking or staff handoff. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-040 | Configure human escalation. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-041 | Conduct real-world pilot calls. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-042 | Measure performance and business outcomes. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-043 | Verify Nigerian telephony availability and routing. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-044 | Support international phone-number normalization. | R | HOLD / not established | AC14 46332945706 |
+| ACA-045 | Test Nigerian English recognition. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-046 | Evaluate Nigerian Pidgin support. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-047 | Handle poor connections and call disconnections. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-048 | Optimize speech quality and cost. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-049 | Define reusable integration interfaces. | U | HOLD / not established | No individual acceptance evidence retrieved |
+| ACA-050 | Connect the first pilot's operational system. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-051 | Implement notifications. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-052 | Evaluate WhatsApp Business integration. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-053 | Handle integration failures and retries. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-054 | Audit existing dashboard functionality. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-055 | Implement tenant onboarding. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-056 | Build business knowledge/configuration management. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-057 | Display call history and summaries. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-058 | Display bookings, requests, and leads. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-059 | Implement user roles and permissions. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-060 | Add operational analytics. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-061 | Audit credentials and secrets. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-062 | Secure Twilio webhooks and API endpoints. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-063 | Enforce tenant-level authorization. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-064 | Define data retention and recording policies. | R | HOLD / not established | PR221 cca66d05742579271e8034720b05e0e8a79816ce |
+| ACA-065 | Review applicable privacy requirements, including Nigeria. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-066 | Handle external provider and database failures. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-067 | Add abuse prevention and spending controls. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-068 | Implement backup and recovery. | R | HOLD / not established | PR221 cca66d05742579271e8034720b05e0e8a79816ce |
+| ACA-069 | Unit-test voice turn-taking. | R | HOLD / not established | PR223 7266264225 |
+| ACA-070 | Test workflow state transitions. | R | HOLD / not established | PR223 7266264225 |
+| ACA-071 | Test tenant isolation. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-072 | Build end-to-end conversation tests. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-073 | Implement deployment checks. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-074 | Add monitoring and alerts. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-075 | Establish rollback procedures. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-076 | Conduct pilot acceptance testing. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-077 | Calculate real operating costs. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-078 | Define subscription pricing. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-079 | Integrate a suitable payment provider. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-080 | Implement subscription lifecycle. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-081 | Prepare commercial agreements. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-082 | Build product demonstrations. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-083 | Establish customer support operations. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-084 | Validate additional business industries. | R | HOLD / not established | PR223 7266264225 |
+| ACA-085 | Evaluate target African countries. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-086 | Expand supported languages. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-087 | Develop reseller/partner onboarding. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
+| ACA-088 | Improve scalability and regional deployment options. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-089 | Measure expansion readiness. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
