@@ -102,6 +102,9 @@ test("ACA077/078 reads verified tenant usage, exact costs and separately approve
   assert.equal((await invoke(router, "post", "/generate", { authorization: business(7) })).code, 503);
   assert.equal((await invoke(router, "post", "/pay", { authorization: business(7) })).code, 410);
   assert.ok(sql.every(statement => /^SELECT/.test(statement)));
+  await db.exec("INSERT INTO analytics_events (tenant_id,event_type,quantity,unit,created_at) " +
+    "VALUES (7,'ACA_VERIFIED_USAGE',0.001,'voice_seconds','2026-11-25')");
+  assert.equal((await read(business(7))).code, 503);
 });
 
 test("ACA082 requires a separately signed synthetic token and runs a fixture without tenant or provider access", async () => {

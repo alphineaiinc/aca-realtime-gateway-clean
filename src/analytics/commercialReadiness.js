@@ -40,7 +40,9 @@ async function getCommercialReadiness(pool, tenantId, month, rawConfig) {
     const usage = await summarizeUsage(pool, { tenantId, ...period });
     let total = 0n;
     const lines = rates.map(([unit, rate]) => {
-      const quantity = unsigned(usage[unit]);
+      // The existing NUMERIC usage ledger returns integral metering at its stored scale.
+      const metered = usage[unit];
+      const quantity = unsigned(typeof metered === "string" ? metered.replace(/\.0+$/, "") : metered);
       const subtotal = rate * quantity;
       total += subtotal;
       return { unit, quantity: quantity.toString(), unitRateMicros: rate.toString(), subtotalMicros: subtotal.toString() };
