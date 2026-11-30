@@ -1291,3 +1291,30 @@ test("ACA021/022 reads back a corrected name before saving and withdraws rejecte
     controller.handleCallEnded(context.callSid);
   }
 });
+
+test("ACA016 repeated non-answers do not replay the same field question", async () => {
+  const f = fixture();
+  const controller = isolated("src/voice/sessionController.js", {
+    "./workflowReplyComposer": { composeReply: async () => ({ reply_text: "What would you like help with?" }) },
+    "./workflowExtractor": { extractWorkflowTurn: async ({ utterance }) => ({
+      intent: "capture_request",
+      slot_updates: utterance === "I need a callback" ? { request: "I need a callback" } : {},
+    }) },
+  });
+  const context = await f.resolve({ calledNumber: "+14165550101", callSid: call(1616), accountSid: account });
+  controller.handleCallStarted(context.callSid, { routingContext: context });
+  const turn = transcript => controller.handleCallerTurn({ callSid: context.callSid, transcript });
+  try {
+    const first = await turn("I am not sure");
+    assert.equal(first.lastAskedSlot, "request");
+    const clarification = await turn("I am not sure");
+    assert.notEqual(clarification.replyText, first.replyText);
+    assert.equal(clarification.lastAskedSlot, "request");
+    const repeated = await turn("I am not sure");
+    assert.equal(repeated.shouldSpeak, false);
+    assert.deepEqual({ ...store.getSession(context.callSid).slots }, {});
+    assert.equal((await turn("I need a callback")).replyType, "confirmation");
+  } finally {
+    controller.handleCallEnded(context.callSid);
+  }
+});

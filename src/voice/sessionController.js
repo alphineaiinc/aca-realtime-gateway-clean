@@ -1375,6 +1375,11 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
     return require("./boundedVoiceStage").runVoiceStage(stage, () => work(stage));
   };
   const utterance = normalizeText(transcript);
+  const previousCallerText = session.lastCallerText;
+  const previousAskedSlot = session.lastAskedSlot;
+  const previousSlots = session.slots;
+  const lastTurnClarified = session.repeatedSlotClarified;
+  session.repeatedSlotClarified = false;
   session.lastCallerText = utterance;
   // An explicit confirmation applies to the scheduling snapshot that was read back.
   if (session.schedulingTurn) {
@@ -1768,6 +1773,18 @@ if (coreComplete && session.requiredSlots.includes("name") && !has("name")) {
     clusterId: session.clusterId,
   };
 }
+
+  if (session.lastAskedSlot && session.lastAskedSlot === previousAskedSlot &&
+      require("node:util").isDeepStrictEqual(previousSlots, session.slots)) {
+    session.repeatedSlotClarified = true;
+    if (utterance === previousCallerText && lastTurnClarified) {
+      return { shouldSpeak: false, replyText: "", replyType: "noop" };
+    }
+    const replyText = getPremiumRecoveryLine("generic", session);
+    session.lastAssistantReply = replyText;
+    pushRecentTurn(session, "assistant", replyText);
+    return { shouldSpeak: true, replyText, replyType: "repair", lastAskedSlot: session.lastAskedSlot };
+  }
 
   let replyText;
   try {
