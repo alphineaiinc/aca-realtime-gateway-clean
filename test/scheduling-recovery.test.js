@@ -176,7 +176,8 @@ test("durable recovery admits a single mutation and atomically queues only a rev
     JOIN aca_request_outbox o ON r.id=o.request_id AND r.tenant_id=o.tenant_id
     WHERE t.id=$1`, [transaction.id]);
   assert.deepEqual(rows, [{ intent: "scheduling_recovery_review", delivered_at: null, receipt: null, details: {
-    transaction_id: transaction.id, operation: "cancel", instruction: "Verify outcome only. Do not repeat the transaction.",
+    transaction_id: transaction.id, provider_reference: request.idempotencyKey,
+    operation: "cancel", instruction: "Verify outcome only. Do not repeat the transaction.",
   } }]);
   assert.equal(mutations, 1);
 });

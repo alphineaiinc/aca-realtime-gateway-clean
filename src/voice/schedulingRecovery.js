@@ -105,7 +105,10 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
       const requestId = await enqueueCustomerRequest({
         tenantId, callSid: current.call_sid, clusterId: current.workflow_id, workflowVersion: current.workflow_version,
       }, "scheduling_recovery_review", {
-        transaction_id: current.id, operation: current.operation, instruction: "Verify outcome only. Do not repeat the transaction.",
+        transaction_id: current.id,
+        provider_reference: current.idempotency_key,
+        operation: current.operation,
+        instruction: "Verify outcome only. Do not repeat the transaction.",
       }, run);
       await run("UPDATE public.aca_scheduling_transactions SET review_request_id=$3 WHERE tenant_id=$1 AND id=$2",
         [tenantId, current.id, requestId]);
