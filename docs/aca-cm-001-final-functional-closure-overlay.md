@@ -1,6 +1,6 @@
 # ACA-CM-001 final functional closure evidence overlay
 
-The runtime candidate is `8ee38f774fbc6298a60038b77a41dc263e3cfe99` on `aca-cm-001-final-functional-closure`, based directly on the permanent matrix `5fd82411b282bf95380ac0dcc86d4bd88e42b7c9`. The original integrated runtime `6e61fdecbc3df6311a3e05444f13518b26b957b1` differs from that matrix only in five documentation files. The original acceptance and infrastructure receipts are `c1bddbf119df997f15e24381ece478454c5c0936` and `72d9a64e44d8642cf2ef4118697133645d1a8bd5`. See the [release architecture and audit](aca-cm-001-successor-architecture-audit.md).
+The runtime candidate is `bd6c7f76c06bb30372c6e16718a93370a8b6b047` on `aca-cm-001-final-functional-closure`, based directly on the permanent matrix `5fd82411b282bf95380ac0dcc86d4bd88e42b7c9`. The original integrated runtime `6e61fdecbc3df6311a3e05444f13518b26b957b1` differs from that matrix only in five documentation files. The original acceptance and infrastructure receipts are `c1bddbf119df997f15e24381ece478454c5c0936` and `72d9a64e44d8642cf2ef4118697133645d1a8bd5`. See the [release architecture and audit](aca-cm-001-successor-architecture-audit.md).
 
 ## Individual dispositions
 
@@ -15,7 +15,7 @@ The work below establishes scoped behavior on the runtime SHA. Independent and o
 | ACA021 | Functional correction in `src/voice/sessionController.js`. | `test/voice-routing.test.js` exercises current authoritative configured fields and a corrected name, excludes the superseded name and observes no write before confirmation. Broader summaries and localization remain open. |
 | ACA022 | Functional correction in `src/voice/sessionController.js`. | The same focused test exercises decline, a subsequent yes without authority, correction and a fresh confirmed write. Existing configured scheduling and 13 workflow-correction regressions passed. Full workflow-by-workflow confirmation coverage remains open. |
 | ACA028 | Evidence-only advancement on durable intake completion. | The caller-turn fixture observes a failed save and verifies failure wording and zero writes before an explicit retry. Affected scheduling cases verify bound availability, cancel/reschedule acknowledgements and durable staff handoff. Separate payment and notification completion paths and hosted terminal-provider outcomes remain open. |
-| ACA054 | Evidence-only route/source audit with identified functional gaps. | Architecture audit compares `index.js` mounts with dashboard assets and endpoints. Legacy admin backing routes and the invoice UI endpoint differ from the runtime. The existing isolated admin test receipt is component-only. Full browser and deployment availability remain open. |
+| ACA054 | Route audit and functional correction to the billing dashboard. | The architecture audit compares `index.js` mounts with dashboard assets and endpoints. The billing script previously failed to parse and referenced missing invoice routes. The focused DOM fixture checks parsing, rendering the ledger amount and authenticated calls to the existing history and private document routes. Legacy admin backing routes, full browser and deployment availability remain open. |
 | ACA057 | Functional restoration of the approved metering-based history and request status summary. Propose R on this overlay. | `test/aca-final-call-history.test.js` mounts the current tenant router and uses embedded PostgreSQL to check same call ID across two tenants, denied overrides and inactive or wrong-purpose tokens, minimized response, no-store and database failure. `test/business-dashboard-session.test.js` checks stale-account suppression, history unavailable state and logout clearing. Historical basis `e76c634b`, `eec55b16`, `21ee4d8e`. Only metered Twilio-shaped records are covered. |
 | ACA059 | Functional hardening of `src/auth/partnerAuth.js`. | `test/aca-final-partner-access.test.js` checks active role, partner-key binding, algorithm and denial after deactivation. Tenant membership denial is exercised on the history route. A consistent staff/admin/partner matrix across legacy payout/legal and other APIs remains open. |
 | ACA080 | Functional restoration of prior read-only subscription event observations in `src/brain/subscriptionOverview.js` and the authenticated billing router. | `test/aca-final-subscription-observation.test.js` uses embedded PostgreSQL for ownership separation, duplicate-time ambiguity, malformed times, cancellation ordering, connected/test account exclusion and absence of entitlements. Historical webhook source evidence covers event-ID claiming. Authorized lifecycle transitions, action reconciliation, and full route/provider lifecycle acceptance remain open. |
@@ -23,7 +23,7 @@ The work below establishes scoped behavior on the runtime SHA. Independent and o
 
 ## Focused executions
 
-Node v24.22.3, locked PGlite 0.5.16, in-process providers and loopback fixtures only. The initial affected run ended at 24/25 when an existing cancellation fixture checked the provider call before its asynchronous readiness query had yielded. The fixture now waits for its synthetic callback before checking coalescing. The exact candidate run passed **26/26**, zero failures or skips. JavaScript syntax checks on every changed JavaScript file and `git diff --check 5fd82411 HEAD` passed. Inventories below remain historical and separate.
+Node v24.22.3, locked PGlite 0.5.16, in-process providers and loopback fixtures only. The initial affected run ended at 24/25 when an existing cancellation fixture checked the provider call before its asynchronous readiness query had yielded. The fixture now waits for its synthetic callback before checking coalescing. The shared runtime run at `8ee38f774fbc6298a60038b77a41dc263e3cfe99` passed **26/26**, zero failures or skips. The only subsequent runtime change is the billing dashboard HTML. The new billing dashboard test passed **1/1** at `bd6c7f76c06bb30372c6e16718a93370a8b6b047`, after reproducing the original parse error. The 26 assertions were reused because their source and dependencies did not change. JavaScript syntax checks on every changed JavaScript file and `git diff --check 5fd82411 HEAD` passed. Inventories below remain historical and separate.
 
 ```sh
 env -u DATABASE_URL -u STRIPE_SECRET_KEY -u STRIPE_WEBHOOK_SECRET -u TWILIO_AUTH_TOKEN \
@@ -33,6 +33,8 @@ env -u DATABASE_URL -u STRIPE_SECRET_KEY -u STRIPE_WEBHOOK_SECRET -u TWILIO_AUTH
   test/aca-final-call-history.test.js test/business-dashboard-session.test.js \
   test/aca-final-subscription-observation.test.js test/aca-final-partner-access.test.js
 ```
+
+The billing dashboard check ran with `node --test --test-isolation=none test/aca-final-billing-dashboard.test.js`.
 
 ## Changed files and rollback
 
@@ -44,6 +46,7 @@ env -u DATABASE_URL -u STRIPE_SECRET_KEY -u STRIPE_WEBHOOK_SECRET -u TWILIO_AUTH
 | `f1bf3c5b` | `src/routes/billing.js`, `src/brain/subscriptionOverview.js`, `test/aca-final-subscription-observation.test.js` expose tenant-bound observations of existing events. |
 | `999f68ae`, `8ee38f77` | `test/voice-routing.test.js` adds failed-save assertions and makes the synthetic provider coalescing test wait for its callback. |
 | `cff8a61e` | `src/auth/partnerAuth.js`, `test/aca-final-partner-access.test.js` enforce the existing partner credential boundary. |
+| `bd6c7f76` | `public/dashboard/billing.html`, `test/aca-final-billing-dashboard.test.js` fix invoice rendering and connect the existing private ledger endpoints. |
 
 There are no successor migrations or lockfile changes. History reads the existing analytics and customer request tables. The subscription projection reads the existing inbox and customer identity draft schema and returns 503 when missing. Partner access uses the existing `partners.status` field. Rollback to the matrix source needs no schema reversal for these changes and removes these read paths and guards. Integrated deployment rollback still requires suspending provider dispatch, retaining enrollment, claims, revocations, receipts and original provider bindings, then verifying restored data and configuration before re-enablement. The security impact is limited to tenant-scoped reads and stricter partner checks plus conversational authority handling. Exact-successor scan and independent clearance remain open.
 
