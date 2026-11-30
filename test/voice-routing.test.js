@@ -679,6 +679,7 @@ test("ACA026 dispatches only configured and confirmed changes, with stable retry
     assert.equal(requests.length, 1);
     const first = turn(cancel, "yes");
     const duplicate = turn(cancel, "yes");
+    await untilVoice(() => typeof release === "function");
     assert.equal(requests.length, 2);
     release();
     assert.equal((await first).replyType, "scheduling_cancelled");
