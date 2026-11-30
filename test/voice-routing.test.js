@@ -544,22 +544,74 @@ function schedulingSchema(operation) {
 
 const absentPilotStorage = async () => ({ rows: [{ has_revisions: false, has_enrollments: false }] });
 
+function syntheticOptions(context, request, options) {
+  if (!["book", "cancel", "reschedule"].includes(request.operation)) return options;
+  const provider = require("../src/voice/schedulingProvider");
+  const id = "synthetic-transport-claim";
+  const binding = provider.describeSchedulingEndpoint(context.tenantId, options.env);
+  const query = async sql => sql.includes("SELECT payload")
+    ? { rows: [{ payload: provider.serializeRecoveryContext(id, request, binding, { managed: false }) }] }
+    : absentPilotStorage();
+  return { ...options, dispatchPermit: provider.createDispatchPermit(context, request, id, query) };
+}
+
+const fixtureEndpoints = JSON.stringify({
+  7: "https://seven.example.test/schedule", 9: "https://nine.example.test/schedule",
+});
+function transportOptions(dispatch, endpoints = fixtureEndpoints) {
+  return {
+    readinessQuery: absentPilotStorage,
+    env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: endpoints },
+    fetchImpl: (url, options) => dispatch(url, options, JSON.parse(options.body)),
+  };
+}
+
 function syntheticScheduling(dispatch) {
   const { dispatchSchedulingRequest } = require("../src/voice/schedulingProvider");
-  return (context, request) => dispatchSchedulingRequest(context, request, {
-    readinessQuery: absentPilotStorage,
-    env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: JSON.stringify({
-      7: "https://seven.example.test/schedule",
-      9: "https://nine.example.test/schedule",
-    }) },
-    fetchImpl: (url, options) => dispatch(url, options, JSON.parse(options.body)),
-  });
+  return (context, request) => dispatchSchedulingRequest(context, request,
+    syntheticOptions(context, request, transportOptions(dispatch)));
+}
+
+function syntheticRecovery(t, providerOptions) {
+  let pending;
+  const prepared = new Map();
+  function load() {
+    if (!pending) {
+      const { PGlite } = require("@electric-sql/pglite");
+      const db = new PGlite();
+      t.after(() => db.close());
+      pending = (async () => {
+        await db.exec("CREATE TABLE public.master_tenants (id integer PRIMARY KEY); INSERT INTO master_tenants VALUES (7),(9)");
+        for (const file of ["007_secure_voice_routing.sql", "009_customer_requests.sql", "draft_aca_scheduling_recovery.sql",
+          "draft_aca_pilot_readiness.sql", "draft_aca_pilot_dispatch_fence.sql", "draft_aca_integrated_dispatch_acceptance.sql",
+          "draft_aca_rb06_scheduling_execution.sql"]) {
+          await db.exec(fs.readFileSync(path.join(__dirname, "../migrations", file), "utf8"));
+        }
+        const { createSchedulingRecovery } = require("../src/voice/schedulingRecovery");
+        const recovery = createSchedulingRecovery({
+          query: db.query.bind(db), transact: work => db.transaction(tx => work(tx.query.bind(tx))), providerOptions,
+        });
+        return { db, recovery };
+      })();
+    }
+    return pending;
+  }
+  async function submit(context, request, options) {
+    const { db, recovery } = await load();
+    const key = JSON.stringify([context.clusterId, context.workflowVersion]);
+    if (!prepared.has(key)) prepared.set(key, db.query(
+      "INSERT INTO voice_workflow_definitions VALUES ($1,$2,$3,true) ON CONFLICT DO NOTHING",
+      [context.clusterId, context.workflowVersion, JSON.stringify(context.schema)]));
+    await prepared.get(key);
+    return recovery.submit(context, request, options);
+  }
+  return { submit, escalateCall: async (...args) => (await load()).recovery.escalateCall(...args) };
 }
 
 function schedulingReceipt(request, status, overrides = {}) {
   const { tenantId, operation, requestHash, idempotencyKey } = request;
-  return new Response(JSON.stringify({ tenantId, operation, requestHash, idempotencyKey,
-    receiptId: "synthetic-receipt", status, ...overrides }));
+  return new Response(JSON.stringify({ tenantId, operation: request.mutationOperation ?? operation, requestHash, idempotencyKey,
+    receiptId: "synthetic-receipt", status, schedule: request.schedule, ...overrides }));
 }
 
 test("ACA025 routes final voice confirmation to its tenant's availability provider and speaks only the acknowledged outcome", async () => {
@@ -629,7 +681,7 @@ test("ACA025 routes final voice confirmation to its tenant's availability provid
   }
 });
 
-test("ACA026 dispatches only configured and confirmed changes, with stable retry and matching acknowledgements", async () => {
+test("ACA026 dispatches only configured and confirmed changes, with read-only recovery and matching acknowledgements", async t => {
   const f = fixture();
   for (const [tenant, operation] of [[7, "cancel"], [9, "reschedule"]]) {
     f.workflows.get(tenant)[0].schema_json = schedulingSchema(operation);
@@ -638,7 +690,7 @@ test("ACA026 dispatches only configured and confirmed changes, with stable retry
   const requests = [];
   let effects = 0;
   let release;
-  const dispatch = syntheticScheduling(async (_url, _options, request) => {
+  const options = transportOptions(async (_url, _options, request) => {
     requests.push(request);
     if (request.operation === "reschedule") return schedulingReceipt(request, "rescheduled");
     if (requests.length === 1) {
@@ -652,8 +704,9 @@ test("ACA026 dispatches only configured and confirmed changes, with stable retry
   const controller = isolated("src/voice/sessionController.js", {
     "./workflowReplyComposer": { composeReply: () => { throw new Error("Unexpected reply composition"); } },
     "./schedulingTurn": isolated("src/voice/schedulingTurn.js", {
-      "./schedulingProvider": { prepareSchedulingRequest, dispatchSchedulingRequest: dispatch },
-    }),
+      "./schedulingProvider": { prepareSchedulingRequest, dispatchSchedulingRequest },
+      "./schedulingRecovery": syntheticRecovery(t, options),
+    }, { ACA_SCHEDULING_RECOVERY_ENABLED: "true" }),
     "./workflowExtractor": { extractWorkflowTurn: async ({ utterance }) => ({
       intent: utterance.includes("reschedule") ? "reschedule" : "cancel",
       slot_updates: utterance.includes("details") ? { reference: "TEST-BOOKING", date: "2026-12-05", time: "4:30 pm" } : {},
@@ -685,7 +738,9 @@ test("ACA026 dispatches only configured and confirmed changes, with stable retry
     release();
     assert.equal((await first).replyType, "scheduling_cancelled");
     assert.equal((await duplicate).replyType, "scheduling_cancelled");
-    assert.deepEqual(requests[0], requests[1]);
+    assert.equal(requests[1].operation, "reconcile");
+    assert.equal(requests[1].requestHash, requests[0].requestHash);
+    assert.equal(requests[1].idempotencyKey, requests[0].idempotencyKey);
     assert.equal(effects, 1);
     assert.equal((await turn(reschedule, "yes")).replyType, "scheduling_rescheduled");
     assert.equal(requests[2].tenantId, 9);
@@ -729,7 +784,7 @@ test("provider failures and unmatched receipts cannot acknowledge any scheduling
   assert.equal(await syntheticScheduling((_url, _options, body) =>
     schedulingReceipt(body, "rejected"))(context, request), "rejected");
   let aborted = false;
-  assert.equal(await dispatchSchedulingRequest(context, request, {
+  assert.equal(await dispatchSchedulingRequest(context, request, syntheticOptions(context, request, {
     readinessQuery: absentPilotStorage,
     env: { ACA_SCHEDULING_PROVIDER_ENDPOINTS: '{"7":"https://seven.example.test/schedule"}' },
     timeoutMs: 25,
@@ -741,7 +796,7 @@ test("provider failures and unmatched receipts cannot acknowledge any scheduling
         reject(signal.reason);
       }, { once: true });
     }),
-  }), "unconfirmed");
+  })), "unconfirmed");
   assert.equal(aborted, true);
 });
 
@@ -756,7 +811,7 @@ const providerQuote = () => ({
   quoteId: "quote-1", amount: "125.50", currency: "CAD", expiresAt: Date.now() + 60_000,
 });
 
-function commercialSchedulingController(operation, fetchImpl, {
+function commercialSchedulingController(t, operation, fetchImpl, {
   endpoints = { 7: "https://seven.example.test/schedule", 9: "https://nine.example.test/schedule" },
   requestQuery,
 } = {}) {
@@ -771,13 +826,14 @@ function commercialSchedulingController(operation, fetchImpl, {
       ...provider,
       dispatchSchedulingReceipt: (context, request) => provider.dispatchSchedulingReceipt(context, request, providerOptions),
     },
+    "./schedulingRecovery": syntheticRecovery(t, providerOptions),
     "./confirmedRequestStore": {
       saveConfirmedRequest: (context, intent, slots) => {
         assert.ok(requestQuery, "unexpected staff request");
         return require("../src/voice/confirmedRequestStore").saveConfirmedRequest(context, intent, slots, requestQuery);
       },
     },
-  });
+  }, { ACA_SCHEDULING_RECOVERY_ENABLED: "true" });
   return isolated("src/voice/sessionController.js", {
     "./schedulingTurn": schedulingTurn,
     "./workflowReplyComposer": { composeReply: () => { throw new Error("unexpected model-composed scheduling reply"); } },
@@ -789,11 +845,11 @@ function commercialSchedulingController(operation, fetchImpl, {
   });
 }
 
-test("ACA038 binds authoritative pricing to the tenant, intent and quoted details", async () => {
+test("ACA038 binds authoritative pricing to the tenant, intent and quoted details", async t => {
   const f = fixture();
   for (const tenant of [7, 9]) f.workflows.get(tenant)[0].schema_json = commercialSchedulingSchema("quote");
   const requests = [];
-  const controller = commercialSchedulingController("quote", (url, request) => {
+  const controller = commercialSchedulingController(t, "quote", (url, request) => {
     requests.push({ request, host: url.hostname });
     return schedulingReceipt(request, "available", { ...providerQuote(), tenantId: 7 });
   });
@@ -822,11 +878,11 @@ test("ACA038 binds authoritative pricing to the tenant, intent and quoted detail
   }
 });
 
-test("ACA039 sends the quoted booking from the Twilio path only after caller confirmation", async () => {
+test("ACA039 sends the quoted booking from the Twilio path only after caller confirmation", async t => {
   const f = fixture();
   f.workflows.get(7)[0].schema_json = commercialSchedulingSchema("book");
   const calls = [];
-  const controller = commercialSchedulingController("book", (_url, request, options) => {
+  const controller = commercialSchedulingController(t, "book", (_url, request, options) => {
     calls.push(request);
     assert.equal(options.headers["idempotency-key"], request.idempotencyKey);
     if (request.operation === "quote") return schedulingReceipt(request, "available", providerQuote());
@@ -879,24 +935,25 @@ test("ACA039 sends the quoted booking from the Twilio path only after caller con
   }
 });
 
-test("ACA039 pins a booking with a mismatched price acknowledgement and coalesces explicit retry", async () => {
+test("ACA039 pins a booking with a mismatched price acknowledgement and coalesces explicit retry", async t => {
   const f = fixture();
   f.workflows.get(7)[0].schema_json = commercialSchedulingSchema("book");
   const commits = new Map();
   const attempts = [];
   let release;
-  const controller = commercialSchedulingController("book", async (_url, request) => {
+  const controller = commercialSchedulingController(t, "book", async (_url, request) => {
     if (request.operation === "quote") return schedulingReceipt(request, "available", providerQuote());
     attempts.push(request);
-    const { quoteId, amount, currency } = request.quote;
     const previous = commits.get(request.idempotencyKey);
+    const { quoteId, amount, currency } = (previous || request).quote;
     if (!previous) {
-      commits.set(request.idempotencyKey, request.requestHash);
+      commits.set(request.idempotencyKey, request);
       return schedulingReceipt(request, "booked", { quoteId, amount: "126.00", currency, bookingId: "booked-2" });
     }
-    assert.equal(request.requestHash, previous);
+    assert.equal(request.operation, "reconcile");
+    assert.equal(request.requestHash, previous.requestHash);
     await new Promise((resolve) => { release = resolve; });
-    return schedulingReceipt(request, "booked", { quoteId, amount, currency, bookingId: "booked-2" });
+    return schedulingReceipt(request, "booked", { quoteId, amount, currency, bookingId: "booked-2", schedule: previous.schedule });
   });
   const context = await f.routing.consumeStart(await issue(f, 840));
   controller.handleCallStarted(context.callSid, { routingContext: context });
@@ -906,7 +963,6 @@ test("ACA039 pins a booking with a mismatched price acknowledgement and coalesce
     const mismatch = await turn("yes");
     assert.equal(mismatch.replyType, "scheduling_unconfirmed");
     assert.doesNotMatch(mismatch.replyText, /126\.00|confirmed your booking/);
-    assert.equal((await turn("send to staff")).replyType, "scheduling_unconfirmed");
     assert.equal((await turn("change the price")).replyType, "scheduling_unconfirmed");
     assert.equal(attempts.length, 1);
     const retry = turn("yes");
@@ -918,7 +974,7 @@ test("ACA039 pins a booking with a mismatched price acknowledgement and coalesce
       assert.equal(reply.replyType, "scheduling_booked");
     }
     assert.equal((await turn("yes")).replyType, "scheduling_booked");
-    assert.deepEqual(attempts[0], attempts[1]);
+    assert.equal(attempts[1].idempotencyKey, attempts[0].idempotencyKey);
     assert.equal(commits.size, 1);
     assert.equal(attempts.length, 2);
   } finally {
@@ -926,7 +982,7 @@ test("ACA039 pins a booking with a mismatched price acknowledgement and coalesce
   }
 });
 
-test("ACA039 records unavailable booking and configured handoff through the existing durable staff outbox", async () => {
+test("ACA039 records unavailable booking and configured handoff through the existing durable staff outbox", async t => {
   const { PGlite } = require("@electric-sql/pglite");
   const f = fixture();
   const db = new PGlite();
@@ -952,7 +1008,7 @@ test("ACA039 records unavailable booking and configured handoff through the exis
       const context = await f.routing.consumeStart(await issue(f, callNumber, phone));
       let attempts = 0;
       const operations = [];
-      const controller = commercialSchedulingController(operation, (_url, request) => {
+      const controller = commercialSchedulingController(t, operation, (_url, request) => {
         operations.push(request.operation);
         if (request.operation === "quote") return schedulingReceipt(request, "available", providerQuote());
         return schedulingReceipt(request, "rejected", { quoteId: request.quote.quoteId });
@@ -1218,11 +1274,11 @@ test("ACA088 bounds stalled delivery and missing playback marks without acknowle
   assert.equal(store.getSession(call(1213)), undefined);
 });
 
-test("default WebSocket callback timeout cannot acknowledge an unsent quoted booking prompt", async () => {
+test("default WebSocket callback timeout cannot acknowledge an unsent quoted booking prompt", async t => {
   const f = fixture();
   f.workflows.get(7)[0].schema_json = commercialSchedulingSchema("book");
   const calls = [];
-  const controller = commercialSchedulingController("book", (_url, request) => {
+  const controller = commercialSchedulingController(t, "book", (_url, request) => {
     calls.push(request.operation);
     return schedulingReceipt(request, "available", providerQuote());
   });

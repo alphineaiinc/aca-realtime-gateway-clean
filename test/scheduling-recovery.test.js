@@ -39,7 +39,7 @@ const contextFor = (n, tenant = 7) => resolve({
 async function seed(db) {
   await db.exec("CREATE TABLE public.master_tenants (id INTEGER PRIMARY KEY); INSERT INTO master_tenants VALUES (7), (9)");
   for (const name of ["007_secure_voice_routing.sql", "009_customer_requests.sql", "draft_aca_scheduling_recovery.sql",
-    "draft_aca_pilot_readiness.sql", "draft_aca_pilot_dispatch_fence.sql", "draft_aca_integrated_dispatch_acceptance.sql"]) {
+    "draft_aca_pilot_readiness.sql", "draft_aca_pilot_dispatch_fence.sql", "draft_aca_integrated_dispatch_acceptance.sql", "draft_aca_rb06_scheduling_execution.sql"]) {
     await db.exec(fs.readFileSync(path.join(__dirname, "../migrations", name), "utf8"));
   }
   await db.query("INSERT INTO voice_workflow_definitions VALUES ($1,1,$2,true)", [schema.cluster_id, JSON.stringify(schema)]);
@@ -62,7 +62,7 @@ function receipt(request, status, fields) {
   return new Response(JSON.stringify({
     tenantId: request.tenantId, operation: request.mutationOperation ?? request.operation,
     requestHash: request.requestHash, idempotencyKey: request.idempotencyKey,
-    receiptId: "synthetic-receipt", status, ...fields,
+    receiptId: "synthetic-receipt", status, schedule: request.schedule, ...fields,
   }));
 }
 async function booking(context) {
@@ -108,7 +108,7 @@ test("durable recovery reopens persisted booking, cancellation and rescheduling 
       const terminal = { book: "booked", cancel: "cancelled", reschedule: "rescheduled" }[stored.operation];
       const bookingFields = stored.quote ? { ...stored.quote, requestHash: lookup.requestHash, bookingId: "synthetic-booking" } : {};
       delete bookingFields.expiresAt;
-      return receipt(lookup, terminal, bookingFields);
+      return receipt(lookup, terminal, { ...bookingFields, schedule: stored.schedule });
     });
     const rows = await restarted.list(7);
     assert.equal(rows.length, 3);
@@ -134,7 +134,7 @@ test("durable recovery reopens persisted booking, cancellation and rescheduling 
     for (const { payload, receipt: terminal } of stored.rows) {
       const original = accepted.get(terminal.idempotencyKey);
       const context = JSON.parse(payload);
-      assert.equal(context.receiptContextVersion, 1);
+      assert.equal(context.receiptContextVersion, 2);
       assert.equal(context.requestHash, original.requestHash);
       assert.equal(context.idempotencyKey, original.idempotencyKey);
       assert.equal(Object.hasOwn(context, "details"), false);
@@ -268,7 +268,7 @@ test("voice confirmation uses durable lookup and explicit escalation, with recov
     "./schedulingRecovery": { submit: () => assert.fail("recovery is disabled by default") },
   }, {});
   assert.equal((await inactive.confirmSchedulingTurn({ routingContext: context, schedulingTurn: { request } }, "yes")).replyType,
-    "scheduling_cancelled");
+    "scheduling_not_configured");
 });
 
 test("verified staff route isolates transactions and fails closed when recovery is unavailable", async () => {

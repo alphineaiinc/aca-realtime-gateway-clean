@@ -153,6 +153,7 @@ test("ACA050 validates the booking quote and recovery prerequisites offline", as
   env.ACA_PILOT_PROPOSED_SCHEDULING_ENDPOINTS = endpoints;
   assert.equal((await ownerVerify(7, first)).body.error, "recovery_not_prepared");
   await apply("draft_aca_integrated_dispatch_acceptance.sql");
+  await apply("draft_aca_rb06_scheduling_execution.sql");
   assert.equal((await ownerVerify(7, first)).body.status, "verified");
   assert.equal((await invoke(7, "get")).body.operationalAcceptance, "hold");
   assert.equal((await db.query("SELECT count(*)::int AS n FROM aca_scheduling_transactions")).rows[0].n, 0);
@@ -162,6 +163,7 @@ test("ACA050 gates the existing adapter on separate authorization and detects te
   env.ACA_PILOT_READINESS_ENABLED = "true";
   if ((await invoke(7, "get")).body.status === "missing") {
     await apply("draft_aca_integrated_dispatch_acceptance.sql");
+    await apply("draft_aca_rb06_scheduling_execution.sql");
     env.ACA_PILOT_PROPOSED_SCHEDULING_ENDPOINTS = endpoints;
     const proposal = (await propose(7, requirements(7))).body;
     assert.equal((await ownerVerify(7, proposal)).body.status, "verified");

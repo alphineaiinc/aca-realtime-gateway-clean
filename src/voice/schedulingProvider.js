@@ -3,7 +3,7 @@
 const { createHash } = require("node:crypto");
 const { isValidatedRoutingContext } = require("./tenantResolver");
 
-const { resolveSchedule } = require("./scheduleTimePolicy");
+const { resolveSchedule, scheduleTimeZone } = require("./scheduleTimePolicy");
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const verifiedQuotes = new WeakSet();
@@ -30,6 +30,23 @@ function readQuote(receipt) {
   if (!isIdentifier(quoteId) || !isPrice(amount, currency) || !Number.isSafeInteger(expiresAt) ||
       expiresAt <= 0) throw new Error("INVALID_SCHEDULING_QUOTE");
   return Object.freeze({ quoteId, amount, currency, expiresAt, requestHash });
+}
+
+// Commit to the exact details without copying caller slots into the recovery journal.
+function mutationDigest(request, detailsHash) {
+  const { schedule, quote } = request;
+  return hash(JSON.stringify([
+    2, request.tenantId, request.callSid, request.operation, request.intent,
+    request.workflowId, request.workflowVersion, detailsHash, request.referenceSlot ?? null,
+    schedule ? [schedule.instant, schedule.timeZone] : null,
+    quote ? [quote.quoteId, quote.amount, quote.currency, quote.expiresAt, quote.requestHash] : null,
+  ]));
+}
+
+function hasScheduleEvidence(schedule) {
+  if (typeof schedule?.instant !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(schedule.instant) ||
+      !Number.isFinite(Date.parse(schedule.instant))) return false;
+  return new Date(schedule.instant).toISOString() === schedule.instant && !!scheduleTimeZone(schedule.timeZone);
 }
 
 function prepareSchedulingRequest(context, intentName, slots, quote = null) {
@@ -81,7 +98,9 @@ function prepareSchedulingRequest(context, intentName, slots, quote = null) {
     const quotedHash = hash(JSON.stringify({ ...payload, operation: "quote", quote: undefined }));
     if (payload.quote.requestHash !== quotedHash) throw new Error("QUOTE_REQUEST_MISMATCH");
   }
-  const requestHash = hash(JSON.stringify(payload));
+  const isMutation = mutations.has(operation);
+  if (isMutation) payload.requestDigestVersion = 2;
+  const requestHash = isMutation ? mutationDigest(payload, hash(JSON.stringify(details))) : hash(JSON.stringify(payload));
   // Mutations keep the same key even when details change. The provider must reject
   // a different request hash for an existing key, including after a restart.
   const idempotencyKey = ["availability", "quote", "handoff"].includes(operation) ? requestHash :
@@ -150,12 +169,15 @@ async function reservePilotGrant(context, request, binding, query, options) {
 function serializeRecoveryContext(id, request, providerBinding, grant) {
   const quote = request.quote;
   return JSON.stringify({
-    receiptContextVersion: 1, id, tenantId: request.tenantId, callSid: request.callSid,
+    receiptContextVersion: 2, id, tenantId: request.tenantId, callSid: request.callSid,
     workflowId: request.workflowId, workflowVersion: request.workflowVersion,
+    intent: request.intent, detailsHash: hash(JSON.stringify(request.details)),
+    ...(request.referenceSlot ? { referenceSlot: request.referenceSlot } : {}),
+    ...(request.schedule ? { schedule: request.schedule } : {}),
     operation: request.operation, requestHash: request.requestHash, idempotencyKey: request.idempotencyKey,
     providerBinding,
     ...(grant.managed ? { revision: grant.revision, verificationDigest: grant.verificationDigest } : {}),
-    ...(quote ? { quote: { quoteId: quote.quoteId, amount: quote.amount, currency: quote.currency } } : {}),
+    ...(quote ? { quote } : {}),
   });
 }
 
@@ -220,6 +242,14 @@ function validateReceipt(request, receipt) {
 
   const { tenantId, operation, idempotencyKey, requestHash, receiptId, status } = receipt;
   const terminal = { tenantId, operation, idempotencyKey, requestHash, receiptId, status };
+  if (status !== "rejected") {
+    if (request.legacyDateUnverified) return unconfirmed;
+    if (request.schedule) {
+      if (!hasScheduleEvidence(request.schedule) || receipt.schedule?.instant !== request.schedule.instant ||
+          receipt.schedule.timeZone !== request.schedule.timeZone) return unconfirmed;
+      terminal.schedule = { instant: request.schedule.instant, timeZone: request.schedule.timeZone };
+    }
+  }
   if (operation === "book") {
     if (receipt.quoteId !== request.quote.quoteId) return unconfirmed;
     terminal.quoteId = receipt.quoteId;
@@ -246,11 +276,12 @@ async function dispatchSchedulingReceipt(context, request, options = {}) {
     const permit = options.dispatchPermit;
     const held = dispatchPermits.get(permit);
     dispatchPermits.delete(permit);
+    if (mutations.has(request.operation) && !held) return { status: "not_configured" };
     if (permit && (held?.context !== context || held?.request !== request)) return unconfirmed;
     const binding = hash(endpoint.href);
     const send = async (query, dispatchSignal, storage) => {
       const grant = await readiness.connectionGrant(context.tenantId, request, binding, env, query, context.schema, storage);
-      if (!grant || (mutations.has(request.operation) && (grant.managed || permit) &&
+      if (!grant || (mutations.has(request.operation) &&
           !await verifyDispatchClaim(query, context, request, grant, binding, held))) {
         return { status: "not_configured" };
       }
@@ -275,30 +306,55 @@ async function dispatchSchedulingReceipt(context, request, options = {}) {
   }
 }
 
+function readRecoveryContext(tenantId, row) {
+  const request = JSON.parse(row.payload);
+  if (request.tenantId !== tenantId || row.tenant_id !== tenantId || request.callSid !== row.call_sid ||
+      request.operation !== row.operation || !mutations.has(request.operation) ||
+      request.requestHash !== row.request_hash || request.idempotencyKey !== row.idempotency_key ||
+      hash(JSON.stringify([tenantId, request.callSid, request.operation])) !== request.idempotencyKey ||
+      request.workflowId !== row.workflow_id || request.workflowVersion !== row.workflow_version) return null;
+
+  if (request.receiptContextVersion === 1 || request.receiptContextVersion === 2) {
+    if (request.id !== row.id || request.providerBinding !== row.provider_binding) return null;
+    if (request.receiptContextVersion === 2) {
+      if (!/^[0-9a-f]{64}$/.test(request.detailsHash ?? "") ||
+          (request.schedule !== undefined && !hasScheduleEvidence(request.schedule)) ||
+          (request.operation === "reschedule" && !request.schedule) ||
+          mutationDigest(request, request.detailsHash) !== row.request_hash) return null;
+    } else {
+      request.legacyDateUnverified = request.operation !== "cancel";
+      delete request.schedule;
+    }
+  } else {
+    if (request.receiptContextVersion !== undefined) return null;
+    const { requestHash, idempotencyKey, ...payload } = request;
+    if (hash(JSON.stringify(payload)) !== requestHash) return null;
+    request.legacyDateUnverified = request.operation !== "cancel" && !request.schedule;
+  }
+  return request;
+}
+
+function validatedStoredReceipt(row) {
+  try {
+    const request = row.dispatch_claimed_at && readRecoveryContext(row.tenant_id, row);
+    return request ? validateReceipt(request, row.receipt) : unconfirmed;
+  } catch {
+    return unconfirmed;
+  }
+}
+
 async function reconcileSchedulingReceipt(tenantId, row, options = {}) {
   try {
     if (!row.dispatch_claimed_at) return unconfirmed;
-    const request = JSON.parse(row.payload);
-    if (request.tenantId !== tenantId || row.tenant_id !== tenantId || request.callSid !== row.call_sid ||
-        request.operation !== row.operation || !mutations.has(request.operation) ||
-        request.requestHash !== row.request_hash || request.idempotencyKey !== row.idempotency_key ||
-        hash(JSON.stringify([tenantId, request.callSid, request.operation])) !== request.idempotencyKey) return unconfirmed;
+    const request = readRecoveryContext(tenantId, row);
+    if (!request) return unconfirmed;
     const env = options.env ?? process.env;
     const endpoint = configuredEndpoint(tenantId, env);
     if (!endpoint || hash(endpoint.href) !== row.provider_binding) return unconfirmed;
-    if (request.receiptContextVersion === 1) {
-      if (request.id !== row.id || request.providerBinding !== row.provider_binding ||
-          request.workflowId !== row.workflow_id || request.workflowVersion !== row.workflow_version) return unconfirmed;
-      if (Object.hasOwn(request, "revision")) {
-        if (!await require("../security/pilotReadiness").hasHistoricalVerification(readinessQuery(options), tenantId, request)) {
-          return unconfirmed;
-        }
-      } else if (await require("../security/pilotReadiness").isManaged(readinessQuery(options), tenantId, env)) return unconfirmed;
-    } else {
-      const { requestHash, idempotencyKey, ...payload } = request;
-      if (hash(JSON.stringify(payload)) !== requestHash ||
-          await require("../security/pilotReadiness").isManaged(readinessQuery(options), tenantId, env)) return unconfirmed;
-    }
+    const readiness = require("../security/pilotReadiness");
+    if (Object.hasOwn(request, "revision") && request.receiptContextVersion !== undefined) {
+      if (!await readiness.hasHistoricalVerification(readinessQuery(options), tenantId, request)) return unconfirmed;
+    } else if (await readiness.isManaged(readinessQuery(options), tenantId, env)) return unconfirmed;
     const { requestHash, idempotencyKey } = request;
     const lookup = { tenantId, operation: "reconcile", mutationOperation: request.operation, requestHash, idempotencyKey };
     return validateReceipt(request, await postReceipt(endpoint, lookup, options));
@@ -313,4 +369,4 @@ async function dispatchSchedulingRequest(context, request, options) {
   return (await dispatchSchedulingReceipt(context, request, options)).status;
 }
 
-module.exports = { prepareSchedulingRequest, dispatchSchedulingRequest, dispatchSchedulingReceipt, bindMutation, reconcileSchedulingReceipt, describeSchedulingEndpoint, schedulingRequirements, reservePilotGrant, serializeRecoveryContext, createDispatchPermit };
+module.exports = { prepareSchedulingRequest, dispatchSchedulingRequest, dispatchSchedulingReceipt, bindMutation, reconcileSchedulingReceipt, describeSchedulingEndpoint, schedulingRequirements, reservePilotGrant, serializeRecoveryContext, createDispatchPermit, validatedStoredReceipt };

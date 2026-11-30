@@ -19,7 +19,7 @@ const byOperation = byCall + " AND operation=$3";
 const byId = `SELECT * FROM public.aca_scheduling_transactions WHERE tenant_id=$1 AND id=$2`;
 function resultFor(row) {
   if (!row.receipt) return uncertain;
-  return { status: row.receipt.status, reviewRequested: row.review_request_id != null };
+  return { status: provider.validatedStoredReceipt(row).status, reviewRequested: row.review_request_id != null };
 }
 
 function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
@@ -38,7 +38,7 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
   async function recordReceipt(run, tenantId, row, outcome) {
     if (!outcome.receipt) return uncertain;
     const updated = await run(`UPDATE public.aca_scheduling_transactions
-      SET receipt=$3::jsonb,resolved_at=NOW() WHERE tenant_id=$1 AND id=$2 AND receipt IS NULL RETURNING receipt,review_request_id`,
+      SET receipt=$3::jsonb,resolved_at=NOW() WHERE tenant_id=$1 AND id=$2 AND receipt IS NULL RETURNING *`,
     [tenantId, row.id, JSON.stringify(outcome.receipt)]);
     if (updated.rows[0]) return resultFor(updated.rows[0]);
     const current = (await run(byId, [tenantId, row.id])).rows[0];
@@ -70,7 +70,7 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
         if (recoveryOnly) return { outcome: uncertain };
         const pending = await run(byCall + " AND receipt IS NULL", [tenantId, callSid]);
         if (pending.rows.length) return { outcome: uncertain };
-        if (!providerBinding) return { outcome: { status: "not_configured" } };
+        if (!providerBinding || !await hasRecoveryStorage(run)) return { outcome: { status: "not_configured" } };
         const grant = await provider.reservePilotGrant(context, request, providerBinding, run, providerOptions);
         if (!grant) return { outcome: { status: "not_configured" } };
         if (request.quote && request.quote.expiresAt <= Date.now()) return { outcome: { status: "expired" } };
@@ -118,10 +118,12 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
 
   async function list(tenantId) {
     requireTenant(tenantId);
-    const { rows } = await query(`SELECT id,operation,COALESCE(receipt->>'status','unconfirmed') AS status,
-      review_request_id,created_at,resolved_at FROM public.aca_scheduling_transactions
+    const { rows } = await query(`SELECT * FROM public.aca_scheduling_transactions
       WHERE tenant_id=$1 ORDER BY (receipt IS NOT NULL), created_at DESC, id LIMIT 100`, [tenantId]);
-    return rows;
+    return rows.map(row => ({
+      id: row.id, operation: row.operation, status: resultFor(row).status,
+      review_request_id: row.review_request_id, created_at: row.created_at, resolved_at: row.resolved_at,
+    }));
   }
 
   async function reconcile(tenantId, id) {
@@ -217,7 +219,9 @@ async function hasRecoveryStorage(query) {
   const { rows } = await query(`SELECT to_regclass('public.aca_scheduling_transactions') IS NOT NULL
     AND to_regclass('public.aca_request_outbox') IS NOT NULL
     AND EXISTS (SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid=to_regclass('public.aca_scheduling_transactions')
-      AND attname='dispatch_claimed_at' AND NOT attisdropped) AS ready`);
+      AND attname='dispatch_claimed_at' AND NOT attisdropped)
+    AND EXISTS (SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('public.aca_scheduling_transactions')
+      AND tgname='aca_rb06_proof_immutable' AND tgenabled IN ('O','A')) AS ready`);
   return rows[0]?.ready === true;
 }
 

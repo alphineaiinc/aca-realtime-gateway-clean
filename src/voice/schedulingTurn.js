@@ -111,13 +111,16 @@ async function executeSchedulingTurn(session, turn) {
     }
     return say(replies[status], "scheduling_" + status);
   }
-  const durable = recoveryEnabled() && mutationOperations.has(request.operation);
+  if (mutationOperations.has(request.operation) && !recoveryEnabled()) {
+    if (turn.uncertain) return say("The previous change is still unconfirmed.", "scheduling_unconfirmed");
+    return request.operation === "book"
+      ? offerStaffFallback(session, request, "Booking is currently unavailable.")
+      : say(replies.not_configured, "scheduling_not_configured");
+  }
+  const durable = mutationOperations.has(request.operation);
   const recover = () => require("./schedulingRecovery").submit(context, request, { recoveryOnly: turn.uncertain });
   if (request.operation === "book") {
-    if (!durable && !turn.uncertain && request.quote.expiresAt <= Date.now()) {
-      return offerStaffFallback(session, request, "The quoted price has expired.");
-    }
-    const { status, reviewRequested } = await (durable ? recover() : dispatchSchedulingReceipt(context, request));
+    const { status, reviewRequested } = await recover();
     if (status === "expired") return offerStaffFallback(session, request, "The quoted price has expired.");
     if (status === "rejected" && reviewRequested) return say(replies.rejected, "scheduling_rejected");
     if (status === "rejected" || (status === "not_configured" && !turn.uncertain)) {
@@ -127,7 +130,7 @@ async function executeSchedulingTurn(session, turn) {
     if (status === "booked") {
       return say("The provider confirmed your booking at " + price(request.quote) + ".", "scheduling_booked");
     }
-    return say(durable ? recoveryPrompt : replies.unconfirmed, "scheduling_unconfirmed");
+    return say(recoveryPrompt, "scheduling_unconfirmed");
   }
   const status = durable ? (await recover()).status : await dispatchSchedulingRequest(context, request);
   return say(durable && status === "unconfirmed" ? recoveryPrompt : replies[status], "scheduling_" + status);
@@ -166,6 +169,9 @@ async function confirmSchedulingTurn(session, utterance) {
         return say("Okay. The previous change is still unconfirmed.", "scheduling_unconfirmed");
       }
       if (durableUncertain) return say(recoveryPrompt, "scheduling_unconfirmed");
+      if (!turn.staffFallback && mutationOperations.has(turn.request.operation)) {
+        return say("The previous change is still unconfirmed.", "scheduling_unconfirmed");
+      }
       const consent = turn.staffFallback ? "send to staff" : "yes";
       return say("The previous request is unconfirmed. Say " + consent + " to retry the same request.", "scheduling_unconfirmed");
     }
