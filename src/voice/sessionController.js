@@ -1382,8 +1382,19 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
     if (reply) return reply;
   }
   const activeScheduling = routing.schema.intents.find(i => i.intent === session.active_intent)?.scheduling;
-  if (!activeScheduling && session.workflowStatus === "ready_for_confirmation" &&
-      !session.confirmationBlocked && /^(yes|yes please|correct|that is correct|that's correct|okay|ok)[.!]?$/i.test(utterance)) {
+  const intakeConfirmationPending = !activeScheduling &&
+    session.workflowStatus === "ready_for_confirmation" && !session.confirmationBlocked;
+  if (intakeConfirmationPending && /^(no|no thanks|stop)[.!]?$/i.test(utterance)) {
+    session.workflowStatus = "idle";
+    session.confirmationBlocked = true;
+    session.active_intent = null;
+    session.workflow = null;
+    session.slots = {};
+    session.workflowSlots = {};
+    session.lastAskedSlot = null;
+    return { shouldSpeak: true, replyText: "Okay. What else can I help with?", replyType: "confirmation_declined" };
+  }
+  if (intakeConfirmationPending && /^(yes|yes please|correct|that is correct|that's correct|okay|ok)[.!]?$/i.test(utterance)) {
     try {
       await require("./confirmedRequestStore").saveConfirmedRequest(routing, session.active_intent, session.slots);
     } catch {
@@ -1414,8 +1425,15 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
 
   if (correctingName) {
     const newName = extractNameValue(utterance);
-    if (newName) {
+    if (newName && Object.hasOwn(routing.schema.slot_definitions, "name")) {
       session.slots.name = newName;
+      if (intakeConfirmationPending) {
+        session.workflowSlots = { ...session.slots };
+        const replyText = buildConfirmationReplyFromSession(session);
+        session.lastAssistantReply = replyText;
+        pushRecentTurn(session, "assistant", replyText);
+        return { shouldSpeak: true, replyText, replyType: "confirmation" };
+      }
 
       const template = getPremiumPrompt("nameUpdated", session) || "No problem — I’ll use {name}.";
       return {
@@ -1446,6 +1464,10 @@ if (isClosing) {
   };
 }
 
+  if (intakeConfirmationPending) {
+    session.workflowStatus = "collecting";
+    session.confirmationBlocked = true;
+  }
   pushRecentTurn(session, "caller", utterance);
 
   logDecision(callSid, "Tenant cluster resolved", {

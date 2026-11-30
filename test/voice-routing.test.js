@@ -1248,3 +1248,46 @@ test("default WebSocket callback timeout cannot acknowledge an unsent quoted boo
   assert.equal(ws.__unplayedBookingPrompt, null);
   assert.equal(effects.destroyed, 1);
 });
+
+test("ACA021/022 reads back a corrected name before saving and withdraws rejected confirmation", async () => {
+  const f = fixture();
+  const definition = f.workflows.get(7)[0].schema_json;
+  definition.slot_definitions.name = { type: "string" };
+  const intent = definition.intents[0];
+  intent.required_slots.push("name");
+  intent.confirmation_slots.push("name");
+  definition.intake_profile.required.push("name");
+  definition.intake_profile.slotQuestions.name = "What is your name?";
+  const saved = [];
+  const controller = isolated("src/voice/sessionController.js", {
+    "./workflowReplyComposer": { composeReply: async () => ({ reply_text: "Please give the request details." }) },
+    "./workflowExtractor": { extractWorkflowTurn: async ({ utterance }) => ({
+      intent: "capture_request",
+      slot_updates: utterance === "Start a request" ? { request: "synthetic request", name: "Original" } : {},
+    }) },
+    "./confirmedRequestStore": { saveConfirmedRequest: async (_context, _intent, slots) => {
+      saved.push({ ...slots });
+      return 1;
+    } },
+  });
+  const context = await f.resolve({ calledNumber: "+14165550101", callSid: call(1622), accountSid: account });
+  controller.handleCallStarted(context.callSid, { routingContext: context });
+  const turn = transcript => controller.handleCallerTurn({ callSid: context.callSid, transcript });
+  try {
+    assert.match((await turn("Start a request")).replyText, /Original/);
+    const correction = await turn("No my name is Revised");
+    assert.equal(correction.replyType, "confirmation");
+    assert.match(correction.replyText, /synthetic request.*Revised/);
+    assert.doesNotMatch(correction.replyText, /Original/);
+    assert.equal(saved.length, 0);
+    assert.equal((await turn("No")).replyType, "confirmation_declined");
+    assert.notEqual((await turn("Yes")).replyType, "details_confirmed");
+    assert.equal(saved.length, 0);
+    await turn("Start a request");
+    await turn("No my name is Final");
+    assert.equal((await turn("Yes")).replyType, "details_confirmed");
+    assert.deepEqual(saved, [{ request: "synthetic request", name: "Final" }]);
+  } finally {
+    controller.handleCallEnded(context.callSid);
+  }
+});
