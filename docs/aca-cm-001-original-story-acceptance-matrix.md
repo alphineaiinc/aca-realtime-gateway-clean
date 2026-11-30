@@ -15,7 +15,7 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-009 | Verify caller interruption/barge-in. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-010 | Verify playback locks. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-011 | Prevent duplicate dispatch and overlapping events. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
-| ACA-012 | Measure and optimize conversation latency. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-012 | Measure and optimize conversation latency. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused voice efficiency evidence](aca-cm-001-voice-efficiency-acceptance.md#original-story-evidence) |
 | ACA-013 | Verify dynamic required-slot schemas. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-014 | Normalize slot names and aliases. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
 | ACA-015 | Fix phone-number accumulation edge cases. | R | HOLD / not established | callback/AC14 46332945706 |
@@ -51,7 +51,7 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-045 | Test Nigerian English recognition. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-046 | Evaluate Nigerian Pidgin support. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-047 | Handle poor connections and call disconnections. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
-| ACA-048 | Optimize speech quality and cost. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-048 | Optimize speech quality and cost. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused voice efficiency evidence](aca-cm-001-voice-efficiency-acceptance.md#original-story-evidence) |
 | ACA-049 | Define reusable integration interfaces. | R | HOLD / not established | Restricted focused source and published synthetic evidence; independent execution and operational acceptance not established. [Focused successor evidence](aca-cm-001-aca038-039-049-acceptance.md#story-evidence) |
 | ACA-050 | Connect the first pilot's operational system. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-051 | Implement notifications. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
@@ -91,7 +91,7 @@ Baseline register eca309c3217b86fe2bd640cfa4800c36a4240b71; owner scope receipt 
 | ACA-085 | Evaluate target African countries. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-086 | Expand supported languages. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 | ACA-087 | Develop reseller/partner onboarding. | P | HOLD / not established | Master 7201588594 / PR223 grouped evidence; individual criteria unverified |
-| ACA-088 | Improve scalability and regional deployment options. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
+| ACA-088 | Improve scalability and regional deployment options. | H | HOLD / not established | Open or not evidenced in retrieved receipts. [Focused voice efficiency evidence](aca-cm-001-voice-efficiency-acceptance.md#original-story-evidence) |
 | ACA-089 | Measure expansion readiness. | H | HOLD / not established | Open or not evidenced in retrieved receipts |
 
 ## Rerun prevention
