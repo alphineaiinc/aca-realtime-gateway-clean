@@ -1,15 +1,15 @@
 "use strict";
-const {verify}=require("node:crypto");
+const {verify,createHash}=require("node:crypto");
 // Offline fixture only. The expected checkpoint and public key must originate outside the restored database.
-function createRestoreFixture({pool,syntheticEnabled=false,publicKey,expectedCheckpoint}={}){
+function createRestoreFixture({pool,syntheticEnabled=false,publicKey,expectedCheckpoint,expectedTenantId,expectedDigest}={}){
  return async function reconcile({raw,signature}={}){
   if(syntheticEnabled!==true)return {status:"disabled"};
-  if(!publicKey||!Number.isSafeInteger(expectedCheckpoint)||expectedCheckpoint<1||!Buffer.isBuffer(raw)||raw.length>262144||!Buffer.isBuffer(signature))return {status:"denied"};
+  if(!Number.isSafeInteger(expectedTenantId)||expectedTenantId<1||typeof expectedDigest!=="string"||!(/^[a-f0-9]{64}$/).test(expectedDigest)||!publicKey||!Number.isSafeInteger(expectedCheckpoint)||expectedCheckpoint<1||!Buffer.isBuffer(raw)||raw.length>262144||!Buffer.isBuffer(signature))return {status:"denied"};
   let c;
   try{
-   if(!verify(null,raw,publicKey,signature))return {status:"denied"};
+   if(createHash("sha256").update(raw).digest("hex")!==expectedDigest||!verify(null,raw,publicKey,signature))return {status:"denied"};
    const x=JSON.parse(raw.toString("utf8"));
-   if(x.kind!=="synthetic_restore_reply_ledger"||x.checkpoint!==expectedCheckpoint||!Number.isSafeInteger(x.tenantId)||x.tenantId<1||!Array.isArray(x.entries)||x.entries.length>100)return {status:"denied"};
+   if(x.kind!=="synthetic_restore_reply_ledger"||x.checkpoint!==expectedCheckpoint||!Number.isSafeInteger(x.tenantId)||x.tenantId!==expectedTenantId||!Array.isArray(x.entries)||x.entries.length>100)return {status:"denied"};
    const seen=new Set();
    for(const e of x.entries){
     if(!e||typeof e.accountId!=="string"||!/^\d{1,32}$/.test(e.accountId)||typeof e.messageId!=="string"||!/^wamid\.[A-Za-z0-9_.=-]{1,200}$/.test(e.messageId))return {status:"denied"};
