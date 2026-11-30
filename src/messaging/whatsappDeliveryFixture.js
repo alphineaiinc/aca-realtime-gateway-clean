@@ -1,12 +1,12 @@
 "use strict";
 const {randomUUID,createHmac,timingSafeEqual}=require("node:crypto");
 // Synthetic observation ledger only. No sender, transport callback or provider client.
-function createDeliveryFixture({pool,syntheticEnabled=false,fixtureKey}={}){
+function createDeliveryFixture({pool,syntheticEnabled=false,expectedTenantId,expectedCheckpoint,expectedDigest,fixtureKey}={}){
  const enabled=syntheticEnabled===true&&typeof fixtureKey==="string"&&fixtureKey.length>=32;
  const valid=x=>x&&Number.isSafeInteger(x.tenantId)&&x.tenantId>0&&typeof x.account==="string"&&/^[0-9]{1,32}$/.test(x.account)&&typeof x.messageId==="string"&&/^wamid\.[A-Za-z0-9_+=/-]{1,240}$/.test(x.messageId);
  const ids=x=>[x.account,x.messageId,x.tenantId];
  async function reserve(x){
-  if(!enabled)return {status:"disabled"};if(!valid(x))return {status:"denied"};
+  if(!enabled)return {status:"disabled"};if(!valid(x)||x.tenantId!==expectedTenantId||!Number.isSafeInteger(expectedTenantId)||expectedTenantId<1||!Number.isSafeInteger(expectedCheckpoint)||expectedCheckpoint<1||typeof expectedDigest!=="string"||!/^[a-f0-9]{64}$/.test(expectedDigest))return {status:"denied"};
   try{
    const id=randomUUID();
    const r=await pool.query(`INSERT INTO public.aca_whatsapp_delivery_fixture(account_id,message_id,tenant_id,reservation_id,state)
@@ -15,7 +15,9 @@ function createDeliveryFixture({pool,syntheticEnabled=false,fixtureKey}={}){
     JOIN public.aca_whatsapp_bindings b USING(account_id,number_id,tenant_id)
     JOIN public.aca_whatsapp_consents s ON s.account_id=i.account_id AND s.number_id=i.number_id AND s.tenant_id=i.tenant_id AND s.sender=i.sender
     WHERE r.account_id=$1 AND r.message_id=$2 AND r.tenant_id=$3 AND r.state='disabled' AND r.body IS NOT NULL AND b.active AND s.active AND s.verified_at IS NOT NULL
-    ON CONFLICT(account_id,message_id) DO NOTHING RETURNING reservation_id`,[...ids(x),id]);
+    AND EXISTS(SELECT 1 FROM public.aca_retention_fixture_restore_receipt g JOIN public.aca_retention_fixture_policy p USING(tenant_id) WHERE g.tenant_id=r.tenant_id AND g.checkpoint=$5 AND g.digest=$6 AND p.enabled AND p.hold_status='clear')
+    AND NOT EXISTS(SELECT 1 FROM public.aca_retention_fixture_tombstones t WHERE t.tenant_id=r.tenant_id AND t.account_id=r.account_id AND t.message_id=r.message_id)
+    ON CONFLICT(account_id,message_id) DO NOTHING RETURNING reservation_id`,[...ids(x),id,expectedCheckpoint,expectedDigest]);
    return r.rowCount===1?{status:"reserved",reservationId:id}:{status:"denied"};
   }catch{return {status:"unavailable"};}
  }
