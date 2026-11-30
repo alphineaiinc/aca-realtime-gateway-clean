@@ -106,6 +106,31 @@ router.get("/requests", ingressRateLimit, loginLimit,verifiedBusiness,async(req,
  }catch{return res.status(500).json({ok:false,error:"internal_error"});}
 });
 
+// Tenant staff can recover from a lost call or process without resending a mutation.
+router.get("/scheduling-transactions", ingressRateLimit, requestLimit, verifiedBusiness, async (req, res) => {
+  const recovery = require("../voice/schedulingRecovery");
+  if (!recovery.enabled()) return res.status(503).json({ ok: false, error: "scheduling_recovery_unavailable" });
+  try {
+    return res.json({ ok: true, transactions: await recovery.list(req.verifiedTenantId) });
+  } catch {
+    return res.status(503).json({ ok: false, error: "scheduling_recovery_unavailable" });
+  }
+});
+
+for (const action of ["reconcile", "escalate"]) {
+  router.post("/scheduling-transactions/:id/" + action, ingressRateLimit, requestLimit, verifiedBusiness, async (req, res) => {
+    const recovery = require("../voice/schedulingRecovery");
+    if (!recovery.enabled()) return res.status(503).json({ ok: false, error: "scheduling_recovery_unavailable" });
+    try {
+      const outcome = await recovery[action](req.verifiedTenantId, req.params.id);
+      if (!outcome) return res.status(404).json({ ok: false, error: "transaction_not_found" });
+      return res.json({ ok: true, status: outcome.status });
+    } catch {
+      return res.status(503).json({ ok: false, error: "scheduling_recovery_unavailable" });
+    }
+  });
+}
+
 // Owner-authorized onboarding only; disabled until staging acceptance.
 router.post("/onboarding/start", ingressRateLimit, loginLimit,async(req,res)=>{
  if(process.env.ACA_ONBOARDING_ENABLED!=="true")return res.status(503).json({ok:false,error:"Onboarding unavailable"});

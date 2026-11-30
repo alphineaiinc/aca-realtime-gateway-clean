@@ -20,6 +20,9 @@ const replies = {
 };
 const affirm = /^(yes|yes please|correct|that is correct|that's correct|okay|ok)[.!]?$/i;
 const say = (replyText, replyType) => ({ shouldSpeak: true, replyText, replyType });
+const mutationOperations = new Set(["book", "cancel", "reschedule"]);
+const recoveryEnabled = () => process.env.ACA_SCHEDULING_RECOVERY_ENABLED === "true";
+const recoveryPrompt = "I could not verify the previous change. Say yes to check its outcome, or send to staff for review.";
 const price = ({ amount, currency }) => amount + " " + currency;
 
 function offerConfirmation(session, request, prompt, staffFallback = false) {
@@ -97,11 +100,14 @@ async function executeSchedulingTurn(session, turn) {
     }
     return say(replies[status], "scheduling_" + status);
   }
+  const durable = recoveryEnabled() && mutationOperations.has(request.operation);
+  const recover = () => require("./schedulingRecovery").submit(context, request, { recoveryOnly: turn.uncertain });
   if (request.operation === "book") {
-    if (!turn.uncertain && request.quote.expiresAt <= Date.now()) {
+    if (!durable && !turn.uncertain && request.quote.expiresAt <= Date.now()) {
       return offerStaffFallback(session, request, "The quoted price has expired.");
     }
-    const { status } = await dispatchSchedulingReceipt(context, request);
+    const { status } = await (durable ? recover() : dispatchSchedulingReceipt(context, request));
+    if (status === "expired") return offerStaffFallback(session, request, "The quoted price has expired.");
     if (status === "rejected" || (status === "not_configured" && !turn.uncertain)) {
       return offerStaffFallback(session, request, status === "rejected" ?
         "The provider declined the booking." : "Booking is currently unavailable.");
@@ -109,10 +115,10 @@ async function executeSchedulingTurn(session, turn) {
     if (status === "booked") {
       return say("The provider confirmed your booking at " + price(request.quote) + ".", "scheduling_booked");
     }
-    return say(replies.unconfirmed, "scheduling_unconfirmed");
+    return say(durable ? recoveryPrompt : replies.unconfirmed, "scheduling_unconfirmed");
   }
-  const status = await dispatchSchedulingRequest(context, request);
-  return say(replies[status], "scheduling_" + status);
+  const status = durable ? (await recover()).status : await dispatchSchedulingRequest(context, request);
+  return say(durable && status === "unconfirmed" ? recoveryPrompt : replies[status], "scheduling_" + status);
 }
 
 async function confirmSchedulingTurn(session, utterance) {
@@ -120,6 +126,25 @@ async function confirmSchedulingTurn(session, utterance) {
   if (!turn) return null;
   if (turn.inFlight) return turn.inFlight;
   const staffConsent = /^send to staff[.!]?$/i.test(utterance);
+  const durableUncertain = recoveryEnabled() && turn.uncertain && !turn.staffFallback &&
+    mutationOperations.has(turn.request.operation);
+  if (staffConsent && durableUncertain) {
+    turn.inFlight = (async () => {
+      try {
+        const outcome = await require("./schedulingRecovery").escalateCall(session.routingContext, turn.request.operation);
+        if (outcome?.status === "review_requested") {
+          return say("Staff review was queued to verify the previous change. No new change was sent.", "scheduling_recovery_review");
+        }
+        if (outcome) return say("The provider outcome is on record. Say yes to check it.", "scheduling_unconfirmed");
+      } catch { /* Keep the uncertain action pinned if durable review cannot be verified. */ }
+      return say("I could not verify that staff review was queued. The change is still unconfirmed.", "scheduling_unconfirmed");
+    })();
+    try {
+      return await turn.inFlight;
+    } finally {
+      turn.inFlight = null;
+    }
+  }
   if (turn.staffFallback && !staffConsent && affirm.test(utterance)) {
     return say("Please say send to staff to record a request for review.", "scheduling_staff_consent");
   }
@@ -128,6 +153,7 @@ async function confirmSchedulingTurn(session, utterance) {
       if (/^(no|no thanks|stop)[.!]?$/i.test(utterance)) {
         return say("Okay. The previous change is still unconfirmed.", "scheduling_unconfirmed");
       }
+      if (durableUncertain) return say(recoveryPrompt, "scheduling_unconfirmed");
       const consent = turn.staffFallback ? "send to staff" : "yes";
       return say("The previous request is unconfirmed. Say " + consent + " to retry the same request.", "scheduling_unconfirmed");
     }
