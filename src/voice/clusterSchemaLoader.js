@@ -18,6 +18,11 @@ function validateWorkflowSchema(schema) {
   }
   const validSlots = (list) => Array.isArray(list) && new Set(list).size === list.length &&
     list.every((s) => slots.includes(s));
+  if (schema.scheduling !== undefined &&
+      (!plain(schema.scheduling) || Object.keys(schema.scheduling).some(key => key !== "timeZone") ||
+        !require("./scheduleTimePolicy").scheduleTimeZone(schema.scheduling.timeZone))) {
+    throw new Error("INVALID_SCHEDULING_CONFIG");
+  }
   const intents = new Set();
   for (const intent of schema.intents) {
     if (!plain(intent) || !name.test(intent.intent || "") || intents.has(intent.intent) ||

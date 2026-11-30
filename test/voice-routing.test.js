@@ -531,6 +531,7 @@ test("HTTP infrastructure failures advertise retry without Streams and recover s
 
 function schedulingSchema(operation) {
   const value = schema();
+  value.scheduling = { timeZone: "America/Toronto" };
   value.slot_definitions = { reference: { type: "string" }, date: { type: "date" }, time: { type: "time" } };
   const required = operation === "availability" ? ["date", "time"] :
     operation === "cancel" ? ["reference"] : ["reference", "date", "time"];
@@ -910,6 +911,7 @@ test("ACA039 pins a booking with a mismatched price acknowledgement and coalesce
     assert.equal(attempts.length, 1);
     const retry = turn("yes");
     const duplicate = turn("yes");
+    await untilVoice(() => typeof release === "function");
     assert.equal(attempts.length, 2);
     release();
     for (const reply of await Promise.all([retry, duplicate, turn("yes")])) {

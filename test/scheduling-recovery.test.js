@@ -14,17 +14,17 @@ const { createTenantResolver } = require("../src/voice/tenantResolver");
 const { createSchedulingRecovery } = require("../src/voice/schedulingRecovery");
 const { prepareSchedulingRequest, dispatchSchedulingReceipt } = require("../src/voice/schedulingProvider");
 
-const slots = { reference: "fixture-booking", date: "2026-12-05" };
+const slots = { reference: "fixture-booking", date: "2026-12-05", time: "14:00" };
 const ids = [7, 9];
 const schema = {
-  cluster_id: "recovery_fixture", version: 1,
-  slot_definitions: { reference: { type: "string" }, date: { type: "date" } },
+  cluster_id: "recovery_fixture", version: 1, scheduling: { timeZone: "America/Toronto" },
+  slot_definitions: { reference: { type: "string" }, date: { type: "date" }, time: { type: "time" } },
   intents: [
-    { intent: "book", scheduling: { operation: "book" }, required_slots: ["date"] },
+    { intent: "book", scheduling: { operation: "book" }, required_slots: ["date", "time"] },
     { intent: "cancel", scheduling: { operation: "cancel", reference_slot: "reference" }, required_slots: ["reference"] },
-    { intent: "reschedule", scheduling: { operation: "reschedule", reference_slot: "reference" }, required_slots: ["reference", "date"] },
+    { intent: "reschedule", scheduling: { operation: "reschedule", reference_slot: "reference" }, required_slots: ["reference", "date", "time"] },
   ].map(intent => ({ ...intent, optional_slots: [], confirmation_slots: intent.required_slots })),
-  intake_profile: { required: ["reference", "date"], optional: [], slotQuestions: { reference: "What reference?", date: "What date?" } },
+  intake_profile: { required: ["reference", "date", "time"], optional: [], slotQuestions: { reference: "What reference?", date: "What date?", time: "What time?" } },
 };
 const endpoints = JSON.stringify({ 7: "https://seven.example.test/recovery", 9: "https://nine.example.test/recovery" });
 const resolve = createTenantResolver({ query: async (sql, [key]) => ({

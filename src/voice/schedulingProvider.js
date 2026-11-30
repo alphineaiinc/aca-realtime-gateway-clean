@@ -3,6 +3,8 @@
 const { createHash } = require("node:crypto");
 const { isValidatedRoutingContext } = require("./tenantResolver");
 
+const { resolveSchedule } = require("./scheduleTimePolicy");
+
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const verifiedQuotes = new WeakSet();
 const currencies = new Set(Intl.supportedValuesOf("currency"));
@@ -47,6 +49,7 @@ function prepareSchedulingRequest(context, intentName, slots, quote = null) {
         !(typeof value === "number" && Number.isFinite(value))) {
       throw new Error("INCOMPLETE_SCHEDULING_DETAILS");
     }
+    if (/^(timezone|time_zone)$/i.test(key)) throw new Error("UNTRUSTED_SCHEDULING_ZONE_SLOT");
     details[key] = value;
   }
   const target = {
@@ -58,13 +61,24 @@ function prepareSchedulingRequest(context, intentName, slots, quote = null) {
     workflowVersion: context.workflowVersion,
   };
   const payload = { ...target, details };
+  const dates = intent.required_slots.filter(key => context.schema.slot_definitions[key].type === "date");
+  const times = intent.required_slots.filter(key => context.schema.slot_definitions[key].type === "time");
+  if (!["cancel", "handoff"].includes(operation) && (dates.length || times.length)) {
+    const timeZone = context.schema.scheduling?.timeZone;
+    if (!timeZone) throw new Error("SCHEDULING_TIME_ZONE_UNAVAILABLE");
+    const schedule = dates.length === 1 && times.length === 1 && resolveSchedule({
+      date: details[dates[0]], time: details[times[0]], timeZone,
+    });
+    if (!schedule) throw new Error("SCHEDULING_LOCAL_TIME_UNRESOLVED");
+    payload.schedule = schedule;
+  }
   if (operation === "cancel" || operation === "reschedule") {
     payload.referenceSlot = intent.scheduling.reference_slot;
   }
   if (operation === "book") {
     if (!verifiedQuotes.has(quote)) throw new Error("UNVERIFIED_SCHEDULING_QUOTE");
     payload.quote = quote;
-    const quotedHash = hash(JSON.stringify({ ...target, operation: "quote", details }));
+    const quotedHash = hash(JSON.stringify({ ...payload, operation: "quote", quote: undefined }));
     if (payload.quote.requestHash !== quotedHash) throw new Error("QUOTE_REQUEST_MISMATCH");
   }
   const requestHash = hash(JSON.stringify(payload));

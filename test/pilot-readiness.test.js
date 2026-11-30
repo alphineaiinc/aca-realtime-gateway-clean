@@ -19,7 +19,7 @@ const env = { JWT_SECRET: "fixture-only-business-key", PROVISION_API_KEY: "fixtu
   ACA_PILOT_MANAGED_TENANTS: "[7]", ACA_SCHEDULING_PROVIDER_ENDPOINTS: endpoints };
 
 const custom = {
-  ...buildWorkflowDefinition("generic"), cluster_id: "fixture_booking",
+  ...buildWorkflowDefinition("generic"), cluster_id: "fixture_booking", scheduling: { timeZone: "America/Toronto" },
   intents: [{
     intent: "book", required_slots: ["date", "time"], optional_slots: [],
     confirmation_slots: ["date", "time"], scheduling: { operation: "book" },
