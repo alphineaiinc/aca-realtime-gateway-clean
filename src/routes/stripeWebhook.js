@@ -18,7 +18,7 @@ router.post("/webhook", ingressRateLimit, express.raw({ type: "application/json"
    [event.id,event.type,JSON.stringify(event)]
   );
   if(result.rowCount===0){
-   const prior=await pool.query("SELECT event_id FROM public.aca_stripe_event_inbox WHERE event_id=$1",[event.id]);
+   const prior=await pool.query("SELECT event_id FROM public.aca_stripe_event_inbox WHERE event_id=$1 AND payload=$2::jsonb",[event.id,JSON.stringify(event)]);
    if(prior.rowCount!==1)return res.status(409).json({received:false,retry:true});
   }
   return res.json({received:true,duplicate:result.rowCount===0});

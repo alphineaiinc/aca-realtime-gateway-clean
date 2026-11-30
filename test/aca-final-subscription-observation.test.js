@@ -26,10 +26,14 @@ test("actual PostgreSQL subscription observations isolate tenants, reject ambigu
  await event("cus_one","sub_connected","active",700,{account:"acct_other"});
  await event("cus_one","sub_d","active",800);
  await event("cus_one","sub_d","active","bad");
+ await event("cus_one","sub_e","canceled",900,{type:"customer.subscription.deleted"});
+ await event("cus_one","sub_e","active",901);
+ await event("cus_one","sub_f","active",910);
+ await event("cus_two","sub_f","past_due",911);
  const run=createSubscriptionOverview(pool.query.bind(pool));
  async function invoke(tenant_id,query={}){const out={code:200};const res={set:(k,v)=>{out[k]=v;return res},status:c=>{out.code=c;return res},json:b=>{out.body=b;return res}};await run({tenant_id,query},res);return out;}
- const a=await invoke(1);assert.equal(a.code,200);assert.deepEqual(a.body.subscriptions.map(x=>x.observedStatus),["active","unknown","canceled","unknown"]);assert.equal(a.body.subscriptions[0].observedAt,"200");assert.equal(a.body.entitlementsGranted,false);assert.equal(a.body.authoritativeCurrentState,false);assert.ok(!JSON.stringify(a.body).includes("cus_"));assert.ok(!JSON.stringify(a.body).includes("sub_"));assert.equal(a["Cache-Control"],"private, no-store");
- assert.deepEqual((await invoke(2)).body.subscriptions.map(x=>x.observedStatus),["unpaid"]);
+ const a=await invoke(1);assert.equal(a.code,200);assert.deepEqual(a.body.subscriptions.map(x=>x.observedStatus),["active","unknown","canceled","unknown","unknown","unknown"]);assert.equal(a.body.subscriptions[0].observedAt,"200");assert.equal(a.body.entitlementsGranted,false);assert.equal(a.body.authoritativeCurrentState,false);assert.ok(!JSON.stringify(a.body).includes("cus_"));assert.ok(!JSON.stringify(a.body).includes("sub_"));assert.equal(a["Cache-Control"],"private, no-store");
+ assert.deepEqual((await invoke(2)).body.subscriptions.map(x=>x.observedStatus),["unknown","unpaid"]);
  assert.equal((await invoke(1,{tenant_id:2})).code,400);assert.equal((await invoke(null)).code,401);
  assert.equal((await pool.query("SELECT count(*)::int n FROM aca_stripe_event_inbox")).rows[0].n,n);
 });
