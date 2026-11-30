@@ -1296,11 +1296,17 @@ function cancelSpeech(callSid) {
   session.isProcessing = false;
   return true;
 }
-function handleSpeak(callSid, owner) {
+function handleSpeak(callSid, owner, { deferObservation = false } = {}) {
   const session = getSession(callSid);
   if (!session || session.state !== STATES.READY_TO_SPEAK || (owner !== undefined && !isSpeechCurrent(callSid, owner))) return false;
   if (!transition(session, STATES.SPEAKING, "tts_start")) return false;
   session.isSpeaking = true;
+  if (!deferObservation) observeSpeechDelivery(callSid, owner);
+  return true;
+}
+function observeSpeechDelivery(callSid, owner) {
+  const session = getSession(callSid);
+  if (!session || session.state !== STATES.SPEAKING || (owner !== undefined && !isSpeechCurrent(callSid, owner))) return false;
   if (Number.isFinite(session.__responseStartedAt)) {
     require("../monitor/resilienceMetrics").observeVoiceResponseMs(require("node:perf_hooks").performance.now()-session.__responseStartedAt);
     session.__responseStartedAt = undefined;
@@ -1341,7 +1347,7 @@ function handleCallEnded(callSid) {
   logEvent(callSid, "CALL_ENDED");
 }
 
-async function handleCallerTurn({ callSid, businessId = null, transcript, meta = {} }) {
+async function handleCallerTurn({ callSid, businessId = null, transcript, meta = {}, signal }) {
   const session = getSession(callSid);
 
   if (!session) {
@@ -1360,6 +1366,14 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
     return { shouldSpeak: false, replyText: "", replyType: "routing_error" };
   }
 
+  if (signal?.aborted) return { shouldSpeak: false, replyText: "", replyType: "noop" };
+  // Bound only speech-model work. Confirmed scheduling and durable request writes
+  // keep their existing completion and reconciliation semantics.
+  const runModel = (work) => {
+    if (!signal) return work();
+    const stage = AbortSignal.any([signal, AbortSignal.timeout(5000)]);
+    return require("./boundedVoiceStage").runVoiceStage(stage, () => work(stage));
+  };
   const utterance = normalizeText(transcript);
   session.lastCallerText = utterance;
   // An explicit confirmation applies to the scheduling snapshot that was read back.
@@ -1471,14 +1485,16 @@ if (isClosing) {
 
   let extraction;
   try {
-    extraction = await extractWorkflowTurn({
+    extraction = await runModel(stage => extractWorkflowTurn({
       clusterId: session.clusterId,
       clusterSchema,
       session,
       utterance,
       recentTurns: session.recentTurns || [],
-    });
+      signal: stage,
+    }));
   } catch (err) {
+    if (signal?.aborted) return { shouldSpeak: false, replyText: "", replyType: "noop" };
     logError(callSid, "Workflow extraction failed", {
       error: err.message,
       clusterId: session.clusterId,
@@ -1493,6 +1509,7 @@ if (isClosing) {
     };
   }
 
+  if (signal?.aborted) return { shouldSpeak: false, replyText: "", replyType: "noop" };
   const requestedIntent = clusterSchema.intents.find(i => i.intent === extraction?.intent) ||
     clusterSchema.intents.find(i => i.intent === session.active_intent);
   if (requestedIntent?.scheduling) {
@@ -1732,7 +1749,7 @@ if (coreComplete && session.requiredSlots.includes("name") && !has("name")) {
 
   let replyText;
   try {
-    replyText = await composeReply({
+    replyText = await runModel(stage => composeReply({
       clusterSchema,
       session,
       workflowState: {
@@ -1740,8 +1757,10 @@ if (coreComplete && session.requiredSlots.includes("name") && !has("name")) {
         slots: session.slots,
       },
       utterance,
-    });
+      signal: stage,
+    }));
   } catch (err) {
+    if (signal?.aborted) return { shouldSpeak: false, replyText: "", replyType: "noop" };
     logError(callSid, "Workflow reply composition failed", {
       error: err.message,
       clusterId: session.clusterId,
@@ -1752,6 +1771,7 @@ if (coreComplete && session.requiredSlots.includes("name") && !has("name")) {
     replyText = "";
   }
 
+  if (signal?.aborted) return { shouldSpeak: false, replyText: "", replyType: "noop" };
   replyText = normalizeText(replyText);
 
   if (replyText.length > 120) {
@@ -1868,6 +1888,7 @@ module.exports = {
   handleTranscriptFinal,
   handleProcessingResult,
   handleSpeak,
+  observeSpeechDelivery,
   handleSpeechComplete,
   handleCallEnded,
   handleCallerTurn,

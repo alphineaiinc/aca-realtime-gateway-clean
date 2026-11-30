@@ -335,6 +335,7 @@ async function buildVoiceContext(text, langCode, options = {}) {
   });
 
   let voiceProfile = null;
+  options.signal?.throwIfAborted();
   try {
     voiceProfile = await getTenantVoiceProfile(tenantId, langCode);
   } catch (profileErr) {
@@ -344,6 +345,7 @@ async function buildVoiceContext(text, langCode, options = {}) {
     );
   }
 
+  options.signal?.throwIfAborted();
   if (voiceProfile) {
     tonePreset = options.tonePreset || voiceProfile.tone_preset || tonePreset;
     regionCode = options.regionCode || voiceProfile.region_code || regionCode;
@@ -461,10 +463,12 @@ async function synthesizeWithOpenAI(text, langCode = "en-US", options = {}) {
       },
       {
         timeout: 15000,
+        ...(options.signal ? { signal: options.signal, maxRetries: 0 } : {}),
       }
     );
 
     const arrayBuffer = await response.arrayBuffer();
+    options.signal?.throwIfAborted();
     const rawAudio = Buffer.from(arrayBuffer);
 
     console.log("✅ [tts:openai] audio received", {
@@ -582,6 +586,7 @@ async function synthesizeWithElevenLabs(text, langCode = "en-US", options = {}) 
           "Content-Type": "application/json",
         },
         ...destinationOptions,
+        ...(options.signal ? { signal: options.signal } : {}),
         responseType: "arraybuffer",
       }
     );
@@ -593,6 +598,7 @@ async function synthesizeWithElevenLabs(text, langCode = "en-US", options = {}) 
       outputFormat: ctx.outputFormat,
     });
 
+    options.signal?.throwIfAborted();
     const finalBuffer = Buffer.from(response.data);
 
     console.log("📦 [tts:elevenlabs] returning audio buffer", {

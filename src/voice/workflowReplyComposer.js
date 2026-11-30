@@ -123,6 +123,7 @@ async function composeReply({
   session,
   workflowState,
   utterance,
+  signal,
 }) {
   const {
     intent,
@@ -191,7 +192,7 @@ async function composeReply({
         }),
       },
     ],
-  });
+  }, signal ? { signal, maxRetries: 0 } : undefined);
 
   const raw = response?.choices?.[0]?.message?.content || "";
   const parsed = safeParseJSON(raw);

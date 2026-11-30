@@ -68,7 +68,7 @@ async function issue(f, n = 1, to = "+14165550101") {
   assert.ok(xml.includes('name="calledNumber" value="+14165550101"') || to !== "+14165550101");
   return { callSid: body.CallSid, accountSid: account, streamSid: stream, customParameters: { routingToken: token } };
 }
-function isolated(relative, mocks) {
+function isolated(relative, mocks, env = {}, signalApi = AbortSignal) {
   const filename = path.join(__dirname, "..", relative);
   const realRequire = createRequire(filename);
   const req = (name) => Object.hasOwn(mocks, name) ? mocks[name] : realRequire(name);
@@ -76,7 +76,7 @@ function isolated(relative, mocks) {
   const module = { exports: {} };
   vm.runInNewContext(fs.readFileSync(filename, "utf8"), { require: req, module, exports: module.exports,
     __dirname: path.dirname(filename), console: { log() {}, warn() {}, error() {} },
-    process: { env: {} }, Buffer, setTimeout, clearTimeout, Date, Set, Map }, { filename });
+    process: { env }, Buffer, setTimeout, clearTimeout, Date, Set, Map, AbortController, AbortSignal: signalApi }, { filename });
   return module.exports;
 }
 
@@ -323,7 +323,7 @@ function voiceHarness(f, overrides = {}) {
     "../voice/twilioRouting": { getRouting: () => overrides.routing || f.routing },
     "../voice/sessionController": controller,
     ...(overrides.security ? { "../voice/streamSecurity": overrides.security } : {}),
-  });
+  }, overrides.env, overrides.signalApi);
   return { route, effects };
 }
 function assertNoProviders(effects) {
@@ -1012,4 +1012,199 @@ test("ACA049 reuses the provider contract and rejects unbound, invalid or expire
   assert.deepEqual(await dispatchSchedulingReceipt(other, booking, {
     fetchImpl: () => assert.fail("mismatched tenant must never dispatch"),
   }), { status: "unconfirmed" });
+});
+
+const boundedVoiceEnv = { ACA_VOICE_RUNTIME_BOUNDS_ENABLED: "true" };
+
+async function untilVoice(predicate, timeoutMs = 2000) {
+  const finish = Date.now() + timeoutMs;
+  while (!predicate() && Date.now() < finish) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.ok(predicate(), "voice fixture did not reach the expected state");
+}
+
+test("ACA012 bounds an unresponsive model and abandons only the superseded tenant turn", async () => {
+  const f = fixture();
+  const signalApi = { any: AbortSignal.any, timeout: () => AbortSignal.timeout(30) };
+  const seen = [];
+  const controller = isolated("src/voice/sessionController.js", {
+    "./workflowExtractor": { extractWorkflowTurn: ({ session, signal }) => {
+      seen.push([session.tenantId, signal]);
+      return new Promise(() => {});
+    } },
+    "./workflowReplyComposer": { composeReply: () => assert.fail("no second model call after failed extraction") },
+  }, boundedVoiceEnv, signalApi);
+  const contexts = await Promise.all([[7, "+14165550101"], [9, "+14165550102"]].map(([n, calledNumber]) =>
+    f.resolve({ calledNumber, callSid: call(1200 + n), accountSid: account })));
+  const owners = contexts.map(() => new AbortController());
+  for (const context of contexts) controller.handleCallStarted(context.callSid, { routingContext: context });
+  try {
+    const turns = contexts.map((context, index) => controller.handleCallerTurn({
+      callSid: context.callSid, transcript: "A complete synthetic request", signal: owners[index].signal,
+    }));
+    await untilVoice(() => seen.length === 2);
+    owners[0].abort();
+    assert.equal((await turns[0]).shouldSpeak, false);
+    assert.equal(seen[1][1].aborted, false);
+    await untilVoice(() => seen[1][1].aborted);
+    assert.equal((await turns[1]).replyType, "repair");
+    assert.ok(contexts.every(context => !store.getSession(context.callSid).schedulingTurn));
+  } finally {
+    for (const context of contexts) controller.handleCallEnded(context.callSid);
+  }
+});
+
+test("ACA048 interrupts hanging synthesis and sends the next intact reply without a stale frame", async () => {
+  const f = fixture();
+  const spoken = [];
+  let abandoned;
+  const controller = isolated("src/voice/sessionController.js", {
+    "./workflowExtractor": { extractWorkflowTurn: async () => ({ intent: "capture_request" }) },
+    "./workflowReplyComposer": { composeReply: async () => "Can you share the complete reference?" },
+  });
+  const intact = "Available on December 5 at 4:30 pm. The provider's price is 125.50 CAD. Reference SYNTHETIC-BOOKING-1234567890. Should I book it?";
+  const handleTurn = controller.handleCallerTurn;
+  controller.handleCallerTurn = async (args) => {
+    const reply = await handleTurn(args);
+    return args.transcript === "Here is my new information" ?
+      { ...reply, replyType: "scheduling_quoted", replyText: intact } : reply;
+  };
+  const { route, effects } = voiceHarness(f, {
+    env: boundedVoiceEnv,
+    controller,
+    tts: (text, _lang, { signal }) => {
+      spoken.push(text);
+      if (spoken.length === 2) {
+        abandoned = signal;
+        return new Promise(() => {});
+      }
+      return Buffer.alloc(80);
+    },
+  });
+  const ws = new SecuritySocket();
+  await route.handleTwilioStream(ws, {});
+  await ws.packet({ event: "start", start: await issue(f, 1210) });
+  const mark = () => ws.sent.filter(frame => frame.event === "mark").at(-1);
+  try {
+    await untilVoice(() => !!mark());
+    await ws.packet({ event: "mark", streamSid: stream, mark: mark().mark });
+    await untilVoice(() => Date.now() >= ws.__acaPlayback.ignoreInboundUntil);
+    effects.stt[0].onFinal("I have a synthetic request");
+    await untilVoice(() => !!abandoned);
+    effects.stt[0].onSpeechStart();
+    effects.stt[0].onFinal("Here is my new information");
+    await untilVoice(() => ws.sent.filter(frame => frame.event === "media").length === 2);
+    assert.ok(abandoned.aborted);
+    assert.equal(spoken.length, 3);
+    assert.equal(spoken.at(-1), intact);
+    assert.equal(ws.sent.filter(frame => frame.event === "mark").length, 2);
+  } finally {
+    ws.close(1000);
+  }
+});
+
+test("ACA012 observes latency only when the current media frame is accepted", async () => {
+  const f = fixture();
+  const samples = [];
+  const controller = isolated("src/voice/sessionController.js", {
+    "./workflowExtractor": { extractWorkflowTurn: async () => ({ intent: "capture_request" }) },
+    "./workflowReplyComposer": { composeReply: async () => "What is your request?" },
+    "../monitor/resilienceMetrics": { observeVoiceResponseMs: ms => samples.push(ms) },
+  });
+  const { route, effects } = voiceHarness(f, { controller, env: boundedVoiceEnv });
+  let pending;
+  const ws = new SecuritySocket();
+  const send = ws.send.bind(ws);
+  ws.send = (raw, callback) => {
+    if (JSON.parse(raw).event === "media" && ws.sent.some(frame => frame.event === "mark")) pending = callback;
+    else send(raw, callback);
+  };
+  await route.handleTwilioStream(ws, {});
+  await ws.packet({ event: "start", start: await issue(f, 1211) });
+  try {
+    const greeting = ws.sent.find(frame => frame.event === "mark");
+    await ws.packet({ event: "mark", streamSid: stream, mark: greeting.mark });
+    await untilVoice(() => Date.now() >= ws.__acaPlayback.ignoreInboundUntil);
+    effects.stt[0].onFinal("I need some assistance");
+    await untilVoice(() => !!pending);
+    assert.deepEqual(samples, []);
+    pending();
+    await untilVoice(() => samples.length === 1);
+    assert.ok(Number.isFinite(samples[0]) && samples[0] >= 0);
+    await untilVoice(() => ws.sent.filter(frame => frame.event === "mark").length === 2);
+    await ws.packet({ event: "mark", streamSid: stream, mark: { name: "unmatched" } });
+    assert.equal(ws.__acaPlayback.active, true);
+    const lastMark = ws.sent.filter(frame => frame.event === "mark").at(-1);
+    await ws.packet({ event: "mark", streamSid: stream, mark: lastMark.mark });
+    assert.equal(ws.__acaPlayback.active, false);
+    assert.equal(samples.length, 1);
+  } finally {
+    ws.close(1000);
+  }
+});
+
+test("ACA088 releases a replaced STT stream and stops feeding a backpressured session", () => {
+  const streams = [];
+  class SyntheticStream extends EventEmitter {
+    constructor() { super(); this.calls = 0; this.destroyed = 0; }
+    write() { this.calls++; return false; }
+    destroy() { this.destroyed++; }
+  }
+  const stt = isolated("src/brain/utils/sttGoogle.js", {
+    "@google-cloud/speech": { SpeechClient: class {
+      streamingRecognize() { const next = new SyntheticStream(); streams.push(next); return next; }
+    } },
+  });
+  const finals = [];
+  const failures = [];
+  const first = stt.createStreamingTranscriber({
+    boundedWrites: true,
+    onFinal: text => finals.push(text),
+    onError: err => failures.push(err.message),
+  });
+  const other = stt.createStreamingTranscriber();
+  streams[0].emit("error", new Error("unsupported phone_call model"));
+  assert.equal(streams[0].destroyed, 1);
+  streams[0].emit("error", new Error("stale phone_call model"));
+  streams[0].emit("data", { results: [{ isFinal: true, alternatives: [{ transcript: "stale" }] }] });
+  assert.equal(streams.length, 3);
+  assert.deepEqual(finals, []);
+  assert.equal(first.writeAudio(Buffer.alloc(80)), false);
+  assert.equal(first.writeAudio(Buffer.alloc(80)), false);
+  assert.equal(streams[2].calls, 1);
+  assert.deepEqual(failures, ["STT_BACKPRESSURE"]);
+  assert.equal(other.isActive(), true);
+  first.destroy();
+  other.destroy();
+  assert.deepEqual(streams.map(s => s.destroyed), [1, 1, 1]);
+});
+
+test("ACA088 bounds stalled delivery and missing playback marks without acknowledging either", async () => {
+  const f = fixture();
+  const signalApi = { any: AbortSignal.any, timeout: () => AbortSignal.timeout(35) };
+  const { route, effects } = voiceHarness(f, {
+    env: boundedVoiceEnv,
+    signalApi,
+    controller: { handleGreeting: () => ({ shouldSpeak: true, replyText: "Synthetic greeting" }) },
+  });
+  const stalled = new SecuritySocket();
+  stalled.send = () => {};
+  await route.handleTwilioStream(stalled, {});
+  const pending = stalled.packet({ event: "start", start: await issue(f, 1212) });
+  await untilVoice(() => stalled.closeCode === 1011);
+  await pending;
+  assert.ok(stalled.listeners("close").every(listener => listener.name !== "closed"));
+  assert.equal(store.getSession(call(1212)), undefined);
+
+  const unacknowledged = new SecuritySocket();
+  await route.handleTwilioStream(unacknowledged, {});
+  await unacknowledged.packet({ event: "start", start: await issue(f, 1213) });
+  const deadline = unacknowledged.__acaPlayback.ackDeadline;
+  assert.ok(deadline);
+  await untilVoice(() => unacknowledged.closeCode === 1011, 6000);
+  assert.equal(unacknowledged.closeCode, 1011);
+  assert.equal(effects.speechComplete, 0);
+  assert.equal(effects.destroyed, 2);
+  assert.equal(store.getSession(call(1213)), undefined);
 });

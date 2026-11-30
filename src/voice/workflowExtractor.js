@@ -174,6 +174,7 @@ async function extractWorkflowTurn({
   session,
   utterance,
   recentTurns = [],
+  signal,
 }) {
   if (!utterance || !String(utterance).trim()) {
     return normalizeExtractionResult({}, session);
@@ -193,7 +194,7 @@ async function extractWorkflowTurn({
     temperature: 0.1,
     response_format: { type: "json_object" },
     messages,
-  });
+  }, signal ? { signal, maxRetries: 0 } : undefined);
 
   const text = response?.choices?.[0]?.message?.content || "{}";
   const parsed = tryParseJson(text) || {};

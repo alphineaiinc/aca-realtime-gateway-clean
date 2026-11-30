@@ -98,6 +98,7 @@ function createStreamingTranscriber({
   onSpeechStart = () => {},
   onSpeechEnd = () => {},
   onError = () => {},
+  boundedWrites = false,
 } = {}) {
   const client = getSpeechClient();
 
@@ -126,9 +127,10 @@ function createStreamingTranscriber({
       );
     }
 
-    recognizeStream = client
-      .streamingRecognize(request)
-      .on("error", (err) => {
+    const stream = client.streamingRecognize(request);
+    recognizeStream = stream;
+    stream.on("error", (err) => {
+        if (ended || recognizeStream !== stream) return;
         active = false;
 
         const errMsg = err?.message || String(err);
@@ -137,6 +139,8 @@ function createStreamingTranscriber({
         // Retry once with fallback model for model-related failures
         if (!useFallbackModel && /phone_call|useEnhanced|model/i.test(errMsg)) {
           try {
+            recognizeStream = null;
+            stream.destroy();
             startStream(true);
             return;
           } catch (retryErr) {
@@ -148,6 +152,7 @@ function createStreamingTranscriber({
         safeEmitError(err);
       })
       .on("data", (data) => {
+        if (ended || !active || recognizeStream !== stream) return;
         try {
           const speechEventType = data?.speechEventType;
 
@@ -218,7 +223,12 @@ function createStreamingTranscriber({
       }
 
       try {
-        recognizeStream.write(audioBuffer);
+        const writable = recognizeStream.write(audioBuffer);
+        if (boundedWrites && writable === false) {
+          active = false;
+          safeEmitError(new Error("STT_BACKPRESSURE"));
+          return false;
+        }
         return true;
       } catch (err) {
         safeEmitError(err);

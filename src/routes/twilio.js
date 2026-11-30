@@ -21,6 +21,7 @@ const {
   handleTranscriptFinal,
   handleProcessingResult,
   handleSpeak,
+  observeSpeechDelivery,
   claimSpeech,
   isSpeechCurrent,
   cancelSpeech,
@@ -44,6 +45,7 @@ const { acquireStream, MAX_MESSAGE_BYTES } = require("../voice/streamSecurity");
 console.log("🧩 [twilio->tts] resolved module:", require.resolve("../../tts"));
 console.log("🧩 [twilio->tts] typeof synthesizeSpeech:", typeof synthesizeSpeech);
 
+const boundedVoice = process.env.ACA_VOICE_RUNTIME_BOUNDS_ENABLED === "true";
 const POST_TTS_GUARD_MS = 400;
 const MIN_TRANSCRIPT_CHARS = 3;
 const MIN_ALNUM_CHARS = 2;
@@ -312,6 +314,8 @@ const playback = ensurePlaybackState(ws);
 if (["barge_in", "delivery_failed"].includes(reason) && playback.active && activeStreamSid && ws.readyState === WebSocket.OPEN) {
   try { ws.send(JSON.stringify({ event: "clear", streamSid: activeStreamSid }), () => {}); } catch {}
 }
+clearTimeout(playback.ackDeadline);
+playback.ackDeadline = null;
 playback.active = false;
 playback.currentMark = null;
 playback.ignoreInboundUntil = Date.now() + VOICE_PLAYBACK_TAIL_MS;
@@ -389,25 +393,27 @@ function updatePhoneCaptureFromUtterance(session, text) {
   };
 }
 
-function sendTwilioFrame(ws, frame) {
+function sendTwilioFrame(ws, frame, signal) {
   return new Promise((resolve, reject) => {
-    if (ws.readyState !== WebSocket.OPEN) { reject(new Error("STREAM_CLOSED")); return; }
+    if (ws.readyState !== WebSocket.OPEN || signal?.aborted) { reject(new Error("STREAM_CLOSED")); return; }
     let settled = false;
     const done = (error) => {
       if (settled) return;
       settled = true;
       ws.removeListener("close", closed);
       ws.removeListener("error", failed);
+      signal?.removeEventListener("abort", failed);
       if (error) reject(new Error("STREAM_SEND_FAILED")); else resolve();
     };
     const closed = () => done(new Error("STREAM_CLOSED"));
     const failed = () => done(new Error("STREAM_SEND_FAILED"));
     ws.once("close", closed); ws.once("error", failed);
+    signal?.addEventListener("abort", failed, { once: true });
     try { ws.send(JSON.stringify(frame), done); } catch { done(new Error("STREAM_SEND_FAILED")); }
   });
 }
 
-async function sendTwilioAudioWithMark(ws, activeCallSid, activeStreamSid, ttsBuffer, branch = "main", current = () => true) {
+async function sendTwilioAudioWithMark(ws, activeCallSid, activeStreamSid, ttsBuffer, branch = "main", current = () => true, signal, onMedia, failDelivery) {
   if (!ws || !activeStreamSid || !ttsBuffer?.length || !current()) return false;
 
   if (branch !== "ack") {
@@ -439,10 +445,18 @@ async function sendTwilioAudioWithMark(ws, activeCallSid, activeStreamSid, ttsBu
 
   console.log("📤 [twilio] Sending WS media event back to Twilio");
 
-  await sendTwilioFrame(ws, { event: "media", streamSid: activeStreamSid, media: { payload } });
+  await sendTwilioFrame(ws, { event: "media", streamSid: activeStreamSid, media: { payload } }, signal);
   if (!current() || ws.readyState !== WebSocket.OPEN) return false;
-  await sendTwilioFrame(ws, { event: "mark", streamSid: activeStreamSid, mark: { name: markName } });
+  onMedia?.();
+  await sendTwilioFrame(ws, { event: "mark", streamSid: activeStreamSid, mark: { name: markName } }, signal);
   if (!current() || ws.readyState !== WebSocket.OPEN) return false;
+
+  if (boundedVoice && playback.currentMark === markName) {
+    playback.ackDeadline = setTimeout(() => {
+      if (playback.currentMark === markName) failDelivery?.(1011, "Voice playback acknowledgement timed out");
+    }, Math.ceil(ttsBuffer.length * 1000 / TWILIO_MULAW_BYTES_PER_SEC) + 5000);
+    playback.ackDeadline.unref?.();
+  }
 
   console.log("🔖 [twilio] Sent mark after outbound media", {
     callSid: activeCallSid,
@@ -653,7 +667,8 @@ async function synthesizeAndSendReply(
   tenantId,
   tenantLangCode,
   replyText,
-  branch = "main"
+  branch = "main",
+  failDelivery
 ) {
   let shapedReply = branch === "scheduling" ? normalizeIncomingVoiceText(replyText) : normalizeVoiceReply(replyText);
 if (!shapedReply) return false;
@@ -687,71 +702,87 @@ if (branch === "ack") {
 
   const owner = claimSpeech(activeCallSid);
   if (!owner) return false;
-  let ttsBuffer = null;
+  const work = boundedVoice ? new AbortController() : null;
+  if (work) {
+    ws.__speechWork?.abort();
+    ws.__speechWork = work;
+  }
+  const signal = work && AbortSignal.any([work.signal, AbortSignal.timeout(12000)]);
   try {
-    console.log("🗣️ [twilio] about to call synthesizeSpeech", {
-      callSid: activeCallSid,
-      streamSid: activeStreamSid,
-      replyPresent: Boolean(shapedReply),
-      hasReply: !!shapedReply,
-      langCode: tenantLangCode,
-      tenantId,
-      regionCode,
-      path: "../../tts",
-      branch,
-    });
-
-    ttsBuffer = await synthesizeSpeech(shapedReply, tenantLangCode, {
-      tenantId,
-      regionCode,
-      tonePreset: "friendly",
-      useFillers: false,
-      outputFormat: "ulaw_8000",
-      acceptMime: "audio/mpeg",
-    });
-
-    console.log("📥 [twilio] synthesizeSpeech returned", {
-      callSid: activeCallSid,
-      streamSid: activeStreamSid,
-      hasAudio: !!ttsBuffer,
-      bytes: ttsBuffer?.length || 0,
-      branch,
-    });
-  } catch (ttsErr) {
-    console.error("❌  TTS synthesis failed");
-    pushTwilioDebug("tts_error", {
-      callSid: activeCallSid,
-      error: "tts_failed",
-      branch,
-    });
-  }
-
-  if (ttsBuffer && activeStreamSid && ws.readyState === WebSocket.OPEN && getSession(activeCallSid)) {
-    if (!isSpeechCurrent(activeCallSid, owner) || !handleSpeak(activeCallSid, owner)) return false;
+    let ttsBuffer = null;
     try {
-      const accepted = await sendTwilioAudioWithMark(ws, activeCallSid, activeStreamSid, ttsBuffer, branch,
-        () => isSpeechCurrent(activeCallSid, owner));
-      if (accepted) return true;
-    } catch {
-      // Acceptance is local WebSocket delivery, not a promise of caller playback.
-      if (isSpeechCurrent(activeCallSid, owner)) endPlaybackLock(ws, activeCallSid, activeStreamSid, "delivery_failed");
+      console.log("🗣️ [twilio] about to call synthesizeSpeech", {
+        callSid: activeCallSid,
+        streamSid: activeStreamSid,
+        replyPresent: Boolean(shapedReply),
+        hasReply: !!shapedReply,
+        langCode: tenantLangCode,
+        tenantId,
+        regionCode,
+        path: "../../tts",
+        branch,
+      });
+
+      const synthesize = () => synthesizeSpeech(shapedReply, tenantLangCode, {
+        tenantId,
+        regionCode,
+        tonePreset: "friendly",
+        useFillers: false,
+        outputFormat: "ulaw_8000",
+        acceptMime: "audio/mpeg",
+        ...(signal ? { signal } : {}),
+      });
+      ttsBuffer = signal ? await require("../voice/boundedVoiceStage").runVoiceStage(signal, synthesize) : await synthesize();
+
+      console.log("📥 [twilio] synthesizeSpeech returned", {
+        callSid: activeCallSid,
+        streamSid: activeStreamSid,
+        hasAudio: !!ttsBuffer,
+        bytes: ttsBuffer?.length || 0,
+        branch,
+      });
+    } catch (ttsErr) {
+      console.error("❌  TTS synthesis failed");
+      pushTwilioDebug("tts_error", {
+        callSid: activeCallSid,
+        error: "tts_failed",
+        branch,
+      });
     }
+
+    if (ttsBuffer && activeStreamSid && ws.readyState === WebSocket.OPEN && getSession(activeCallSid)) {
+      if (!isSpeechCurrent(activeCallSid, owner) || !handleSpeak(activeCallSid, owner, { deferObservation: true })) return false;
+      try {
+        const accepted = await sendTwilioAudioWithMark(ws, activeCallSid, activeStreamSid, ttsBuffer, branch,
+          () => isSpeechCurrent(activeCallSid, owner), signal,
+          () => observeSpeechDelivery?.(activeCallSid, owner), failDelivery);
+        if (accepted) return true;
+      } catch {
+        // Acceptance is local WebSocket delivery, not a promise of caller playback.
+        if (isSpeechCurrent(activeCallSid, owner)) {
+          endPlaybackLock(ws, activeCallSid, activeStreamSid, "delivery_failed");
+          if (boundedVoice) failDelivery?.(1011, "Voice delivery failed");
+        }
+      }
+      handleSpeechFailed(activeCallSid, owner);
+      return false;
+    }
+
     handleSpeechFailed(activeCallSid, owner);
+    if (!activeStreamSid) {
+      console.warn(
+        "⚠️  Skipping TTS send: activeStreamSid is missing, cannot send media event."
+      );
+      pushTwilioDebug("tts_skip_no_streamsid", {
+        callSid: activeCallSid,
+        branch,
+      });
+    }
+
     return false;
+  } finally {
+    if (work && ws.__speechWork === work) ws.__speechWork = null;
   }
-
-  handleSpeechFailed(activeCallSid, owner);
-  if (!activeStreamSid) {
-    console.warn(
-      "⚠️  Skipping TTS send: activeStreamSid is missing, cannot send media event."
-    );
-    pushTwilioDebug("tts_skip_no_streamsid", {
-      callSid: activeCallSid,
-      branch,
-    });
-  }
-
-  return false;
 }
 
 async function handleVoiceWebhook(req, res) {
@@ -791,6 +822,11 @@ async function handleTwilioStream(ws, req) {
   let routingReady = false;
   let inputVersion = 0;
   let pendingVersion = 0;
+  let modelWork;
+  const abandonVoiceWork = () => {
+    modelWork?.abort();
+    ws.__speechWork?.abort();
+  };
   const pendingMedia = [];
   let pendingMediaBytes = 0;
   let cleaned = false;
@@ -1287,7 +1323,7 @@ if (
       else {
       if (ws.__dispatchInFlight || isPlaybackLocked(ws)) return;
       if (settleNow === "repair" || assessment.status !== "complete" || ws.__callbackState?.overflow) {
-        const repairAccepted = await synthesizeAndSendReply(ws, activeCallSid, activeStreamSid, tenantId, tenantLangCode, "Could you please repeat the full callback number?", "main");
+        const repairAccepted = await synthesizeAndSendReply(ws, activeCallSid, activeStreamSid, tenantId, tenantLangCode, "Could you please repeat the full callback number?", "main", guard.fail);
         if (!repairAccepted || dispatchedVersion !== inputVersion || guard.closed || !streamActive) return;
         resetPhoneCapture(ws);
         ws.__pendingVoiceTranscript = "";
@@ -1407,12 +1443,14 @@ if (!isMeaningfulVoiceUtterance(finalVoiceText) &&
 
     let reply = "";
     let schedulingReplyType;
+    modelWork = boundedVoice ? new AbortController() : null;
 
 try {
   const turnResult = await handleCallerTurn({
     callSid: activeCallSid,
     transcript: finalVoiceText,
     meta: ws.__routingMeta || {},
+    signal: modelWork?.signal,
   });
 
   console.log("[voice][handleCallerTurn_result]", {
@@ -1454,7 +1492,7 @@ if (!safeReply) {
     tenantId,
     tenantLangCode,
     "Sorry, could you say that again?",
-    "main"
+    "main", guard.fail
   );
   return;
 }
@@ -1469,7 +1507,7 @@ if (!safeReply) {
       tenantId,
       tenantLangCode,
       safeReply,
-      schedulingReplyType ? "scheduling" : "main"
+      schedulingReplyType ? "scheduling" : "main", guard.fail
     );
 
     if (!accepted || dispatchedVersion !== inputVersion) return;
@@ -1491,6 +1529,7 @@ if (!safeReply) {
       session.workflowStatus = "collecting";
       session.confirmationBlocked = true;
     }
+    modelWork = null;
     ws.__dispatchInFlight = false;
     if (dispatchedPendingVersion !== pendingVersion && ws.__pendingVoiceTranscript && streamActive && !guard.closed) {
       clearPendingVoiceTurn(ws);
@@ -1670,6 +1709,7 @@ ws.__phoneCaptureLastUpdatedAt = 0;
 
 ws.__sttStream = createStreamingTranscriber({
   languageCode: tenantLangCode,
+  ...(boundedVoice ? { boundedWrites: true } : {}),
 
   onInterim: (text) => {
     if (!streamActive || !routingReady || guard.closed) return;
@@ -1686,6 +1726,7 @@ ws.__sttStream = createStreamingTranscriber({
     // Some transcribers deliver interim text without a voice-activity begin.
     if (getSession(activeCallSid)?.__speechOwner) {
       inputVersion += 1;
+      abandonVoiceWork();
       cancelSpeech(activeCallSid);
     }
 
@@ -1713,6 +1754,7 @@ ws.__sttStream = createStreamingTranscriber({
 
   inputVersion += 1;
   pendingVersion += 1;
+  abandonVoiceWork();
   cancelSpeech(activeCallSid);
   const existingPending = normalizeIncomingVoiceText(ws.__pendingVoiceTranscript);
   const expectedSlot = getOpenExpectedSlot();
@@ -1775,6 +1817,7 @@ ws.__sttStream = createStreamingTranscriber({
     ws.__streamingInterim = "";
     clearPendingVoiceTurn(ws);
     inputVersion += 1;
+    abandonVoiceWork();
     handleSpeechInterrupted(activeCallSid);
     console.log("[stt][speech_start]", {
   callSid: activeCallSid,
@@ -1787,6 +1830,7 @@ ws.__sttStream = createStreamingTranscriber({
       const livePlayback = ensurePlaybackState(ws);
 
       endPlaybackLock(ws, activeCallSid, activeStreamSid, "barge_in");
+      abandonVoiceWork();
       handleSpeechInterrupted(activeCallSid);
 
       ws.__isSpeaking = false;
@@ -1810,6 +1854,7 @@ ws.__sttStream = createStreamingTranscriber({
     if (ws.__streamingInterim && !ws.__streamingFinal) {
       inputVersion += 1;
       pendingVersion += 1;
+      abandonVoiceWork();
       cancelSpeech(activeCallSid);
       ws.__callbackPendingSource = "interim";
       ws.__callbackPendingSegment = ws.__callbackSpeechSegment ?? 0;
@@ -1858,7 +1903,7 @@ ws.__sttStream = createStreamingTranscriber({
             tenantId,
             tenantLangCode,
             greetingResult.replyText,
-            "greeting"
+            "greeting", guard.fail
           );
         }
       } else if (data.event === "media" && data.media && data.media.payload) {
@@ -1878,11 +1923,11 @@ const userTalkingWhileAssistant =
   (session && session.voiceGate && session.voiceGate.assistantSpeaking);
 
 // lightweight energy check (reuse your analyzer)
-const audioCheckFast = analyzeMulawAudio(payloadBuffer);
+const audioCheckFast = userTalkingWhileAssistant ? analyzeMulawAudio(payloadBuffer) : null;
 
 // if real speech detected → INTERRUPT immediately
 if (
-  userTalkingWhileAssistant &&
+  audioCheckFast &&
   (audioCheckFast.rms > Math.max(VOICE_MIN_AUDIO_RMS, 260) ||
    audioCheckFast.peak > Math.max(VOICE_MIN_AUDIO_PEAK, 1400))
 ) {
@@ -1999,6 +2044,7 @@ return;
       }
     }
     inputVersion += 1;
+    abandonVoiceWork();
     cancelSpeech(activeCallSid);
     routingReady = false;
     streamActive = false;
