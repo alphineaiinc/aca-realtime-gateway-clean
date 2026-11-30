@@ -1,0 +1,5 @@
+# Consolidated commercial closure
+Baseline 4b8b59174ee3f400bfa02d03100b4242e0859a87; owner receipt 7294397445.
+Independent SHA-256 over retrieved UTF-8 SARIF: a25878799a0070b3d5071d713338554d22b5fcf5c8ca8dea3fd607d885f72bc0, 269578 bytes; matches receipt. One run, zero results, 554 informational notifications. 25 recorded zero-finding artifacts, historical candidates distinguished.
+Original register eca309c3217b86fe2bd640cfa4800c36a4240b71: ACA-087 Develop reseller/partner onboarding. Sixteen recorded focused behavioral cases across four snapshots (2+2+5+7); not integrated current-head regression. Native PostgreSQL 17.12 and Node 22.16.0 final closure evidence accepted locally. ACA087 remains provisional: complete reseller workflow, authorized agreement and hosted authority not established. R71 P8 H10 U0 unchanged. No further transactional expansion absent demonstrated defect.
+CAP001 CAD0, original89, frozen candidates, Dec5/12/31, strict Neon isolation HOLD, privacy adoption HOLD, independent clearance HOLD, Development Automation separation. No tests repeated, activation, credentials, merges or deployments.
