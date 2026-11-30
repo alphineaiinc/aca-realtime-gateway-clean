@@ -7,12 +7,12 @@ const {createRestoreAccess}=require("../src/messaging/retentionRestoreAccess");
 test("signed external ledger restores deletion identity atomically",async t=>{
  const pool=new Pool({connectionString:"postgres://restore_fixture:restore_fixture_only@127.0.0.1:5432/restore_fixture"});t.after(()=>pool.end());
  await pool.query("CREATE TABLE master_tenants(id integer PRIMARY KEY); INSERT INTO master_tenants VALUES(1),(2); CREATE TABLE voice_workflow_definitions(workflow_id text,version integer,PRIMARY KEY(workflow_id,version))");
- for(const p of ["009_customer_requests.sql","draft_aca_whatsapp_inbound.sql","draft_aca_whatsapp_conversation.sql","draft_aca_whatsapp_delivery.sql","draft_aca_whatsapp_staff_handoff.sql","draft_aca_retention_fixture.sql","draft_aca_retention_lifecycle.sql","draft_aca_retention_closure.sql","draft_aca_retention_closure_audit.sql","draft_aca_retention_restore_gate.sql"])await pool.query(fs.readFileSync("migrations/"+p,"utf8"));
+ for(const p of ["009_customer_requests.sql","draft_aca_whatsapp_inbound.sql","draft_aca_whatsapp_conversation.sql","draft_aca_whatsapp_delivery.sql","draft_aca_whatsapp_staff_handoff.sql","draft_aca_retention_fixture.sql","draft_aca_retention_lifecycle.sql","draft_aca_retention_closure.sql","draft_aca_retention_closure_audit.sql","draft_aca_retention_restore_gate.sql","draft_aca_retention_content_ledger.sql"])await pool.query(fs.readFileSync("migrations/"+p,"utf8"));
  await pool.query("INSERT INTO aca_whatsapp_bindings VALUES('100','200',1,true); INSERT INTO aca_whatsapp_consents VALUES('100','200',1,'14165550101',true,now()); INSERT INTO aca_retention_fixture_policy VALUES(1,true,'clear',60)");
  await pool.query("INSERT INTO aca_whatsapp_inbound(account_id,message_id,number_id,tenant_id,sender,pending_text,state,workflow_id,workflow_version,workflow_status) VALUES('100','wamid.restore','200',1,'14165550101','fixture','staff_review','fixture',1,'staff_review'); INSERT INTO aca_whatsapp_replies(account_id,message_id,tenant_id,body) VALUES('100','wamid.restore',1,'restored content'); INSERT INTO aca_retention_fixture_message_hold VALUES('100','wamid.restore',1,'clear')");
  const {publicKey,privateKey}=generateKeyPairSync("ed25519");
  const entry={accountId:"100",messageId:"wamid.restore"};
- const envelope=(entries,checkpoint=7)=>{const raw=Buffer.from(JSON.stringify({kind:"synthetic_restore_reply_ledger",tenantId:1,checkpoint,entries}));return {raw,signature:sign(null,raw,privateKey)};};
+ const envelope=(entries,checkpoint=7)=>{const raw=Buffer.from(JSON.stringify({kind:"synthetic_restore_content_ledger",tenantId:1,checkpoint,entries,contentEntries:[]}));return {raw,signature:sign(null,raw,privateKey)};};
  const expectedDigest=createHash("sha256").update(envelope([entry]).raw).digest("hex");
  const run=createRestoreFixture({pool,syntheticEnabled:true,publicKey,expectedCheckpoint:7,expectedTenantId:1,expectedDigest});
  const read=createRestoreAccess({pool,syntheticEnabled:true,expectedCheckpoint:7,expectedTenantId:1,expectedDigest});
@@ -51,4 +51,41 @@ test("signed external ledger restores deletion identity atomically",async t=>{
  assert.equal((await read({...kept,tenantId:2})).status,"denied");
  const stale=createRestoreAccess({pool,syntheticEnabled:true,expectedCheckpoint:8,expectedTenantId:1,expectedDigest});
  assert.equal((await stale(kept)).status,"denied");
+ // Independently signed combined ledger: all five categories, one transaction.
+ const revision="2026-01-01T00:00:00.000000Z";
+ await pool.query("INSERT INTO voice_workflow_definitions VALUES('fixture',1)");
+ await pool.query("INSERT INTO aca_whatsapp_inbound(account_id,message_id,number_id,tenant_id,sender,pending_text,recorded_at) VALUES('100','wamid.pending','200',1,'14165550101','pending fixture',$1)",[revision]);
+ await pool.query("INSERT INTO aca_retention_fixture_message_hold VALUES('100','wamid.pending',1,'clear')");
+ await pool.query("INSERT INTO aca_whatsapp_conversations(account_id,number_id,tenant_id,sender,workflow_id,workflow_version,intent,slots,confirmation_code,confirmation_expires_at,updated_at) VALUES('100','200',1,'14165550101','fixture',1,'fixture','{\"fixture\":true}','1234',$1,$1)",[revision]);
+ await pool.query("INSERT INTO aca_retention_fixture_conversation_closure(account_id,number_id,tenant_id,sender,observed_updated_at,hold_status) VALUES('100','200',1,'14165550101',$1,'clear')",[revision]);
+ const request=(await pool.query("INSERT INTO aca_customer_requests(tenant_id,workflow_id,workflow_version,intent,details,channel,channel_request_key,created_at) VALUES(1,'fixture',1,'fixture','{\"fixture\":true}','whatsapp','fixture',$1) RETURNING id",[revision])).rows[0].id;
+ await pool.query("INSERT INTO aca_retention_fixture_request_closure(request_id,tenant_id,hold_status) VALUES($1,1,'clear')",[request]);
+ const contentEntries=[{kind:"inbound",identity:["100","wamid.pending"],revision},{kind:"request",identity:[String(request)],revision},{kind:"confirmation",identity:["100","200","14165550101"],revision},{kind:"slots",identity:["100","200","14165550101"],revision}];
+ const combined=(items,checkpoint=8)=>{const raw=Buffer.from(JSON.stringify({kind:"synthetic_restore_content_ledger",tenantId:1,checkpoint,entries:[entry],contentEntries:items}));const digest=createHash("sha256").update(raw).digest("hex");return {digest,execute:()=>createRestoreFixture({pool,syntheticEnabled:true,publicKey,expectedCheckpoint:checkpoint,expectedTenantId:1,expectedDigest:digest})({raw,signature:sign(null,raw,privateKey)})};};
+ const good=combined(contentEntries);
+ const pending=async()=> (await pool.query("SELECT pending_text FROM aca_whatsapp_inbound WHERE message_id='wamid.pending'")).rows[0].pending_text;
+ const receipt=async()=> (await pool.query("SELECT digest FROM aca_retention_fixture_restore_receipt WHERE tenant_id=1")).rows[0].digest;
+ for(const hold of ["unknown","held"]){
+  await pool.query("UPDATE aca_retention_fixture_request_closure SET hold_status=$1",[hold]);
+  assert.equal((await good.execute()).status,"denied");assert.equal(await pending(),"pending fixture");assert.equal(await receipt(),expectedDigest);
+ }
+ await pool.query("UPDATE aca_retention_fixture_request_closure SET hold_status='clear'");
+ await pool.query("UPDATE aca_retention_fixture_conversation_closure SET observed_updated_at=observed_updated_at+interval '1 second'");
+ assert.equal((await good.execute()).status,"denied");assert.equal(await pending(),"pending fixture");
+ await pool.query("UPDATE aca_retention_fixture_conversation_closure SET observed_updated_at=$1",[revision]);
+ assert.equal((await combined([...contentEntries,{...contentEntries[0],revision:"2026-01-01T00:00:00Z"}]).execute()).status,"denied");
+ assert.equal((await combined(contentEntries.map((e,i)=>i===3?{...e,revision:"2026-01-02T00:00:00Z"}:e)).execute()).status,"denied");
+ assert.equal(await pending(),"pending fixture");assert.equal(await receipt(),expectedDigest);
+ assert.equal((await pool.query("SELECT count(*)::int n FROM aca_retention_fixture_content_ledger")).rows[0].n,0);
+ assert.deepEqual(await good.execute(),{status:"reconciled_fixture",checkpoint:8,count:5});
+ assert.equal(await pending(),null);
+ assert.deepEqual((await pool.query("SELECT intent,slots,confirmation_code,confirmation_expires_at FROM aca_whatsapp_conversations")).rows[0],{intent:null,slots:{},confirmation_code:null,confirmation_expires_at:null});
+ assert.deepEqual((await pool.query("SELECT details FROM aca_customer_requests WHERE id=$1",[request])).rows[0].details,{});
+ assert.equal((await pool.query("SELECT count(*)::int n FROM aca_retention_fixture_content_ledger")).rows[0].n,4);
+ assert.equal(await receipt(),good.digest);
+ assert.equal((await combined(contentEntries.slice(0,3),9).execute()).status,"denied");
+ assert.equal(await receipt(),good.digest);
+ assert.equal((await good.execute()).status,"reconciled_fixture");
+ assert.equal((await run(envelope([entry]))).status,"denied");
+ assert.equal((await read(kept)).status,"denied");
 });
