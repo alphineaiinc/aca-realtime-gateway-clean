@@ -23,13 +23,13 @@ function createRetentionFixture({pool,syntheticEnabled=false}={}){
     AND NOT EXISTS(SELECT 1 FROM public.aca_whatsapp_replies r WHERE r.account_id=i.account_id AND r.message_id=i.message_id AND r.tenant_id=i.tenant_id)
     AND NOT EXISTS(SELECT 1 FROM public.aca_whatsapp_escalations e WHERE e.account_id=i.account_id AND e.message_id=i.message_id AND e.tenant_id=i.tenant_id)
     ORDER BY i.recorded_at,i.account_id,i.message_id LIMIT 100 FOR UPDATE OF i SKIP LOCKED
-   ) UPDATE public.aca_whatsapp_inbound i SET pending_text=NULL,state='denied' FROM picked p WHERE i.tenant_id=$1 AND i.account_id=p.account_id AND i.message_id=p.message_id`,args);
+   ), cleared AS (UPDATE public.aca_whatsapp_inbound i SET pending_text=NULL,state='denied' FROM picked p WHERE i.tenant_id=$1 AND i.account_id=p.account_id AND i.message_id=p.message_id RETURNING i.tenant_id,i.account_id,i.message_id,i.recorded_at) INSERT INTO public.aca_retention_fixture_content_ledger(tenant_id,record_kind,identity,revision) SELECT tenant_id,'inbound',jsonb_build_array(account_id,message_id),recorded_at FROM cleared`,args);
    // Clear only expired confirmation credentials; preserve slots and active workflows until separately approved.
    const conv=await c.query(`WITH picked AS (
     SELECT account_id,number_id,tenant_id,sender FROM public.aca_whatsapp_conversations
     WHERE tenant_id=$1 AND confirmation_expires_at<=now() AND EXISTS(SELECT 1 FROM public.aca_retention_fixture_conversation_closure h WHERE h.tenant_id=aca_whatsapp_conversations.tenant_id AND h.account_id=aca_whatsapp_conversations.account_id AND h.number_id=aca_whatsapp_conversations.number_id AND h.sender=aca_whatsapp_conversations.sender AND h.hold_status='clear' AND h.observed_updated_at=aca_whatsapp_conversations.updated_at FOR UPDATE) ORDER BY confirmation_expires_at,account_id,number_id,sender LIMIT 100 FOR UPDATE SKIP LOCKED
-   ) UPDATE public.aca_whatsapp_conversations c SET confirmation_code=NULL,confirmation_expires_at=NULL FROM picked p
-    WHERE c.tenant_id=$1 AND c.account_id=p.account_id AND c.number_id=p.number_id AND c.sender=p.sender`,[tenantId]);
+   ), cleared AS (UPDATE public.aca_whatsapp_conversations c SET confirmation_code=NULL,confirmation_expires_at=NULL FROM picked p
+    WHERE c.tenant_id=$1 AND c.account_id=p.account_id AND c.number_id=p.number_id AND c.sender=p.sender RETURNING c.tenant_id,c.account_id,c.number_id,c.sender,c.updated_at) INSERT INTO public.aca_retention_fixture_content_ledger(tenant_id,record_kind,identity,revision) SELECT tenant_id,'confirmation',jsonb_build_array(account_id,number_id,sender),updated_at FROM cleared`,[tenantId]);
    // Terminal observations only; unknown timestamps and unresolved escalations deny cleanup.
    const replies=await c.query(`WITH picked AS (
     SELECT r.account_id,r.message_id,r.tenant_id FROM public.aca_whatsapp_replies r
@@ -50,7 +50,7 @@ function createRetentionFixture({pool,syntheticEnabled=false}={}){
     AND EXISTS(SELECT 1 FROM public.aca_request_outbox o WHERE o.request_id=q.id AND o.tenant_id=q.tenant_id AND o.delivered_at IS NOT NULL)
     AND NOT EXISTS(SELECT 1 FROM public.aca_whatsapp_reminder_fixture m WHERE m.request_id=q.id AND m.tenant_id=q.tenant_id AND m.state<>'denied')
     ORDER BY q.id LIMIT 100 FOR UPDATE OF q,h SKIP LOCKED
-   ) UPDATE public.aca_customer_requests q SET details='{}'::jsonb FROM picked p WHERE q.tenant_id=$1 AND q.id=p.id`,args);
+   ), cleared AS (UPDATE public.aca_customer_requests q SET details='{}'::jsonb FROM picked p WHERE q.tenant_id=$1 AND q.id=p.id RETURNING q.tenant_id,q.id,q.created_at) INSERT INTO public.aca_retention_fixture_content_ledger(tenant_id,record_kind,identity,revision) SELECT tenant_id,'request',jsonb_build_array(id::text),created_at FROM cleared`,args);
    const slots=await c.query(`WITH picked AS (
     SELECT v.account_id,v.number_id,v.tenant_id,v.sender FROM public.aca_whatsapp_conversations v JOIN public.aca_retention_fixture_conversation_closure h USING(account_id,number_id,tenant_id,sender)
     WHERE v.tenant_id=$1 AND h.hold_status='clear' AND h.observed_updated_at=v.updated_at AND h.closed_at<now()-make_interval(secs=>$2::integer)
@@ -59,7 +59,7 @@ function createRetentionFixture({pool,syntheticEnabled=false}={}){
     AND NOT EXISTS(SELECT 1 FROM public.aca_whatsapp_inbound i WHERE i.tenant_id=v.tenant_id AND i.account_id=v.account_id AND i.number_id=v.number_id AND i.sender=v.sender AND i.state='pending')
     AND NOT EXISTS(SELECT 1 FROM public.aca_whatsapp_inbound i JOIN public.aca_whatsapp_escalations e USING(account_id,message_id,tenant_id) WHERE i.tenant_id=v.tenant_id AND i.account_id=v.account_id AND i.number_id=v.number_id AND i.sender=v.sender AND e.resolved_at IS NULL)
     ORDER BY v.account_id,v.number_id,v.sender LIMIT 100 FOR UPDATE OF v,h SKIP LOCKED
-   ) UPDATE public.aca_whatsapp_conversations v SET slots='{}'::jsonb,intent=NULL FROM picked p WHERE v.tenant_id=$1 AND v.account_id=p.account_id AND v.number_id=p.number_id AND v.sender=p.sender`,args);
+   ), cleared AS (UPDATE public.aca_whatsapp_conversations v SET slots='{}'::jsonb,intent=NULL FROM picked p WHERE v.tenant_id=$1 AND v.account_id=p.account_id AND v.number_id=p.number_id AND v.sender=p.sender RETURNING v.tenant_id,v.account_id,v.number_id,v.sender,v.updated_at) INSERT INTO public.aca_retention_fixture_content_ledger(tenant_id,record_kind,identity,revision) SELECT tenant_id,'slots',jsonb_build_array(account_id,number_id,sender),updated_at FROM cleared`,args);
    await c.query("INSERT INTO public.aca_retention_fixture_audit(tenant_id,expired_inbound,cleared_conversations,cleared_replies,cleared_requests,cleared_slots) VALUES($1,$2,$3,$4,$5,$6)",[tenantId,inbound.rowCount,conv.rowCount,replies.rowCount,requests.rowCount,slots.rowCount]);
    await c.query("COMMIT");return {status:"completed",expiredInbound:inbound.rowCount,clearedConversations:conv.rowCount,clearedReplies:replies.rowCount,clearedRequests:requests.rowCount,clearedSlots:slots.rowCount};
   }catch{if(c)try{await c.query("ROLLBACK")}catch{}return {status:"unavailable"};}finally{if(c)c.release();}
