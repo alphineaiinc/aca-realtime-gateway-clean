@@ -1249,7 +1249,7 @@ test("default WebSocket callback timeout cannot acknowledge an unsent quoted boo
   assert.equal(effects.destroyed, 1);
 });
 
-test("ACA021/022 reads back a corrected name before saving and withdraws rejected confirmation", async () => {
+test("ACA021/022/028 reads back a correction, withdraws rejection and requires a durable save", async () => {
   const f = fixture();
   const definition = f.workflows.get(7)[0].schema_json;
   definition.slot_definitions.name = { type: "string" };
@@ -1259,6 +1259,7 @@ test("ACA021/022 reads back a corrected name before saving and withdraws rejecte
   definition.intake_profile.required.push("name");
   definition.intake_profile.slotQuestions.name = "What is your name?";
   const saved = [];
+  let storageAvailable = false;
   const controller = isolated("src/voice/sessionController.js", {
     "./workflowReplyComposer": { composeReply: async () => ({ reply_text: "Please give the request details." }) },
     "./workflowExtractor": { extractWorkflowTurn: async ({ utterance }) => ({
@@ -1266,6 +1267,7 @@ test("ACA021/022 reads back a corrected name before saving and withdraws rejecte
       slot_updates: utterance === "Start a request" ? { request: "synthetic request", name: "Original" } : {},
     }) },
     "./confirmedRequestStore": { saveConfirmedRequest: async (_context, _intent, slots) => {
+      if (!storageAvailable) throw new Error("synthetic storage failure");
       saved.push({ ...slots });
       return 1;
     } },
@@ -1285,6 +1287,11 @@ test("ACA021/022 reads back a corrected name before saving and withdraws rejecte
     assert.equal(saved.length, 0);
     await turn("Start a request");
     await turn("No my name is Final");
+    const failed = await turn("Yes");
+    assert.equal(failed.replyType, "request_save_failed");
+    assert.doesNotMatch(failed.replyText, /has been recorded|booking confirmed/i);
+    assert.equal(saved.length, 0);
+    storageAvailable = true;
     assert.equal((await turn("Yes")).replyType, "details_confirmed");
     assert.deepEqual(saved, [{ request: "synthetic request", name: "Final" }]);
   } finally {
