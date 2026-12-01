@@ -1,0 +1,33 @@
+TAP version 13
+# Subtest: mounted resilience endpoint uses the tracked aggregate metrics module
+not ok 1 - mounted resilience endpoint uses the tracked aggregate metrics module
+  ---
+  duration_ms: 1174.730064
+  type: 'test'
+  location: '/workspace/scratch/aca-repository-audit-clean/test/aca-final-repository-audit.test.js:10:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^aca_http_retry_observations_total \d+$/m. Input:
+    
+    ''
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: ''
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/aca-repository-audit-clean/test/aca-final-repository-audit.test.js:43:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1292.83657

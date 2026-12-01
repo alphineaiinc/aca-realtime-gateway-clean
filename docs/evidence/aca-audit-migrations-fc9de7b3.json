@@ -1,0 +1,771 @@
+{
+  "commit": "fc9de7b338678826d00e26cb091069c24124a3f8",
+  "statements": [
+    {
+      "path": "migrations/001_core_schema.sql",
+      "git_blob": "a9ad0fe6b3161f1ff645c095b4acb6ac794afdaf",
+      "sha256": "62410c73b634a47a82602ec92f5ab662addf918034a787b6a046eefb4cf1ee6f",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "business_settings",
+        "businesses",
+        "interaction_logs"
+      ],
+      "referenced_tables": [
+        "businesses"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/003_add_voice_profiles.sql",
+      "git_blob": "20036a3b615a6d798828bf7bb2eefbe16982b01b",
+      "sha256": "d0f37124d7a91053e6ce8a4ceeff2b76245746b6d3a87d382baaa42f7a492b46",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "voice_profiles"
+      ],
+      "referenced_tables": [
+        "master_tenants"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/003_partner_messages.sql",
+      "git_blob": "83c33c9312e91466c8a3a6c36afb5aeb93dec8d7",
+      "sha256": "e0c3a1637cc867a1ff141454ced4c3658c4b50b86efb67246b27e1d2558330da",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "partner_messages"
+      ],
+      "referenced_tables": [
+        "partners"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/003_partner_payouts.sql",
+      "git_blob": "9eeeba28a2a715c4b1e191038a749f515c1ff08d",
+      "sha256": "15fa33209c27970e9e0886e39db5016f52b6659614e830ea92e77900488d91f0",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "partner_payouts"
+      ],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/003_partner_rewards.sql",
+      "git_blob": "f83bbaf20a47438b83e7ff86d519afe8fdbca527",
+      "sha256": "68d349c8b0e9614d52ed799eda78a543a77a7daac59e9a9c11d95ffba9529d22",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "partner_referrals",
+        "partner_rewards_ledger",
+        "partners"
+      ],
+      "referenced_tables": [
+        "master_tenants",
+        "partner_referrals",
+        "partners"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/003_tenant_isolation_hardening.sql",
+      "git_blob": "ddbc1d51133c5c8c6a1a30c61fda085b5fb68516",
+      "sha256": "fdae1b35eb4707ceb5285043c6fcd2658e81c079fa1ed5891e1833546af749fb",
+      "kind": "numbered or legacy forward",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [
+        "public.kb_entries",
+        "public.knowledge_base"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/004_add_tenant_columns.sql",
+      "git_blob": "bbe47c48a488afbd5517c77e4de6d16a63f75a35",
+      "sha256": "b6b966bc4911654667cc2e2f5b2de13a01142a9e1b553b1bf15d02a01e0ca64f",
+      "kind": "numbered or legacy forward",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [
+        "master_tenants"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/004_billing_invoices.sql",
+      "git_blob": "1f9d023adaa0a12a87f384a6fd2131dcc0022514",
+      "sha256": "60c6aaa69d7d93264f5fa2b7ecf2bdf9562bd20fd172d5006f551ab6fd605acb",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "billing_invoices"
+      ],
+      "referenced_tables": [
+        "master_tenants",
+        "partners"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/004_partner_legal_acceptance.sql",
+      "git_blob": "1c942a6a2cecff62be214b5e475ef5d2e09a0c12",
+      "sha256": "a3060693f3571cd81e7c0aab79e55fb87cd2e5fef4c50a4e6a138f3142450949",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "partner_legal_acceptance"
+      ],
+      "referenced_tables": [
+        "partners"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/005_billing_payments.sql",
+      "git_blob": "e47b933d421311e4f04acf78a1a6bf821ab779cc",
+      "sha256": "48c2c63348141226fb4eb4fb4ed223814cc4c579546ae2d2502f6a8c409d1a61",
+      "kind": "numbered or legacy forward",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [
+        "billing_invoices"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/005_partner_payouts.sql",
+      "git_blob": "569cca0d22fe8e2ac73856c74f716c9860ac7e2a",
+      "sha256": "fe2d5b01ab1738cd75df3a2b39caf0d49f7d1eebedcf89a8581a195113cfc6c0",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "partner_payouts"
+      ],
+      "referenced_tables": [
+        "partners"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/006_billing_stats.sql",
+      "git_blob": "bb6717d61e8324d69bc3b40b324bea91505526f4",
+      "sha256": "299b55d1a1b52e33762483e3fec6c173fc9551487d202a387246ed1564fc3abb",
+      "kind": "numbered or legacy forward",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/006_create_analytics_events.sql",
+      "git_blob": "7c444aa291ffd4344cb4433fdf7057c6f82811f5",
+      "sha256": "2d237de0773f93fb59f142086fac2deb1af017bd4a4673894af5f29ecac45bc5",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "analytics_events"
+      ],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/007_secure_voice_routing.sql",
+      "git_blob": "65fc7a0dece46e36ad3cad5cc9a9537da515ee42",
+      "sha256": "d4ed84643a3466dc5a84a41e851d3e5d365c6a98771c825d59d4f5524f832526",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "public.tenant_phone_numbers",
+        "public.tenant_workflow_configs",
+        "public.voice_stream_grants",
+        "public.voice_workflow_definitions"
+      ],
+      "referenced_tables": [
+        "public.master_tenants",
+        "public.voice_workflow_definitions"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/008_voice_webhook_retries.sql",
+      "git_blob": "9f6dba85bba4aafb9e9b996288b359cf85145863",
+      "sha256": "205dc6c9bf3371364f0b22a819c25745abea45bb496f8f660ae8484d32240c9e",
+      "kind": "numbered or legacy forward",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [
+        "public.voice_stream_grants"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/009_customer_requests.sql",
+      "git_blob": "9ae5e1ce7882e4893a808f37fff7852353c8dd79",
+      "sha256": "2f9244ee00bc8504ad5b705c92fb23306910b2f56fc51480698107136d8cc515",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "public.aca_customer_requests",
+        "public.aca_request_outbox"
+      ],
+      "referenced_tables": [
+        "public.aca_customer_requests",
+        "public.master_tenants",
+        "public.voice_workflow_definitions"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/00X_extend_tenant_voice_profile.sql",
+      "git_blob": "c79b28fde7d3835bb537a94801c0514bc8de2c1d",
+      "sha256": "2c81daf30a66f833bd18865c4e2f465caed08ef4de0adcb44528751d734cfe2d",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "tenant_voice_profile"
+      ],
+      "referenced_tables": [],
+      "alters": [
+        "tenant_voice_profile"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/010_notification_recipients.sql",
+      "git_blob": "c4e744d3dad086128d7e34878c1a411b46eef96e",
+      "sha256": "0b2a234aef461f83423302e217c3da43f4639cee946d73247300c6478526a9ab",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "public.aca_notification_recipients"
+      ],
+      "referenced_tables": [
+        "public.master_tenants"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/011_verified_business_login.sql",
+      "git_blob": "10933a13c6942079750daa871c59a95836d6c92d",
+      "sha256": "1b42c667cffc1319decab145ddd48fff0f0d6e7997f393a34b83ea1ce8d084c4",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "public.aca_business_identities",
+        "public.aca_login_challenges"
+      ],
+      "referenced_tables": [
+        "public.aca_business_identities",
+        "public.master_tenants"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/012_stripe_webhook_idempotency.sql",
+      "git_blob": "0f1c9e57ab40088406f28a680b3d40b1fd66029e",
+      "sha256": "9688715100956b9eddb32d7e71a1c99c5d38b9983f2d10784a190062eefdead3",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "public.aca_stripe_webhook_events"
+      ],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/013_stripe_event_inbox.sql",
+      "git_blob": "8ed4939087a7dad015ac3deee321a91916630089",
+      "sha256": "e9183ae91607a18381a55e7b2c6935a3f8d97e756d9bc1df71b6339540c0309a",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "public.aca_stripe_event_inbox"
+      ],
+      "referenced_tables": [
+        "public.aca_stripe_webhook_events"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/014_stripe_invoice_reconciliation.sql",
+      "git_blob": "fdfedf7903a94f0c69240adfe7f4a1fc94ae796a",
+      "sha256": "8b03391ec48c76886f135657f91ca33a78b1245c7c068df89f134babc8c4d4df",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "public.aca_billing_notification_outbox",
+        "public.aca_stripe_invoice_bindings"
+      ],
+      "referenced_tables": [
+        "public.aca_stripe_event_inbox",
+        "public.billing_invoices",
+        "public.master_tenants"
+      ],
+      "alters": [
+        "public.aca_stripe_event_inbox"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/015_billing_notification_retry.sql",
+      "git_blob": "253a5ae628463e224c2f113db3ee8c6713b047dc",
+      "sha256": "96460f13e64c444cace3261481e64a99a6d807f3e141897701f94bb5add765b8",
+      "kind": "numbered or legacy forward",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [
+        "public.aca_billing_notification_outbox"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/016_billable_usage_keys.sql",
+      "git_blob": "ac943f6ad33d77ea31b3cfc5eb09b278d190ac76",
+      "sha256": "7a059b975c641d9b9ee35fe4ebe2b5c1bd6b6b11770ae83bd4c6eb6dfa01b806",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "public.aca_billable_usage_keys"
+      ],
+      "referenced_tables": [
+        "public.master_tenants"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/017_invoice_periods.sql",
+      "git_blob": "3f210128dfaed0c377a9d43f8f7652b3e03f39cb",
+      "sha256": "e3b11dfa9e93d7e52ea32c57ca167d3898e037aa48e6ae18faed3b55eb4554a0",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "public.aca_invoice_periods"
+      ],
+      "referenced_tables": [
+        "public.master_tenants"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/018_request_email_reservations.sql",
+      "git_blob": "9e94517fc6ce54bf1e912d0d42932a1f0c7a1edc",
+      "sha256": "87896f1f945dddad9c00cb2a25aa039243ab4c8f9f470eccf1948b921b2fd16e",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "public.aca_request_email_reservations"
+      ],
+      "referenced_tables": [],
+      "alters": [
+        "public.aca_request_email_reservations"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/019_carrier_admission.sql",
+      "git_blob": "71e5586f96d5b4f36c7626acdea17e31a7e89a88",
+      "sha256": "cb9b303116f9df317e3d58a9d72ebaa83d7357c0f0e8e88bba8b629e0a4a90c0",
+      "kind": "numbered or legacy forward",
+      "creates": [
+        "public.aca_carrier_bindings",
+        "public.aca_carrier_grants"
+      ],
+      "referenced_tables": [
+        "public.aca_carrier_bindings",
+        "public.master_tenants"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_financial_roles.sql",
+      "git_blob": "094228b3a547e9accba7465bbd03073977ecd9d2",
+      "sha256": "e25cd11aabcc22996e902ae7d8701dad55b88b2b812b829bb96c641ccab0a296",
+      "kind": "inactive draft",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_integrated_dispatch_acceptance.sql",
+      "git_blob": "46666e44d9384e005d198f8915c083dd0ed159d1",
+      "sha256": "2a348cd16983c1d1a9ec6f413bcb9bcd4fbf5666b7a7df3fcfb5973388a485ec",
+      "kind": "inactive draft",
+      "creates": [
+        "public.aca_pilot_managed_tenants"
+      ],
+      "referenced_tables": [
+        "public.master_tenants"
+      ],
+      "alters": [
+        "public.aca_scheduling_transactions"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_marketplace_oauth_codes.sql",
+      "git_blob": "824143f5bf8f83af5fd12d1b29bf5f85060145b3",
+      "sha256": "104b2872eae7902aeab242bd9bed82accc5c4beadaccbe2c78bc58c9f5fb208d",
+      "kind": "inactive draft",
+      "creates": [
+        "public.aca_marketplace_oauth_codes"
+      ],
+      "referenced_tables": [
+        "public.aca_business_identities",
+        "public.master_tenants"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_partner_ownership_final_closure.sql",
+      "git_blob": "50072ce76cf18de339153e412d4a9c6210e1b6cc",
+      "sha256": "26cafb27a447cfbe06cfd6f00cfc3525decc8f41d0b34cb88220f1309947aaea",
+      "kind": "inactive draft",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [
+        "public.aca_partner_ownership",
+        "public.aca_partner_ownership_acceptances"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_partner_ownership_onboarding.sql",
+      "git_blob": "26e8177e07cf8ba3f4b3039767c6c53ef13448b8",
+      "sha256": "cdfb2d2ec0986c18f7489347d93aadc7a6bec693e147eaa37a52af157c7a9667",
+      "kind": "inactive draft",
+      "creates": [
+        "public.aca_partner_agreement_versions",
+        "public.aca_partner_ownership",
+        "public.aca_partner_ownership_acceptances",
+        "public.aca_partner_ownership_approvals"
+      ],
+      "referenced_tables": [
+        "public.aca_business_identities",
+        "public.aca_partner_agreement_versions",
+        "public.aca_partner_ownership_acceptances",
+        "public.aca_partner_ownership_approvals"
+      ],
+      "alters": [
+        "public.aca_business_identities"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_partner_reservations.sql",
+      "git_blob": "7ec2c8ee77b065a42e509a09deb268c06f31d99a",
+      "sha256": "ad41b60a7a5e530ab84ea969767f18eb6fd74e165a15107d00f9aaabd2608922",
+      "kind": "inactive draft",
+      "creates": [
+        "aca_partner_funds",
+        "aca_partner_reservations"
+      ],
+      "referenced_tables": [
+        "aca_partner_funds",
+        "partners"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_period_pricing.sql",
+      "git_blob": "53378a7c5f18b0a0589baa599746a21ae18620cb",
+      "sha256": "6fe1ec30bce8b8aa65fcab4e2e64624df93e603fee2666c0f28bf1828ff072b8",
+      "kind": "inactive draft",
+      "creates": [
+        "public.aca_period_pricing"
+      ],
+      "referenced_tables": [
+        "public.master_tenants"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_pilot_dispatch_fence.sql",
+      "git_blob": "6dd67bc3377a1d910f7e82220df82b6b93ab9b7c",
+      "sha256": "645632f5128af25fca2c4dce3c6c97a7c069c5962190df0789f0735b52385c8f",
+      "kind": "inactive draft",
+      "creates": [
+        "public.aca_pilot_dispatch_revocations"
+      ],
+      "referenced_tables": [
+        "public.aca_pilot_verifications"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_pilot_readiness.sql",
+      "git_blob": "ad1cc0eb4e26e9e7e4b7c13147602d78a7b3d8fe",
+      "sha256": "7396f8ad903b2287368fb1ade457adf321f6fa8016479cd4bdfcd5301f68ac6a",
+      "kind": "inactive draft",
+      "creates": [
+        "public.aca_pilot_revisions",
+        "public.aca_pilot_verifications"
+      ],
+      "referenced_tables": [
+        "public.aca_pilot_revisions",
+        "public.master_tenants"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_rate_limit_buckets.sql",
+      "git_blob": "441edf289c57aed6805bdc7e8feb50c15591c75f",
+      "sha256": "2f553e2764f4988815e1d64619585b01d7cbd3f2a94a5264a6eb8f67a6d9bfab",
+      "kind": "inactive draft",
+      "creates": [
+        "aca_rate_limit_buckets"
+      ],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_rb06_scheduling_execution.sql",
+      "git_blob": "9960a9d97211477c72f5301404034022dafa4ecb",
+      "sha256": "17e411eb861694fc88b9ea4d5fcfe3523eb092c3b2a401693f3704612cd9b3d1",
+      "kind": "inactive draft",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_scheduling_recovery.sql",
+      "git_blob": "aba8db515e84bf623778c79dbab8f7b806c15231",
+      "sha256": "9245aeaacd7276748a8411f53581bec1202554f3028402833b4254488352d94f",
+      "kind": "inactive draft",
+      "creates": [
+        "public.aca_scheduling_transactions"
+      ],
+      "referenced_tables": [
+        "public.aca_customer_requests",
+        "public.master_tenants",
+        "public.voice_workflow_definitions"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_stripe_customer_identity.sql",
+      "git_blob": "fb0cfe6395cfe50a1e0e53bd46b57844953d1461",
+      "sha256": "e0cb2fe3b528e587a4c234e0984a00cd9a578f2141395c60cb6cd938a4ec2c01",
+      "kind": "inactive draft",
+      "creates": [
+        "public.aca_stripe_customer_identity"
+      ],
+      "referenced_tables": [
+        "public.aca_stripe_customer_identity",
+        "public.master_tenants"
+      ],
+      "alters": [
+        "public.aca_stripe_invoice_bindings"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_stripe_financial_authority.sql",
+      "git_blob": "e51ef94bf1bc483208baf73694dfc7035354911f",
+      "sha256": "e5f44d88bfc86d4fb384687abe06272e1080dac279bebe57aee74617c54f2fcc",
+      "kind": "inactive draft",
+      "creates": [
+        "public.aca_stripe_provider_authority",
+        "public.aca_stripe_subscription_lifecycle"
+      ],
+      "referenced_tables": [
+        "public.aca_stripe_customer_identity",
+        "public.aca_stripe_provider_authority"
+      ],
+      "alters": [
+        "public.aca_stripe_event_inbox",
+        "public.aca_stripe_invoice_bindings"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_usage_closure_guard.sql",
+      "git_blob": "2f85b1d6f4707d872910e3096ffb430e09235af6",
+      "sha256": "e3d0be0a3fa67f6e693e2e1875a403db0b5114e3dc951a4d45267c6c020431c9",
+      "kind": "inactive draft",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_usage_identity.sql",
+      "git_blob": "0a33c10b9ef7e965250633799b6cd15edd64ff1b",
+      "sha256": "bc17bfe8b2ad36599e046f82d60cceeef0e1ecaf35cffe1c0fd52a62cbb6bd96",
+      "kind": "inactive draft",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_usage_immutability.sql",
+      "git_blob": "ae17e08cec9af3bc351ac9987879ad4ad4c1f086",
+      "sha256": "fe121a43789be2019df87b21cc8b5e9a3ad409541dac5934a98421c111ff46a0",
+      "kind": "inactive draft",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_aca_usage_reconciliation.sql",
+      "git_blob": "cd704f00ed4383b635154218f92364b32a287fa5",
+      "sha256": "ff209e2f3f6d6eaaca23c23a341871085d183483b5652b6523ffc6a9bab8c15a",
+      "kind": "inactive draft",
+      "creates": [
+        "public.aca_usage_reconciliation"
+      ],
+      "referenced_tables": [
+        "public.master_tenants"
+      ],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/draft_onboarding_challenges.sql",
+      "git_blob": "fcc96b5595f29893678fe1e3312750b033f22452",
+      "sha256": "a8226dc89bd65fe1b2e20033c8b33d93cf5b5bbc5673c31143bb6b8f6085e2d1",
+      "kind": "inactive draft",
+      "creates": [
+        "onboarding_challenges"
+      ],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": []
+    },
+    {
+      "path": "migrations/rollback/007_secure_voice_routing.sql",
+      "git_blob": "646489bcac1bf8f7ea886a7cf7aed5e2c3e6ec24",
+      "sha256": "db8cc69ea24c8f238f91a2bde3d7e722074a9065ece4e1904ca3a1285e18bab0",
+      "kind": "rollback",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": [
+        "public.tenant_phone_numbers",
+        "public.tenant_workflow_configs",
+        "public.voice_stream_grants",
+        "public.voice_workflow_definitions"
+      ]
+    },
+    {
+      "path": "migrations/rollback/008_voice_webhook_retries.sql",
+      "git_blob": "63dbcdb1d23dc81eca9af04f17ac9fb4bb0f92a0",
+      "sha256": "28a4dea89f542a20199d538ca52899a7afdb010305ad27174a577adc2544f240",
+      "kind": "rollback",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [
+        "public.voice_stream_grants"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/rollback/009_customer_requests.sql",
+      "git_blob": "fe01a8d675d1ef676ca46d0b797c291751589295",
+      "sha256": "f774369827e147bc31d0c87dca499b51c41eb791f6d739e0ad5503885ccbfcff",
+      "kind": "rollback",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": [
+        "public.aca_customer_requests",
+        "public.aca_request_outbox"
+      ]
+    },
+    {
+      "path": "migrations/rollback/013_stripe_event_inbox.sql",
+      "git_blob": "71cb933b37704f37b05aad73a866c9dd79ba86da",
+      "sha256": "7b348d72b38312dc19fd8688acfe3004271e1ab07329bf938ef5c78518f3eef6",
+      "kind": "rollback",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": [
+        "public.aca_stripe_event_inbox"
+      ]
+    },
+    {
+      "path": "migrations/rollback/014_stripe_invoice_reconciliation.sql",
+      "git_blob": "6b98f5005ff952873c29e2a318c73c1349706acf",
+      "sha256": "b325f3168261f9d0c69678b29b96eb06351532a79eb2a65a1667c608d0fdec36",
+      "kind": "rollback",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [
+        "public.aca_stripe_event_inbox"
+      ],
+      "drops": [
+        "public.aca_billing_notification_outbox",
+        "public.aca_stripe_invoice_bindings"
+      ]
+    },
+    {
+      "path": "migrations/rollback/015_billing_notification_retry.sql",
+      "git_blob": "020d47e3b0261d1e91e951932b6baf184fccb380",
+      "sha256": "023326c8f1aa414a4fea9a00c6385af5e2d4d965876cb26e8d49c086df8c7dc4",
+      "kind": "rollback",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [
+        "public.aca_billing_notification_outbox"
+      ],
+      "drops": []
+    },
+    {
+      "path": "migrations/rollback/016_billable_usage_keys.sql",
+      "git_blob": "1cd36fa495c405c3698285f43e5e68792b5bb724",
+      "sha256": "11967164db7df8bf7471a99036fc910c184dcdeef127ad4ab09cfa98101ddc0d",
+      "kind": "rollback",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": [
+        "public.aca_billable_usage_keys"
+      ]
+    },
+    {
+      "path": "migrations/rollback/017_invoice_periods.sql",
+      "git_blob": "79b229e11251f349f8abcce55aebfd62a4d6ab25",
+      "sha256": "4a609c74e6b5081466edd5935f645c30505465be46aa83f001e99be126205fc3",
+      "kind": "rollback",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [],
+      "drops": [
+        "public.aca_invoice_periods"
+      ]
+    },
+    {
+      "path": "migrations/rollback_draft_aca_partner_ownership_final_closure.sql",
+      "git_blob": "1c12d40ec1b4966097b0ccb1562f701a6f5861ed",
+      "sha256": "ca954f298591e1c083e2d1a1136ebefc49df11bae4aeb47e7103b420fae5e4ed",
+      "kind": "rollback",
+      "creates": [],
+      "referenced_tables": [],
+      "alters": [
+        "public.aca_partner_ownership",
+        "public.aca_partner_ownership_acceptances"
+      ],
+      "drops": [
+        "public.aca_record_partner_ownership"
+      ]
+    }
+  ]
+}

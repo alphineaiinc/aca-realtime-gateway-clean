@@ -1,0 +1,2160 @@
+{
+  "baseline": "79c082d7c7106ecdb6562eac4ded5fb1efbc937d",
+  "counts": {
+    "tracked_only": 2334,
+    "symlink_in_clean_install": 5,
+    "different_blob": 1076,
+    "same_blob": 15954,
+    "clean_only": 4173
+  },
+  "tracked_vendor_count": 19369,
+  "clean_install_files": 21208,
+  "lock_entries": [
+    {
+      "path": "node_modules/@colors/colors",
+      "locked": "1.6.0",
+      "vendored": "1.6.0",
+      "installed": "1.6.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@dabh/diagnostics",
+      "locked": "2.0.8",
+      "vendored": "2.0.8",
+      "installed": "2.0.8",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@electric-sql/pglite",
+      "locked": "0.5.16",
+      "vendored": null,
+      "installed": "0.5.16",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@google-cloud/common",
+      "locked": "8.2.2",
+      "vendored": "6.0.0",
+      "installed": "8.2.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@google-cloud/projectify",
+      "locked": "6.2.1",
+      "vendored": "4.0.0",
+      "installed": "6.2.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@google-cloud/promisify",
+      "locked": "6.2.1",
+      "vendored": "4.1.0",
+      "installed": "6.2.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@google-cloud/speech",
+      "locked": "8.2.1",
+      "vendored": "7.2.1",
+      "installed": "8.2.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@grpc/grpc-js",
+      "locked": "1.14.7",
+      "vendored": "1.14.3",
+      "installed": "1.14.7",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@grpc/proto-loader",
+      "locked": "0.8.1",
+      "vendored": "0.8.0",
+      "installed": "0.8.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@hono/node-server",
+      "locked": "2.1.11",
+      "vendored": null,
+      "installed": "2.1.11",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@js-sdsl/ordered-map",
+      "locked": "4.4.2",
+      "vendored": "4.4.2",
+      "installed": "4.4.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@modelcontextprotocol/sdk",
+      "locked": "1.32.2",
+      "vendored": null,
+      "installed": "1.32.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@napi-rs/canvas",
+      "locked": "0.1.80",
+      "vendored": "0.1.80",
+      "installed": "0.1.80",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@napi-rs/canvas-android-arm64",
+      "locked": "0.1.80",
+      "vendored": null,
+      "installed": null,
+      "optional": true
+    },
+    {
+      "path": "node_modules/@napi-rs/canvas-darwin-arm64",
+      "locked": "0.1.80",
+      "vendored": null,
+      "installed": null,
+      "optional": true
+    },
+    {
+      "path": "node_modules/@napi-rs/canvas-darwin-x64",
+      "locked": "0.1.80",
+      "vendored": null,
+      "installed": null,
+      "optional": true
+    },
+    {
+      "path": "node_modules/@napi-rs/canvas-linux-arm-gnueabihf",
+      "locked": "0.1.80",
+      "vendored": null,
+      "installed": null,
+      "optional": true
+    },
+    {
+      "path": "node_modules/@napi-rs/canvas-linux-arm64-gnu",
+      "locked": "0.1.80",
+      "vendored": null,
+      "installed": null,
+      "optional": true
+    },
+    {
+      "path": "node_modules/@napi-rs/canvas-linux-arm64-musl",
+      "locked": "0.1.80",
+      "vendored": null,
+      "installed": null,
+      "optional": true
+    },
+    {
+      "path": "node_modules/@napi-rs/canvas-linux-riscv64-gnu",
+      "locked": "0.1.80",
+      "vendored": null,
+      "installed": null,
+      "optional": true
+    },
+    {
+      "path": "node_modules/@napi-rs/canvas-linux-x64-gnu",
+      "locked": "0.1.80",
+      "vendored": null,
+      "installed": "0.1.80",
+      "optional": true
+    },
+    {
+      "path": "node_modules/@napi-rs/canvas-linux-x64-musl",
+      "locked": "0.1.80",
+      "vendored": null,
+      "installed": "0.1.80",
+      "optional": true
+    },
+    {
+      "path": "node_modules/@napi-rs/canvas-win32-x64-msvc",
+      "locked": "0.1.80",
+      "vendored": "0.1.80",
+      "installed": null,
+      "optional": true
+    },
+    {
+      "path": "node_modules/@opentelemetry/api",
+      "locked": "1.10.0",
+      "vendored": null,
+      "installed": "1.10.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@pdf-lib/standard-fonts",
+      "locked": "1.0.0",
+      "vendored": "1.0.0",
+      "installed": "1.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@pdf-lib/upng",
+      "locked": "1.0.1",
+      "vendored": "1.0.1",
+      "installed": "1.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@protobufjs/aspromise",
+      "locked": "1.1.2",
+      "vendored": "1.1.2",
+      "installed": "1.1.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@protobufjs/base64",
+      "locked": "1.1.2",
+      "vendored": "1.1.2",
+      "installed": "1.1.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@protobufjs/codegen",
+      "locked": "2.0.5",
+      "vendored": "2.0.4",
+      "installed": "2.0.5",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@protobufjs/eventemitter",
+      "locked": "1.1.1",
+      "vendored": "1.1.0",
+      "installed": "1.1.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@protobufjs/fetch",
+      "locked": "1.1.1",
+      "vendored": "1.1.0",
+      "installed": "1.1.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@protobufjs/float",
+      "locked": "1.0.2",
+      "vendored": "1.0.2",
+      "installed": "1.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@protobufjs/path",
+      "locked": "1.1.2",
+      "vendored": "1.1.2",
+      "installed": "1.1.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@protobufjs/pool",
+      "locked": "1.1.0",
+      "vendored": "1.1.0",
+      "installed": "1.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@protobufjs/utf8",
+      "locked": "1.1.2",
+      "vendored": "1.1.0",
+      "installed": "1.1.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@so-ric/colorspace",
+      "locked": "1.1.6",
+      "vendored": "1.1.6",
+      "installed": "1.1.6",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@swc/helpers",
+      "locked": "0.5.18",
+      "vendored": "0.5.18",
+      "installed": "0.5.18",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@swc/helpers/node_modules/tslib",
+      "locked": "2.8.1",
+      "vendored": "2.8.1",
+      "installed": "2.8.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@types/duplexify",
+      "locked": "3.6.5",
+      "vendored": "3.6.5",
+      "installed": "3.6.5",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@types/node",
+      "locked": "25.0.9",
+      "vendored": "25.0.9",
+      "installed": "25.0.9",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@types/pumpify",
+      "locked": "1.4.5",
+      "vendored": "1.4.5",
+      "installed": "1.4.5",
+      "optional": false
+    },
+    {
+      "path": "node_modules/@types/triple-beam",
+      "locked": "1.3.5",
+      "vendored": "1.3.5",
+      "installed": "1.3.5",
+      "optional": false
+    },
+    {
+      "path": "node_modules/accepts",
+      "locked": "2.0.0",
+      "vendored": "2.0.0",
+      "installed": "2.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/agent-base",
+      "locked": "6.0.2",
+      "vendored": "6.0.2",
+      "installed": "6.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/ajv",
+      "locked": "8.20.0",
+      "vendored": null,
+      "installed": "8.20.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/ajv-formats",
+      "locked": "3.0.1",
+      "vendored": null,
+      "installed": "3.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/append-field",
+      "locked": "1.0.0",
+      "vendored": "1.0.0",
+      "installed": "1.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/arrify",
+      "locked": "2.0.1",
+      "vendored": "2.0.1",
+      "installed": "2.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/async",
+      "locked": "3.2.6",
+      "vendored": "3.2.6",
+      "installed": "3.2.6",
+      "optional": false
+    },
+    {
+      "path": "node_modules/asynckit",
+      "locked": "0.4.0",
+      "vendored": "0.4.0",
+      "installed": "0.4.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/axios",
+      "locked": "1.21.1",
+      "vendored": "1.13.2",
+      "installed": "1.21.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/base64-js",
+      "locked": "1.5.1",
+      "vendored": "1.5.1",
+      "installed": "1.5.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/bignumber.js",
+      "locked": "9.3.1",
+      "vendored": "9.3.1",
+      "installed": "9.3.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/body-parser",
+      "locked": "2.4.0",
+      "vendored": "2.2.2",
+      "installed": "2.4.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/body-parser/node_modules/content-type",
+      "locked": "2.1.0",
+      "vendored": null,
+      "installed": "2.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/brotli",
+      "locked": "1.3.3",
+      "vendored": "1.3.3",
+      "installed": "1.3.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/buffer-equal-constant-time",
+      "locked": "1.0.1",
+      "vendored": "1.0.1",
+      "installed": "1.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/busboy",
+      "locked": "1.6.0",
+      "vendored": "1.6.0",
+      "installed": "1.6.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/bytes",
+      "locked": "3.1.2",
+      "vendored": "3.1.2",
+      "installed": "3.1.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/call-bind-apply-helpers",
+      "locked": "1.0.2",
+      "vendored": "1.0.2",
+      "installed": "1.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/call-bound",
+      "locked": "1.0.4",
+      "vendored": "1.0.4",
+      "installed": "1.0.4",
+      "optional": false
+    },
+    {
+      "path": "node_modules/cliui",
+      "locked": "8.0.1",
+      "vendored": "8.0.1",
+      "installed": "8.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/cliui/node_modules/ansi-regex",
+      "locked": "5.0.1",
+      "vendored": "5.0.1",
+      "installed": "5.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/cliui/node_modules/ansi-styles",
+      "locked": "4.3.0",
+      "vendored": "4.3.0",
+      "installed": "4.3.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/cliui/node_modules/emoji-regex",
+      "locked": "8.0.0",
+      "vendored": "8.0.0",
+      "installed": "8.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/cliui/node_modules/string-width",
+      "locked": "4.2.3",
+      "vendored": "4.2.3",
+      "installed": "4.2.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/cliui/node_modules/strip-ansi",
+      "locked": "6.0.1",
+      "vendored": "6.0.1",
+      "installed": "6.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/cliui/node_modules/wrap-ansi",
+      "locked": "7.0.0",
+      "vendored": "7.0.0",
+      "installed": "7.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/clone",
+      "locked": "2.1.2",
+      "vendored": "2.1.2",
+      "installed": "2.1.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/color",
+      "locked": "5.0.3",
+      "vendored": "5.0.3",
+      "installed": "5.0.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/color-convert",
+      "locked": "2.0.1",
+      "vendored": "2.0.1",
+      "installed": "2.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/color-name",
+      "locked": "1.1.4",
+      "vendored": "1.1.4",
+      "installed": "1.1.4",
+      "optional": false
+    },
+    {
+      "path": "node_modules/color-string",
+      "locked": "2.1.4",
+      "vendored": "2.1.4",
+      "installed": "2.1.4",
+      "optional": false
+    },
+    {
+      "path": "node_modules/color-string/node_modules/color-name",
+      "locked": "2.1.0",
+      "vendored": "2.1.0",
+      "installed": "2.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/color/node_modules/color-convert",
+      "locked": "3.1.3",
+      "vendored": "3.1.3",
+      "installed": "3.1.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/color/node_modules/color-name",
+      "locked": "2.1.0",
+      "vendored": "2.1.0",
+      "installed": "2.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/combined-stream",
+      "locked": "1.0.8",
+      "vendored": "1.0.8",
+      "installed": "1.0.8",
+      "optional": false
+    },
+    {
+      "path": "node_modules/compressible",
+      "locked": "2.0.18",
+      "vendored": "2.0.18",
+      "installed": "2.0.18",
+      "optional": false
+    },
+    {
+      "path": "node_modules/compression",
+      "locked": "1.8.2",
+      "vendored": "1.8.1",
+      "installed": "1.8.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/compression/node_modules/debug",
+      "locked": "2.6.9",
+      "vendored": "2.6.9",
+      "installed": "2.6.9",
+      "optional": false
+    },
+    {
+      "path": "node_modules/compression/node_modules/ms",
+      "locked": "2.0.0",
+      "vendored": "2.0.0",
+      "installed": "2.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/compression/node_modules/negotiator",
+      "locked": "0.6.4",
+      "vendored": "0.6.4",
+      "installed": "0.6.4",
+      "optional": false
+    },
+    {
+      "path": "node_modules/content-disposition",
+      "locked": "1.0.1",
+      "vendored": "1.0.1",
+      "installed": "1.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/content-type",
+      "locked": "1.0.5",
+      "vendored": "1.0.5",
+      "installed": "1.0.5",
+      "optional": false
+    },
+    {
+      "path": "node_modules/cookie",
+      "locked": "0.7.2",
+      "vendored": "0.7.2",
+      "installed": "0.7.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/cookie-signature",
+      "locked": "1.2.2",
+      "vendored": "1.2.2",
+      "installed": "1.2.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/cors",
+      "locked": "2.8.5",
+      "vendored": "2.8.5",
+      "installed": "2.8.5",
+      "optional": false
+    },
+    {
+      "path": "node_modules/cross-spawn",
+      "locked": "7.0.6",
+      "vendored": "7.0.6",
+      "installed": "7.0.6",
+      "optional": false
+    },
+    {
+      "path": "node_modules/crypto-js",
+      "locked": "4.2.0",
+      "vendored": "4.2.0",
+      "installed": "4.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/data-uri-to-buffer",
+      "locked": "4.0.1",
+      "vendored": "4.0.1",
+      "installed": "4.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/date-fns",
+      "locked": "4.1.0",
+      "vendored": "4.1.0",
+      "installed": "4.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/dayjs",
+      "locked": "1.11.19",
+      "vendored": "1.11.19",
+      "installed": "1.11.19",
+      "optional": false
+    },
+    {
+      "path": "node_modules/debug",
+      "locked": "4.4.3",
+      "vendored": "4.4.3",
+      "installed": "4.4.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/delayed-stream",
+      "locked": "1.0.0",
+      "vendored": "1.0.0",
+      "installed": "1.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/depd",
+      "locked": "2.0.0",
+      "vendored": "2.0.0",
+      "installed": "2.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/destroy",
+      "locked": "1.2.0",
+      "vendored": null,
+      "installed": "1.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/dfa",
+      "locked": "1.2.0",
+      "vendored": "1.2.0",
+      "installed": "1.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/dotenv",
+      "locked": "17.2.3",
+      "vendored": "17.2.3",
+      "installed": "17.2.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/dunder-proto",
+      "locked": "1.0.1",
+      "vendored": "1.0.1",
+      "installed": "1.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/duplexify",
+      "locked": "4.1.3",
+      "vendored": "4.1.3",
+      "installed": "4.1.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/duplexify/node_modules/readable-stream",
+      "locked": "3.6.2",
+      "vendored": "3.6.2",
+      "installed": "3.6.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/ecdsa-sig-formatter",
+      "locked": "1.0.11",
+      "vendored": "1.0.11",
+      "installed": "1.0.11",
+      "optional": false
+    },
+    {
+      "path": "node_modules/ee-first",
+      "locked": "1.1.1",
+      "vendored": "1.1.1",
+      "installed": "1.1.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/enabled",
+      "locked": "2.0.0",
+      "vendored": "2.0.0",
+      "installed": "2.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/encodeurl",
+      "locked": "2.0.0",
+      "vendored": "2.0.0",
+      "installed": "2.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/end-of-stream",
+      "locked": "1.4.5",
+      "vendored": "1.4.5",
+      "installed": "1.4.5",
+      "optional": false
+    },
+    {
+      "path": "node_modules/es-define-property",
+      "locked": "1.0.1",
+      "vendored": "1.0.1",
+      "installed": "1.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/es-errors",
+      "locked": "1.3.0",
+      "vendored": "1.3.0",
+      "installed": "1.3.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/es-object-atoms",
+      "locked": "1.1.2",
+      "vendored": "1.1.1",
+      "installed": "1.1.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/es-set-tostringtag",
+      "locked": "2.1.0",
+      "vendored": "2.1.0",
+      "installed": "2.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/escalade",
+      "locked": "3.2.0",
+      "vendored": "3.2.0",
+      "installed": "3.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/escape-html",
+      "locked": "1.0.3",
+      "vendored": "1.0.3",
+      "installed": "1.0.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/etag",
+      "locked": "1.8.1",
+      "vendored": "1.8.1",
+      "installed": "1.8.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/eventsource",
+      "locked": "3.0.7",
+      "vendored": null,
+      "installed": "3.0.7",
+      "optional": false
+    },
+    {
+      "path": "node_modules/eventsource-parser",
+      "locked": "3.1.1",
+      "vendored": null,
+      "installed": "3.1.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/express",
+      "locked": "5.2.1",
+      "vendored": "5.2.1",
+      "installed": "5.2.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/express-rate-limit",
+      "locked": "8.7.5",
+      "vendored": null,
+      "installed": "8.7.5",
+      "optional": false
+    },
+    {
+      "path": "node_modules/express-ws",
+      "locked": "5.0.2",
+      "vendored": "5.0.2",
+      "installed": "5.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/express-ws/node_modules/ws",
+      "locked": "7.5.14",
+      "vendored": "7.5.10",
+      "installed": "7.5.14",
+      "optional": false
+    },
+    {
+      "path": "node_modules/extend",
+      "locked": "3.0.2",
+      "vendored": "3.0.2",
+      "installed": "3.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/fast-deep-equal",
+      "locked": "3.1.3",
+      "vendored": "3.1.3",
+      "installed": "3.1.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/fast-uri",
+      "locked": "3.1.9",
+      "vendored": null,
+      "installed": "3.1.9",
+      "optional": false
+    },
+    {
+      "path": "node_modules/fecha",
+      "locked": "4.2.3",
+      "vendored": "4.2.3",
+      "installed": "4.2.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/fetch-blob",
+      "locked": "3.2.0",
+      "vendored": "3.2.0",
+      "installed": "3.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/file-stream-rotator",
+      "locked": "0.6.1",
+      "vendored": "0.6.1",
+      "installed": "0.6.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/finalhandler",
+      "locked": "2.1.1",
+      "vendored": "2.1.1",
+      "installed": "2.1.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/fn.name",
+      "locked": "1.1.0",
+      "vendored": "1.1.0",
+      "installed": "1.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/follow-redirects",
+      "locked": "1.16.3",
+      "vendored": "1.15.11",
+      "installed": "1.16.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/fontkit",
+      "locked": "2.0.4",
+      "vendored": "2.0.4",
+      "installed": "2.0.4",
+      "optional": false
+    },
+    {
+      "path": "node_modules/form-data",
+      "locked": "4.0.6",
+      "vendored": "4.0.5",
+      "installed": "4.0.6",
+      "optional": false
+    },
+    {
+      "path": "node_modules/form-data/node_modules/mime-db",
+      "locked": "1.52.0",
+      "vendored": "1.52.0",
+      "installed": "1.52.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/form-data/node_modules/mime-types",
+      "locked": "2.1.35",
+      "vendored": "2.1.35",
+      "installed": "2.1.35",
+      "optional": false
+    },
+    {
+      "path": "node_modules/formdata-polyfill",
+      "locked": "4.0.10",
+      "vendored": "4.0.10",
+      "installed": "4.0.10",
+      "optional": false
+    },
+    {
+      "path": "node_modules/forwarded",
+      "locked": "0.2.0",
+      "vendored": "0.2.0",
+      "installed": "0.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/fresh",
+      "locked": "2.0.0",
+      "vendored": "2.0.0",
+      "installed": "2.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/function-bind",
+      "locked": "1.1.2",
+      "vendored": "1.1.2",
+      "installed": "1.1.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/gaxios",
+      "locked": "8.3.3",
+      "vendored": "7.1.3",
+      "installed": "8.3.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/gaxios/node_modules/agent-base",
+      "locked": "7.1.4",
+      "vendored": "7.1.4",
+      "installed": "7.1.4",
+      "optional": false
+    },
+    {
+      "path": "node_modules/gaxios/node_modules/https-proxy-agent",
+      "locked": "7.0.6",
+      "vendored": "7.0.6",
+      "installed": "7.0.6",
+      "optional": false
+    },
+    {
+      "path": "node_modules/gcp-metadata",
+      "locked": "9.2.3",
+      "vendored": "8.1.2",
+      "installed": "9.2.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/get-caller-file",
+      "locked": "2.0.5",
+      "vendored": "2.0.5",
+      "installed": "2.0.5",
+      "optional": false
+    },
+    {
+      "path": "node_modules/get-intrinsic",
+      "locked": "1.3.0",
+      "vendored": "1.3.0",
+      "installed": "1.3.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/get-proto",
+      "locked": "1.0.1",
+      "vendored": "1.0.1",
+      "installed": "1.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/google-auth-library",
+      "locked": "11.3.4",
+      "vendored": "10.5.0",
+      "installed": "11.3.4",
+      "optional": false
+    },
+    {
+      "path": "node_modules/google-gax",
+      "locked": "6.17.0",
+      "vendored": "5.0.6",
+      "installed": "6.17.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/google-logging-utils",
+      "locked": "2.2.0",
+      "vendored": "1.1.3",
+      "installed": "2.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/gopd",
+      "locked": "1.2.0",
+      "vendored": "1.2.0",
+      "installed": "1.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/has-symbols",
+      "locked": "1.1.0",
+      "vendored": "1.1.0",
+      "installed": "1.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/has-tostringtag",
+      "locked": "1.0.2",
+      "vendored": "1.0.2",
+      "installed": "1.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/hasown",
+      "locked": "2.0.4",
+      "vendored": "2.0.2",
+      "installed": "2.0.4",
+      "optional": false
+    },
+    {
+      "path": "node_modules/hono",
+      "locked": "4.13.22",
+      "vendored": null,
+      "installed": "4.13.22",
+      "optional": false
+    },
+    {
+      "path": "node_modules/html-entities",
+      "locked": "2.6.0",
+      "vendored": "2.6.0",
+      "installed": "2.6.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/http-errors",
+      "locked": "2.0.1",
+      "vendored": "2.0.1",
+      "installed": "2.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/http-proxy-agent",
+      "locked": "7.0.2",
+      "vendored": "5.0.0",
+      "installed": "7.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/http-proxy-agent/node_modules/agent-base",
+      "locked": "7.1.4",
+      "vendored": null,
+      "installed": "7.1.4",
+      "optional": false
+    },
+    {
+      "path": "node_modules/https-proxy-agent",
+      "locked": "5.0.1",
+      "vendored": "5.0.1",
+      "installed": "5.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/iconv-lite",
+      "locked": "0.7.3",
+      "vendored": "0.7.2",
+      "installed": "0.7.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/inherits",
+      "locked": "2.0.4",
+      "vendored": "2.0.4",
+      "installed": "2.0.4",
+      "optional": false
+    },
+    {
+      "path": "node_modules/ip-address",
+      "locked": "10.7.6",
+      "vendored": null,
+      "installed": "10.7.6",
+      "optional": false
+    },
+    {
+      "path": "node_modules/ipaddr.js",
+      "locked": "1.9.1",
+      "vendored": "1.9.1",
+      "installed": "1.9.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/is-fullwidth-code-point",
+      "locked": "3.0.0",
+      "vendored": "3.0.0",
+      "installed": "3.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/is-promise",
+      "locked": "4.0.0",
+      "vendored": "4.0.0",
+      "installed": "4.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/is-stream",
+      "locked": "2.0.1",
+      "vendored": "2.0.1",
+      "installed": "2.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/isexe",
+      "locked": "2.0.0",
+      "vendored": "2.0.0",
+      "installed": "2.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/jose",
+      "locked": "6.2.18",
+      "vendored": null,
+      "installed": "6.2.18",
+      "optional": false
+    },
+    {
+      "path": "node_modules/jpeg-exif",
+      "locked": "1.1.4",
+      "vendored": "1.1.4",
+      "installed": "1.1.4",
+      "optional": false
+    },
+    {
+      "path": "node_modules/json-bigint",
+      "locked": "1.0.0",
+      "vendored": "1.0.0",
+      "installed": "1.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/json-schema-traverse",
+      "locked": "1.0.0",
+      "vendored": null,
+      "installed": "1.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/json-schema-typed",
+      "locked": "8.0.2",
+      "vendored": null,
+      "installed": "8.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/jsonwebtoken",
+      "locked": "9.0.3",
+      "vendored": "9.0.3",
+      "installed": "9.0.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/jwa",
+      "locked": "2.0.1",
+      "vendored": "2.0.1",
+      "installed": "2.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/jws",
+      "locked": "4.0.1",
+      "vendored": "4.0.1",
+      "installed": "4.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/kuler",
+      "locked": "2.0.0",
+      "vendored": "2.0.0",
+      "installed": "2.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/linebreak",
+      "locked": "1.1.0",
+      "vendored": "1.1.0",
+      "installed": "1.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/linebreak/node_modules/base64-js",
+      "locked": "0.0.8",
+      "vendored": "0.0.8",
+      "installed": "0.0.8",
+      "optional": false
+    },
+    {
+      "path": "node_modules/lodash.camelcase",
+      "locked": "4.3.0",
+      "vendored": "4.3.0",
+      "installed": "4.3.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/lodash.includes",
+      "locked": "4.3.0",
+      "vendored": "4.3.0",
+      "installed": "4.3.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/lodash.isboolean",
+      "locked": "3.0.3",
+      "vendored": "3.0.3",
+      "installed": "3.0.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/lodash.isinteger",
+      "locked": "4.0.4",
+      "vendored": "4.0.4",
+      "installed": "4.0.4",
+      "optional": false
+    },
+    {
+      "path": "node_modules/lodash.isnumber",
+      "locked": "3.0.3",
+      "vendored": "3.0.3",
+      "installed": "3.0.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/lodash.isplainobject",
+      "locked": "4.0.6",
+      "vendored": "4.0.6",
+      "installed": "4.0.6",
+      "optional": false
+    },
+    {
+      "path": "node_modules/lodash.isstring",
+      "locked": "4.0.1",
+      "vendored": "4.0.1",
+      "installed": "4.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/lodash.once",
+      "locked": "4.1.1",
+      "vendored": "4.1.1",
+      "installed": "4.1.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/logform",
+      "locked": "2.7.0",
+      "vendored": "2.7.0",
+      "installed": "2.7.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/long",
+      "locked": "5.3.2",
+      "vendored": "5.3.2",
+      "installed": "5.3.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/math-intrinsics",
+      "locked": "1.1.0",
+      "vendored": "1.1.0",
+      "installed": "1.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/media-typer",
+      "locked": "1.1.0",
+      "vendored": "1.1.0",
+      "installed": "1.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/merge-descriptors",
+      "locked": "2.0.0",
+      "vendored": "2.0.0",
+      "installed": "2.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/mime-db",
+      "locked": "1.54.0",
+      "vendored": "1.54.0",
+      "installed": "1.54.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/mime-types",
+      "locked": "3.0.2",
+      "vendored": "3.0.2",
+      "installed": "3.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/moment",
+      "locked": "2.31.0",
+      "vendored": "2.30.1",
+      "installed": "2.31.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/ms",
+      "locked": "2.1.3",
+      "vendored": "2.1.3",
+      "installed": "2.1.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/multer",
+      "locked": "2.5.0",
+      "vendored": "2.0.2",
+      "installed": "2.5.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/multer/node_modules/media-typer",
+      "locked": "0.3.0",
+      "vendored": "0.3.0",
+      "installed": "0.3.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/multer/node_modules/mime-db",
+      "locked": "1.52.0",
+      "vendored": "1.52.0",
+      "installed": "1.52.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/multer/node_modules/mime-types",
+      "locked": "2.1.35",
+      "vendored": "2.1.35",
+      "installed": "2.1.35",
+      "optional": false
+    },
+    {
+      "path": "node_modules/multer/node_modules/type-is",
+      "locked": "1.6.18",
+      "vendored": "1.6.18",
+      "installed": "1.6.18",
+      "optional": false
+    },
+    {
+      "path": "node_modules/negotiator",
+      "locked": "1.0.0",
+      "vendored": "1.0.0",
+      "installed": "1.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/node-domexception",
+      "locked": "1.0.0",
+      "vendored": "1.0.0",
+      "installed": "1.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/node-fetch",
+      "locked": "3.3.2",
+      "vendored": "3.3.2",
+      "installed": "3.3.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/nodemailer",
+      "locked": "10.6.1",
+      "vendored": "7.0.12",
+      "installed": "10.6.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/object-assign",
+      "locked": "4.1.1",
+      "vendored": "4.1.1",
+      "installed": "4.1.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/object-hash",
+      "locked": "3.0.0",
+      "vendored": "3.0.0",
+      "installed": "3.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/object-inspect",
+      "locked": "1.14.0",
+      "vendored": "1.13.4",
+      "installed": "1.14.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/on-finished",
+      "locked": "2.4.1",
+      "vendored": "2.4.1",
+      "installed": "2.4.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/on-headers",
+      "locked": "1.1.0",
+      "vendored": "1.1.0",
+      "installed": "1.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/once",
+      "locked": "1.4.0",
+      "vendored": "1.4.0",
+      "installed": "1.4.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/one-time",
+      "locked": "1.0.0",
+      "vendored": "1.0.0",
+      "installed": "1.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/openai",
+      "locked": "6.16.0",
+      "vendored": "6.16.0",
+      "installed": "6.16.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pako",
+      "locked": "1.0.11",
+      "vendored": "1.0.11",
+      "installed": "1.0.11",
+      "optional": false
+    },
+    {
+      "path": "node_modules/parseurl",
+      "locked": "1.3.3",
+      "vendored": "1.3.3",
+      "installed": "1.3.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/path-key",
+      "locked": "3.1.1",
+      "vendored": "3.1.1",
+      "installed": "3.1.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/path-to-regexp",
+      "locked": "8.4.2",
+      "vendored": "8.3.0",
+      "installed": "8.4.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pdf-lib",
+      "locked": "1.17.1",
+      "vendored": "1.17.1",
+      "installed": "1.17.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pdf-parse",
+      "locked": "2.4.5",
+      "vendored": "2.4.5",
+      "installed": "2.4.5",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pdfjs-dist",
+      "locked": "5.4.296",
+      "vendored": "5.4.296",
+      "installed": "5.4.296",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pdfkit",
+      "locked": "0.17.2",
+      "vendored": "0.17.2",
+      "installed": "0.17.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pg",
+      "locked": "8.17.1",
+      "vendored": "8.17.1",
+      "installed": "8.17.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pg-cloudflare",
+      "locked": "1.3.0",
+      "vendored": "1.3.0",
+      "installed": "1.3.0",
+      "optional": true
+    },
+    {
+      "path": "node_modules/pg-connection-string",
+      "locked": "2.10.0",
+      "vendored": "2.10.0",
+      "installed": "2.10.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pg-int8",
+      "locked": "1.0.1",
+      "vendored": "1.0.1",
+      "installed": "1.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pg-pool",
+      "locked": "3.11.0",
+      "vendored": "3.11.0",
+      "installed": "3.11.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pg-protocol",
+      "locked": "1.11.0",
+      "vendored": "1.11.0",
+      "installed": "1.11.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pg-types",
+      "locked": "2.2.0",
+      "vendored": "2.2.0",
+      "installed": "2.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pgpass",
+      "locked": "1.0.5",
+      "vendored": "1.0.5",
+      "installed": "1.0.5",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pkce-challenge",
+      "locked": "5.0.2",
+      "vendored": null,
+      "installed": "5.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/png-js",
+      "locked": "1.0.0",
+      "vendored": "1.0.0",
+      "installed": "1.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/postgres-array",
+      "locked": "2.0.0",
+      "vendored": "2.0.0",
+      "installed": "2.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/postgres-bytea",
+      "locked": "1.0.1",
+      "vendored": "1.0.1",
+      "installed": "1.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/postgres-date",
+      "locked": "1.0.7",
+      "vendored": "1.0.7",
+      "installed": "1.0.7",
+      "optional": false
+    },
+    {
+      "path": "node_modules/postgres-interval",
+      "locked": "1.2.0",
+      "vendored": "1.2.0",
+      "installed": "1.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/proto3-json-serializer",
+      "locked": "4.1.0",
+      "vendored": "3.0.4",
+      "installed": "4.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/protobufjs",
+      "locked": "7.6.6",
+      "vendored": "7.5.4",
+      "installed": "7.6.6",
+      "optional": false
+    },
+    {
+      "path": "node_modules/proxy-addr",
+      "locked": "2.0.8",
+      "vendored": "2.0.7",
+      "installed": "2.0.8",
+      "optional": false
+    },
+    {
+      "path": "node_modules/proxy-from-env",
+      "locked": "2.1.0",
+      "vendored": "1.1.0",
+      "installed": "2.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pump",
+      "locked": "3.0.3",
+      "vendored": "3.0.3",
+      "installed": "3.0.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/pumpify",
+      "locked": "2.0.1",
+      "vendored": "2.0.1",
+      "installed": "2.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/qs",
+      "locked": "6.17.1",
+      "vendored": "6.14.1",
+      "installed": "6.17.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/range-parser",
+      "locked": "1.2.1",
+      "vendored": "1.2.1",
+      "installed": "1.2.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/raw-body",
+      "locked": "3.0.2",
+      "vendored": "3.0.2",
+      "installed": "3.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/require-directory",
+      "locked": "2.1.1",
+      "vendored": "2.1.1",
+      "installed": "2.1.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/require-from-string",
+      "locked": "2.0.2",
+      "vendored": null,
+      "installed": "2.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/restructure",
+      "locked": "3.0.2",
+      "vendored": "3.0.2",
+      "installed": "3.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/retry-request",
+      "locked": "9.1.0",
+      "vendored": "8.0.2",
+      "installed": "9.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/router",
+      "locked": "2.2.0",
+      "vendored": "2.2.0",
+      "installed": "2.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/safe-buffer",
+      "locked": "5.2.1",
+      "vendored": "5.2.1",
+      "installed": "5.2.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/safe-stable-stringify",
+      "locked": "2.5.0",
+      "vendored": "2.5.0",
+      "installed": "2.5.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/safer-buffer",
+      "locked": "2.1.2",
+      "vendored": "2.1.2",
+      "installed": "2.1.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/scmp",
+      "locked": "2.1.0",
+      "vendored": "2.1.0",
+      "installed": "2.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/semver",
+      "locked": "7.7.3",
+      "vendored": "7.7.3",
+      "installed": "7.7.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/send",
+      "locked": "1.2.1",
+      "vendored": "1.2.1",
+      "installed": "1.2.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/serve-static",
+      "locked": "2.2.1",
+      "vendored": "2.2.1",
+      "installed": "2.2.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/setprototypeof",
+      "locked": "1.2.0",
+      "vendored": "1.2.0",
+      "installed": "1.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/shebang-command",
+      "locked": "2.0.0",
+      "vendored": "2.0.0",
+      "installed": "2.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/shebang-regex",
+      "locked": "3.0.0",
+      "vendored": "3.0.0",
+      "installed": "3.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/side-channel",
+      "locked": "1.1.1",
+      "vendored": "1.1.0",
+      "installed": "1.1.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/side-channel-list",
+      "locked": "1.0.1",
+      "vendored": "1.0.0",
+      "installed": "1.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/side-channel-map",
+      "locked": "1.0.1",
+      "vendored": "1.0.1",
+      "installed": "1.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/side-channel-weakmap",
+      "locked": "1.0.2",
+      "vendored": "1.0.2",
+      "installed": "1.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/split2",
+      "locked": "4.2.0",
+      "vendored": "4.2.0",
+      "installed": "4.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/stack-trace",
+      "locked": "0.0.10",
+      "vendored": "0.0.10",
+      "installed": "0.0.10",
+      "optional": false
+    },
+    {
+      "path": "node_modules/statuses",
+      "locked": "2.0.2",
+      "vendored": "2.0.2",
+      "installed": "2.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/stream-events",
+      "locked": "1.0.5",
+      "vendored": "1.0.5",
+      "installed": "1.0.5",
+      "optional": false
+    },
+    {
+      "path": "node_modules/stream-shift",
+      "locked": "1.0.3",
+      "vendored": "1.0.3",
+      "installed": "1.0.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/streamsearch",
+      "locked": "1.1.0",
+      "vendored": "1.1.0",
+      "installed": "1.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/string_decoder",
+      "locked": "1.3.0",
+      "vendored": "1.3.0",
+      "installed": "1.3.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/stripe",
+      "locked": "20.2.0",
+      "vendored": "20.2.0",
+      "installed": "20.2.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/stubs",
+      "locked": "3.0.0",
+      "vendored": "3.0.0",
+      "installed": "3.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/teeny-request",
+      "locked": "11.1.1",
+      "vendored": "10.1.0",
+      "installed": "11.1.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/teeny-request/node_modules/agent-base",
+      "locked": "7.1.4",
+      "vendored": null,
+      "installed": "7.1.4",
+      "optional": false
+    },
+    {
+      "path": "node_modules/teeny-request/node_modules/https-proxy-agent",
+      "locked": "7.0.6",
+      "vendored": null,
+      "installed": "7.0.6",
+      "optional": false
+    },
+    {
+      "path": "node_modules/text-hex",
+      "locked": "1.0.0",
+      "vendored": "1.0.0",
+      "installed": "1.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/tiny-inflate",
+      "locked": "1.0.3",
+      "vendored": "1.0.3",
+      "installed": "1.0.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/toidentifier",
+      "locked": "1.0.1",
+      "vendored": "1.0.1",
+      "installed": "1.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/triple-beam",
+      "locked": "1.4.1",
+      "vendored": "1.4.1",
+      "installed": "1.4.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/tslib",
+      "locked": "1.14.1",
+      "vendored": "1.14.1",
+      "installed": "1.14.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/twilio",
+      "locked": "5.11.2",
+      "vendored": "5.11.2",
+      "installed": "5.11.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/type-is",
+      "locked": "2.1.0",
+      "vendored": "2.0.1",
+      "installed": "2.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/type-is/node_modules/content-type",
+      "locked": "2.1.0",
+      "vendored": null,
+      "installed": "2.1.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/undici-types",
+      "locked": "7.16.0",
+      "vendored": "7.16.0",
+      "installed": "7.16.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/unicode-properties",
+      "locked": "1.4.1",
+      "vendored": "1.4.1",
+      "installed": "1.4.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/unicode-trie",
+      "locked": "2.0.0",
+      "vendored": "2.0.0",
+      "installed": "2.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/unicode-trie/node_modules/pako",
+      "locked": "0.2.9",
+      "vendored": "0.2.9",
+      "installed": "0.2.9",
+      "optional": false
+    },
+    {
+      "path": "node_modules/unpipe",
+      "locked": "1.0.0",
+      "vendored": "1.0.0",
+      "installed": "1.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/util-deprecate",
+      "locked": "1.0.2",
+      "vendored": "1.0.2",
+      "installed": "1.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/vary",
+      "locked": "1.1.2",
+      "vendored": "1.1.2",
+      "installed": "1.1.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/web-streams-polyfill",
+      "locked": "3.3.3",
+      "vendored": "3.3.3",
+      "installed": "3.3.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/which",
+      "locked": "2.0.2",
+      "vendored": "2.0.2",
+      "installed": "2.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/winston",
+      "locked": "3.19.0",
+      "vendored": "3.19.0",
+      "installed": "3.19.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/winston-daily-rotate-file",
+      "locked": "5.0.0",
+      "vendored": "5.0.0",
+      "installed": "5.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/winston-transport",
+      "locked": "4.9.0",
+      "vendored": "4.9.0",
+      "installed": "4.9.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/winston-transport/node_modules/readable-stream",
+      "locked": "3.6.2",
+      "vendored": "3.6.2",
+      "installed": "3.6.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/winston/node_modules/readable-stream",
+      "locked": "3.6.2",
+      "vendored": "3.6.2",
+      "installed": "3.6.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/wrappy",
+      "locked": "1.0.2",
+      "vendored": "1.0.2",
+      "installed": "1.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/ws",
+      "locked": "8.23.0",
+      "vendored": "8.19.0",
+      "installed": "8.23.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/xmlbuilder",
+      "locked": "13.0.2",
+      "vendored": "13.0.2",
+      "installed": "13.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/xtend",
+      "locked": "4.0.2",
+      "vendored": "4.0.2",
+      "installed": "4.0.2",
+      "optional": false
+    },
+    {
+      "path": "node_modules/y18n",
+      "locked": "5.0.8",
+      "vendored": "5.0.8",
+      "installed": "5.0.8",
+      "optional": false
+    },
+    {
+      "path": "node_modules/yargs",
+      "locked": "17.7.3",
+      "vendored": "17.7.2",
+      "installed": "17.7.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/yargs-parser",
+      "locked": "21.1.1",
+      "vendored": "21.1.1",
+      "installed": "21.1.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/yargs/node_modules/ansi-regex",
+      "locked": "5.0.1",
+      "vendored": "5.0.1",
+      "installed": "5.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/yargs/node_modules/emoji-regex",
+      "locked": "8.0.0",
+      "vendored": "8.0.0",
+      "installed": "8.0.0",
+      "optional": false
+    },
+    {
+      "path": "node_modules/yargs/node_modules/string-width",
+      "locked": "4.2.3",
+      "vendored": "4.2.3",
+      "installed": "4.2.3",
+      "optional": false
+    },
+    {
+      "path": "node_modules/yargs/node_modules/strip-ansi",
+      "locked": "6.0.1",
+      "vendored": "6.0.1",
+      "installed": "6.0.1",
+      "optional": false
+    },
+    {
+      "path": "node_modules/zod",
+      "locked": "4.6.7",
+      "vendored": null,
+      "installed": "4.6.7",
+      "optional": false
+    },
+    {
+      "path": "node_modules/zod-to-json-schema",
+      "locked": "3.25.2",
+      "vendored": null,
+      "installed": "3.25.2",
+      "optional": false
+    }
+  ],
+  "installed_count": 298,
+  "vendor_lock_version_mismatches": 42,
+  "optional_platform_absent": 8,
+  "candidate": "fc9de7b338678826d00e26cb091069c24124a3f8"
+}

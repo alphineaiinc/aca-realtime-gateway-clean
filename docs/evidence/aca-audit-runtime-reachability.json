@@ -1,0 +1,3624 @@
+{
+  "runtimeRoot": "index.js",
+  "staticallyReachable": [
+    "config/clusterIntakeSchemas.js",
+    "config/languageRegistry.json",
+    "index.js",
+    "retriever.js",
+    "src/analytics/billableUsage.js",
+    "src/analytics/commercialReadiness.js",
+    "src/analytics/lateUsage.js",
+    "src/auth/adminAuth.js",
+    "src/auth/partnerAuth.js",
+    "src/brain/memory/redactor.js",
+    "src/brain/memory/sessionMemory.js",
+    "src/brain/subscriptionOverview.js",
+    "src/brain/utils/accentShaper.js",
+    "src/brain/utils/cryptoVault.js",
+    "src/brain/utils/demoConfig.js",
+    "src/brain/utils/embeddingManager.js",
+    "src/brain/utils/fillers.js",
+    "src/brain/utils/langLoader.js",
+    "src/brain/utils/legalManager.js",
+    "src/brain/utils/prosodyEngine.js",
+    "src/brain/utils/rateLimiters.js",
+    "src/brain/utils/rewardAggregator.js",
+    "src/brain/utils/rewardEngine.js",
+    "src/brain/utils/securityHeaders.js",
+    "src/brain/utils/sessionMemory.js",
+    "src/brain/utils/sttGoogle.js",
+    "src/brain/utils/tenantContext.js",
+    "src/brain/utils/voiceProfileLoader.js",
+    "src/db/connectionPolicy.js",
+    "src/db/demoGuards.js",
+    "src/db/pool.js",
+    "src/marketplace/businessTools.js",
+    "src/marketplace/mcpRouter.js",
+    "src/marketplace/mount.js",
+    "src/marketplace/oauthAuthorization.js",
+    "src/marketplace/oauthHttp.js",
+    "src/marketplace/publicTools.js",
+    "src/marketplace/resourceMetadata.js",
+    "src/marketplace/runtimePools.js",
+    "src/middleware/postgresRateLimit.js",
+    "src/monitor/resilienceMetrics.js",
+    "src/routes/billing.js",
+    "src/routes/brain.js",
+    "src/routes/chat.js",
+    "src/routes/chat_stream.js",
+    "src/routes/chat_ws.js",
+    "src/routes/dashboard.js",
+    "src/routes/demo.js",
+    "src/routes/memoryDebug.js",
+    "src/routes/partner.js",
+    "src/routes/partnerDashboard.js",
+    "src/routes/partnerLeaderboard.js",
+    "src/routes/partnerLegal.js",
+    "src/routes/partnerPayout.js",
+    "src/routes/stripeWebhook.js",
+    "src/routes/tenant.js",
+    "src/routes/twilio.js",
+    "src/routes/uploadKnowledge.js",
+    "src/routes/voice.js",
+    "src/routes/voiceProfile.js",
+    "src/security/elevenLabsRequest.js",
+    "src/security/ingressLimit.js",
+    "src/security/onboardingChallenge.js",
+    "src/security/onboardingTransaction.js",
+    "src/security/pilotReadiness.js",
+    "src/security/prepareRouting.js",
+    "src/security/privateStaticGuard.js",
+    "src/security/provisionVerifiedBusiness.js",
+    "src/security/proxyPolicy.js",
+    "src/security/verifiedBusinessLogin.js",
+    "src/security/verifiedBusinessMiddleware.js",
+    "src/voice/boundedShutdown.js",
+    "src/voice/boundedVoiceStage.js",
+    "src/voice/businessSlotProfiles.js",
+    "src/voice/callHistory.js",
+    "src/voice/callerNumberPolicy.js",
+    "src/voice/carrierRegistry.js",
+    "src/voice/clusterSchemaLoader.js",
+    "src/voice/commercialNotificationScheduler.js",
+    "src/voice/confirmedRequestStore.js",
+    "src/voice/gmailSender.js",
+    "src/voice/requestNotificationWorker.js",
+    "src/voice/scheduleTimePolicy.js",
+    "src/voice/schedulingProvider.js",
+    "src/voice/schedulingRecovery.js",
+    "src/voice/schedulingTurn.js",
+    "src/voice/sessionController.js",
+    "src/voice/slotEnforcement.js",
+    "src/voice/stagingEmailAcceptance.js",
+    "src/voice/stateMachine.js",
+    "src/voice/streamSecurity.js",
+    "src/voice/temporalSlotPolicy.js",
+    "src/voice/tenantResolver.js",
+    "src/voice/twilioRouting.js",
+    "src/voice/voiceLocale.js",
+    "src/voice/voiceLogger.js",
+    "src/voice/voiceSessionStore.js",
+    "src/voice/workflowDefinitionCatalog.js",
+    "src/voice/workflowExtractor.js",
+    "src/voice/workflowReplyComposer.js",
+    "src/voice/workflowStateEngine.js",
+    "tts.js"
+  ],
+  "observedNodeStartup": [
+    "config/languageRegistry.json",
+    "index.js",
+    "retriever.js",
+    "src/auth/adminAuth.js",
+    "src/auth/partnerAuth.js",
+    "src/brain/memory/redactor.js",
+    "src/brain/memory/sessionMemory.js",
+    "src/brain/subscriptionOverview.js",
+    "src/brain/utils/accentShaper.js",
+    "src/brain/utils/cryptoVault.js",
+    "src/brain/utils/demoConfig.js",
+    "src/brain/utils/embeddingManager.js",
+    "src/brain/utils/fillers.js",
+    "src/brain/utils/langLoader.js",
+    "src/brain/utils/legalManager.js",
+    "src/brain/utils/prosodyEngine.js",
+    "src/brain/utils/rateLimiters.js",
+    "src/brain/utils/rewardAggregator.js",
+    "src/brain/utils/rewardEngine.js",
+    "src/brain/utils/securityHeaders.js",
+    "src/brain/utils/sttGoogle.js",
+    "src/brain/utils/tenantContext.js",
+    "src/brain/utils/voiceProfileLoader.js",
+    "src/db/connectionPolicy.js",
+    "src/db/demoGuards.js",
+    "src/db/pool.js",
+    "src/marketplace/businessTools.js",
+    "src/marketplace/mcpRouter.js",
+    "src/marketplace/mount.js",
+    "src/marketplace/resourceMetadata.js",
+    "src/marketplace/runtimePools.js",
+    "src/middleware/postgresRateLimit.js",
+    "src/monitor/resilienceMetrics.js",
+    "src/routes/billing.js",
+    "src/routes/brain.js",
+    "src/routes/chat.js",
+    "src/routes/chat_stream.js",
+    "src/routes/chat_ws.js",
+    "src/routes/dashboard.js",
+    "src/routes/demo.js",
+    "src/routes/memoryDebug.js",
+    "src/routes/partner.js",
+    "src/routes/partnerDashboard.js",
+    "src/routes/partnerLeaderboard.js",
+    "src/routes/partnerLegal.js",
+    "src/routes/partnerPayout.js",
+    "src/routes/stripeWebhook.js",
+    "src/routes/tenant.js",
+    "src/routes/twilio.js",
+    "src/routes/uploadKnowledge.js",
+    "src/routes/voice.js",
+    "src/routes/voiceProfile.js",
+    "src/security/elevenLabsRequest.js",
+    "src/security/ingressLimit.js",
+    "src/security/onboardingChallenge.js",
+    "src/security/privateStaticGuard.js",
+    "src/security/proxyPolicy.js",
+    "src/security/verifiedBusinessLogin.js",
+    "src/security/verifiedBusinessMiddleware.js",
+    "src/voice/boundedShutdown.js",
+    "src/voice/businessSlotProfiles.js",
+    "src/voice/callHistory.js",
+    "src/voice/callerNumberPolicy.js",
+    "src/voice/clusterSchemaLoader.js",
+    "src/voice/requestNotificationWorker.js",
+    "src/voice/sessionController.js",
+    "src/voice/slotEnforcement.js",
+    "src/voice/stateMachine.js",
+    "src/voice/streamSecurity.js",
+    "src/voice/temporalSlotPolicy.js",
+    "src/voice/tenantResolver.js",
+    "src/voice/twilioRouting.js",
+    "src/voice/voiceLogger.js",
+    "src/voice/voiceSessionStore.js",
+    "src/voice/workflowExtractor.js",
+    "src/voice/workflowReplyComposer.js",
+    "src/voice/workflowStateEngine.js",
+    "tts.js"
+  ],
+  "observedStartupUnresolved": [
+    "retriever.js -> ./src/brain/utils/safeAxios"
+  ],
+  "notReachedFromRuntime": [
+    "_deps_scan.js",
+    "socket_handler.js",
+    "src/analytics/eventCollector.js",
+    "src/auth/offlineOwnershipPolicy.js",
+    "src/automation/safeQueuePolicy.js",
+    "src/brain/billingEngine.js",
+    "src/brain/billingNotificationWorker.js",
+    "src/brain/closedMonthInvoice.js",
+    "src/brain/memory/contextBuilder.js",
+    "src/brain/memory/intentCarryover.js",
+    "src/brain/memory/summarizer.js",
+    "src/brain/stripeInvoiceBinding.js",
+    "src/brain/stripeReconciliation.js",
+    "src/brain/stripeSubscriptionReconciliation.js",
+    "src/brain/utils/auditLogger.js",
+    "src/brain/utils/demoWriteBlock.js",
+    "src/brain/utils/emailTemplates.js",
+    "src/brain/utils/emailer.js",
+    "src/brain/utils/intent_engine.js",
+    "src/brain/utils/logger.js",
+    "src/brain/utils/paymentLogger.js",
+    "src/brain/utils/payoutManager.js",
+    "src/brain/utils/referralTracker.js",
+    "src/brain/utils/safeRequire.js",
+    "src/brain/verifiedStripeBinding.js",
+    "src/db/demoPool.js",
+    "src/monitor/pilotReadiness.js",
+    "src/routes/envTest.js",
+    "src/routes/public.js",
+    "src/security/partnerOwnershipOnboarding.js",
+    "src/security/partnerReservation.js",
+    "src/security/partnerReservationRelease.js",
+    "src/voice/asteriskMediaBridge.js",
+    "src/voice/carrierAdmissionStore.js",
+    "src/voice/carrierCallIdentity.js",
+    "src/voice/carrierMediaAdmission.js",
+    "src/voice/sipGatewayAdapter.js",
+    "src/voice/sipRtpAudio.js"
+  ],
+  "runtimeNonliteral": [],
+  "runtimeUnresolvedLiteral": [
+    {
+      "from": "retriever.js",
+      "line": 27,
+      "deferred": false,
+      "specifier": "./src/brain/utils/safeAxios"
+    }
+  ],
+  "allLocalEdges": [
+    {
+      "from": ".github/scripts/safe-queue-runner.js",
+      "line": 7,
+      "deferred": false,
+      "to": "src/automation/safeQueuePolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 39,
+      "deferred": false,
+      "to": "retriever.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 40,
+      "deferred": false,
+      "to": "tts.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 41,
+      "deferred": false,
+      "to": "tts.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 48,
+      "deferred": false,
+      "to": "src/routes/chat.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 51,
+      "deferred": false,
+      "to": "src/routes/demo.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 76,
+      "deferred": false,
+      "to": "src/brain/memory/sessionMemory.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 105,
+      "deferred": false,
+      "to": "src/monitor/resilienceMetrics.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 110,
+      "deferred": false,
+      "to": "src/brain/memory/sessionMemory.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 908,
+      "deferred": false,
+      "to": "src/security/proxyPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 911,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 927,
+      "deferred": false,
+      "to": "src/brain/utils/securityHeaders.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 938,
+      "deferred": false,
+      "to": "src/marketplace/runtimePools.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 965,
+      "deferred": false,
+      "to": "src/auth/adminAuth.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 968,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 982,
+      "deferred": false,
+      "to": "src/voice/boundedShutdown.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 991,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1043,
+      "deferred": false,
+      "to": "src/routes/stripeWebhook.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1052,
+      "deferred": false,
+      "to": "src/voice/streamSecurity.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1060,
+      "deferred": false,
+      "to": "src/routes/chat_ws.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1089,
+      "deferred": false,
+      "to": "src/routes/chat_stream.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1094,
+      "deferred": false,
+      "to": "src/routes/memoryDebug.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1109,
+      "deferred": false,
+      "to": "src/routes/twilio.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1237,
+      "deferred": false,
+      "to": "src/routes/dashboard.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1242,
+      "deferred": false,
+      "to": "src/security/privateStaticGuard.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1248,
+      "deferred": false,
+      "to": "src/brain/utils/langLoader.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1261,
+      "deferred": false,
+      "to": "src/routes/partnerLegal.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1272,
+      "deferred": false,
+      "to": "src/routes/partnerPayout.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1319,
+      "deferred": false,
+      "to": "src/routes/voiceProfile.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1329,
+      "deferred": false,
+      "to": "src/routes/tenant.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1337,
+      "deferred": false,
+      "to": "src/routes/uploadKnowledge.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1344,
+      "deferred": false,
+      "to": "src/routes/voice.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1353,
+      "deferred": false,
+      "to": "src/routes/partner.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1364,
+      "deferred": false,
+      "to": "src/routes/partnerDashboard.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1375,
+      "deferred": false,
+      "to": "src/routes/partnerLeaderboard.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1415,
+      "deferred": false,
+      "to": "src/routes/brain.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1422,
+      "deferred": false,
+      "to": "src/routes/billing.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1464,
+      "deferred": true,
+      "to": "src/voice/commercialNotificationScheduler.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1465,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1475,
+      "deferred": true,
+      "to": "src/voice/stagingEmailAcceptance.js",
+      "kind": "local"
+    },
+    {
+      "from": "index.js",
+      "line": 1476,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-commercial-postgres.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/analytics/billableUsage.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-commercial-postgres.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/brain/closedMonthInvoice.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-commercial-postgres.test.js",
+      "line": 37,
+      "deferred": true,
+      "to": "src/analytics/lateUsage.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-commercial-postgres.test.js",
+      "line": 52,
+      "deferred": true,
+      "to": "src/brain/stripeInvoiceBinding.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-product-postgres.test.js",
+      "line": 30,
+      "deferred": true,
+      "to": "src/security/onboardingChallenge.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-product-postgres.test.js",
+      "line": 31,
+      "deferred": true,
+      "to": "src/security/provisionVerifiedBusiness.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-product-postgres.test.js",
+      "line": 32,
+      "deferred": true,
+      "to": "src/security/prepareRouting.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-product-postgres.test.js",
+      "line": 43,
+      "deferred": true,
+      "to": "src/voice/carrierAdmissionStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-product-postgres.test.js",
+      "line": 44,
+      "deferred": true,
+      "to": "src/voice/carrierMediaAdmission.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-product-postgres.test.js",
+      "line": 61,
+      "deferred": true,
+      "to": "src/voice/requestNotificationWorker.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-product-postgres.test.js",
+      "line": 62,
+      "deferred": true,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-product-postgres.test.js",
+      "line": 63,
+      "deferred": true,
+      "to": "src/voice/confirmedRequestStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-product-postgres.test.js",
+      "line": 197,
+      "deferred": true,
+      "to": "src/voice/workflowDefinitionCatalog.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-product-postgres.test.js",
+      "line": 232,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-product-postgres.test.js",
+      "line": 235,
+      "deferred": true,
+      "to": "src/routes/tenant.js",
+      "kind": "local"
+    },
+    {
+      "from": "integration/aca-product-postgres.test.js",
+      "line": 248,
+      "deferred": true,
+      "to": "src/security/verifiedBusinessLogin.js",
+      "kind": "local"
+    },
+    {
+      "from": "retriever.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "retriever.js",
+      "line": 15,
+      "deferred": false,
+      "to": "src/db/connectionPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "retriever.js",
+      "line": 33,
+      "deferred": false,
+      "to": "src/monitor/resilienceMetrics.js",
+      "kind": "local"
+    },
+    {
+      "from": "socket_handler.js",
+      "line": 13,
+      "deferred": false,
+      "to": "src/brain/utils/auditLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "socket_handler.js",
+      "line": 25,
+      "deferred": false,
+      "to": "src/brain/utils/demoConfig.js",
+      "kind": "local"
+    },
+    {
+      "from": "socket_handler.js",
+      "line": 28,
+      "deferred": false,
+      "to": "src/db/demoGuards.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/analytics/billableUsage.js",
+      "line": 11,
+      "deferred": true,
+      "to": "src/analytics/lateUsage.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/analytics/commercialReadiness.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/analytics/billableUsage.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/auth/partnerAuth.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/brain/billingEngine.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/brain/memory/contextBuilder.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/brain/memory/summarizer.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/brain/memory/sessionMemory.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/brain/memory/redactor.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/brain/utils/embeddingManager.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/brain/utils/legalManager.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/brain/utils/referralTracker.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/brain/utils/rewardAggregator.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/brain/utils/sttGoogle.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/brain/utils/tenantContext.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/brain/utils/voiceProfileLoader.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/brain/verifiedStripeBinding.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/brain/stripeInvoiceBinding.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/db/demoGuards.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/brain/utils/demoConfig.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/db/pool.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/db/pool.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/db/connectionPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/marketplace/mcpRouter.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/marketplace/resourceMetadata.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/marketplace/mcpRouter.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/marketplace/businessTools.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/marketplace/mount.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/marketplace/mcpRouter.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/marketplace/mount.js",
+      "line": 15,
+      "deferred": true,
+      "to": "src/marketplace/oauthAuthorization.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/marketplace/mount.js",
+      "line": 16,
+      "deferred": true,
+      "to": "src/marketplace/oauthHttp.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/marketplace/oauthHttp.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/security/verifiedBusinessLogin.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/marketplace/runtimePools.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/marketplace/mount.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/marketplace/runtimePools.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/db/connectionPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/billing.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/billing.js",
+      "line": 9,
+      "deferred": false,
+      "to": "src/middleware/postgresRateLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/billing.js",
+      "line": 22,
+      "deferred": false,
+      "to": "src/middleware/postgresRateLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/billing.js",
+      "line": 55,
+      "deferred": true,
+      "to": "src/analytics/commercialReadiness.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/billing.js",
+      "line": 268,
+      "deferred": false,
+      "to": "src/brain/subscriptionOverview.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/brain.js",
+      "line": 11,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/brain.js",
+      "line": 12,
+      "deferred": false,
+      "to": "src/middleware/postgresRateLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/brain.js",
+      "line": 12,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/brain.js",
+      "line": 17,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/brain.js",
+      "line": 18,
+      "deferred": false,
+      "to": "tts.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/brain.js",
+      "line": 19,
+      "deferred": false,
+      "to": "src/brain/utils/tenantContext.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/brain.js",
+      "line": 24,
+      "deferred": false,
+      "to": "src/brain/utils/rateLimiters.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat.js",
+      "line": 6,
+      "deferred": false,
+      "to": "retriever.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat.js",
+      "line": 9,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat.js",
+      "line": 10,
+      "deferred": false,
+      "to": "src/middleware/postgresRateLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat.js",
+      "line": 10,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat.js",
+      "line": 27,
+      "deferred": false,
+      "to": "src/brain/utils/demoConfig.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat.js",
+      "line": 30,
+      "deferred": false,
+      "to": "src/db/demoGuards.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat.js",
+      "line": 107,
+      "deferred": false,
+      "to": "src/security/verifiedBusinessMiddleware.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_stream.js",
+      "line": 15,
+      "deferred": false,
+      "to": "retriever.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_stream.js",
+      "line": 21,
+      "deferred": false,
+      "to": "src/brain/memory/sessionMemory.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_stream.js",
+      "line": 25,
+      "deferred": false,
+      "to": "src/brain/utils/sessionMemory.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_stream.js",
+      "line": 30,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_stream.js",
+      "line": 31,
+      "deferred": false,
+      "to": "src/middleware/postgresRateLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_stream.js",
+      "line": 31,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_stream.js",
+      "line": 50,
+      "deferred": false,
+      "to": "src/brain/utils/demoConfig.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_stream.js",
+      "line": 53,
+      "deferred": false,
+      "to": "src/db/demoGuards.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_stream.js",
+      "line": 59,
+      "deferred": false,
+      "to": "src/brain/utils/rateLimiters.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_stream.js",
+      "line": 134,
+      "deferred": false,
+      "to": "src/security/verifiedBusinessMiddleware.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_ws.js",
+      "line": 14,
+      "deferred": false,
+      "to": "retriever.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_ws.js",
+      "line": 24,
+      "deferred": false,
+      "to": "src/brain/memory/sessionMemory.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_ws.js",
+      "line": 27,
+      "deferred": false,
+      "to": "src/brain/utils/sessionMemory.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_ws.js",
+      "line": 53,
+      "deferred": false,
+      "to": "src/brain/utils/demoConfig.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/chat_ws.js",
+      "line": 56,
+      "deferred": false,
+      "to": "src/db/demoGuards.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/dashboard.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/auth/adminAuth.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/dashboard.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/demo.js",
+      "line": 11,
+      "deferred": false,
+      "to": "src/brain/utils/rateLimiters.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/demo.js",
+      "line": 152,
+      "deferred": true,
+      "to": "src/voice/workflowDefinitionCatalog.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/demo.js",
+      "line": 153,
+      "deferred": true,
+      "to": "src/voice/workflowStateEngine.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/demo.js",
+      "line": 154,
+      "deferred": true,
+      "to": "src/marketplace/publicTools.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/envTest.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partner.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/security/verifiedBusinessMiddleware.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerDashboard.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/auth/partnerAuth.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerDashboard.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/brain/utils/rewardAggregator.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerDashboard.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerDashboard.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerDashboard.js",
+      "line": 7,
+      "deferred": false,
+      "to": "src/middleware/postgresRateLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerLeaderboard.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/auth/adminAuth.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerLeaderboard.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerLeaderboard.js",
+      "line": 7,
+      "deferred": false,
+      "to": "src/brain/utils/rewardEngine.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerLeaderboard.js",
+      "line": 8,
+      "deferred": false,
+      "to": "src/brain/utils/cryptoVault.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerLeaderboard.js",
+      "line": 11,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerLeaderboard.js",
+      "line": 12,
+      "deferred": false,
+      "to": "src/middleware/postgresRateLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerLegal.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/auth/partnerAuth.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerLegal.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/brain/utils/legalManager.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerLegal.js",
+      "line": 9,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerLegal.js",
+      "line": 10,
+      "deferred": false,
+      "to": "src/middleware/postgresRateLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerLegal.js",
+      "line": 10,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerPayout.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/auth/partnerAuth.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerPayout.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/auth/adminAuth.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerPayout.js",
+      "line": 7,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerPayout.js",
+      "line": 10,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/partnerPayout.js",
+      "line": 11,
+      "deferred": false,
+      "to": "src/middleware/postgresRateLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/stripeWebhook.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/stripeWebhook.js",
+      "line": 7,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/tenant.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/tenant.js",
+      "line": 7,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/tenant.js",
+      "line": 63,
+      "deferred": false,
+      "to": "src/security/verifiedBusinessLogin.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/tenant.js",
+      "line": 64,
+      "deferred": false,
+      "to": "src/voice/requestNotificationWorker.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/tenant.js",
+      "line": 110,
+      "deferred": false,
+      "to": "src/voice/callHistory.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/tenant.js",
+      "line": 129,
+      "deferred": true,
+      "to": "src/voice/confirmedRequestStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/tenant.js",
+      "line": 157,
+      "deferred": true,
+      "to": "src/security/pilotReadiness.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/tenant.js",
+      "line": 186,
+      "deferred": true,
+      "to": "src/voice/schedulingRecovery.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/tenant.js",
+      "line": 197,
+      "deferred": true,
+      "to": "src/voice/schedulingRecovery.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/tenant.js",
+      "line": 215,
+      "deferred": true,
+      "to": "src/security/onboardingChallenge.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/tenant.js",
+      "line": 225,
+      "deferred": true,
+      "to": "src/security/provisionVerifiedBusiness.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/tenant.js",
+      "line": 235,
+      "deferred": true,
+      "to": "src/security/prepareRouting.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 12,
+      "deferred": false,
+      "to": "retriever.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 13,
+      "deferred": false,
+      "to": "tts.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 14,
+      "deferred": false,
+      "to": "src/brain/utils/sttGoogle.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 33,
+      "deferred": false,
+      "to": "src/voice/sessionController.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 38,
+      "deferred": false,
+      "to": "src/voice/slotEnforcement.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 40,
+      "deferred": false,
+      "to": "src/voice/voiceSessionStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 41,
+      "deferred": false,
+      "to": "src/voice/twilioRouting.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 42,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 43,
+      "deferred": false,
+      "to": "src/voice/streamSecurity.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 45,
+      "deferred": false,
+      "to": "tts.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 86,
+      "deferred": false,
+      "to": "src/brain/utils/voiceProfileLoader.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 588,
+      "deferred": true,
+      "to": "index.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 755,
+      "deferred": true,
+      "to": "src/voice/boundedVoiceStage.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 1273,
+      "deferred": true,
+      "to": "src/voice/callerNumberPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 1681,
+      "deferred": true,
+      "to": "src/voice/voiceLocale.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 2051,
+      "deferred": true,
+      "to": "src/analytics/billableUsage.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/twilio.js",
+      "line": 2051,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/uploadKnowledge.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/uploadKnowledge.js",
+      "line": 7,
+      "deferred": false,
+      "to": "src/brain/utils/embeddingManager.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/uploadKnowledge.js",
+      "line": 10,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/voice.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/voice.js",
+      "line": 8,
+      "deferred": false,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/voice.js",
+      "line": 10,
+      "deferred": false,
+      "to": "tts.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/voice.js",
+      "line": 13,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/routes/voice.js",
+      "line": 22,
+      "deferred": false,
+      "to": "src/security/verifiedBusinessMiddleware.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/security/onboardingTransaction.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/security/onboardingChallenge.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/security/partnerOwnershipOnboarding.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/security/verifiedBusinessMiddleware.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/security/pilotReadiness.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/workflowDefinitionCatalog.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/security/pilotReadiness.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/voice/clusterSchemaLoader.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/security/pilotReadiness.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/security/pilotReadiness.js",
+      "line": 86,
+      "deferred": true,
+      "to": "src/voice/voiceLocale.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/security/pilotReadiness.js",
+      "line": 97,
+      "deferred": true,
+      "to": "src/voice/schedulingRecovery.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/security/prepareRouting.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/voice/workflowDefinitionCatalog.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/security/provisionVerifiedBusiness.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/security/onboardingTransaction.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/security/verifiedBusinessLogin.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/security/onboardingChallenge.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/security/verifiedBusinessMiddleware.js",
+      "line": 14,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/carrierMediaAdmission.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/carrierCallIdentity.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/clusterSchemaLoader.js",
+      "line": 23,
+      "deferred": true,
+      "to": "src/voice/scheduleTimePolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/clusterSchemaLoader.js",
+      "line": 53,
+      "deferred": true,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/commercialNotificationScheduler.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/voice/requestNotificationWorker.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/confirmedRequestStore.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/confirmedRequestStore.js",
+      "line": 30,
+      "deferred": true,
+      "to": "src/voice/schedulingRecovery.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/requestNotificationWorker.js",
+      "line": 90,
+      "deferred": true,
+      "to": "src/voice/gmailSender.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingProvider.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingProvider.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/voice/scheduleTimePolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingProvider.js",
+      "line": 158,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingProvider.js",
+      "line": 163,
+      "deferred": true,
+      "to": "src/security/pilotReadiness.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingProvider.js",
+      "line": 214,
+      "deferred": true,
+      "to": "src/voice/boundedVoiceStage.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingProvider.js",
+      "line": 275,
+      "deferred": true,
+      "to": "src/security/pilotReadiness.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingProvider.js",
+      "line": 301,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingProvider.js",
+      "line": 355,
+      "deferred": true,
+      "to": "src/security/pilotReadiness.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingRecovery.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingRecovery.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/voice/confirmedRequestStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingRecovery.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingRecovery.js",
+      "line": 212,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingRecovery.js",
+      "line": 214,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingTurn.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingTurn.js",
+      "line": 99,
+      "deferred": true,
+      "to": "src/voice/confirmedRequestStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingTurn.js",
+      "line": 121,
+      "deferred": true,
+      "to": "src/voice/schedulingRecovery.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/schedulingTurn.js",
+      "line": 149,
+      "deferred": true,
+      "to": "src/voice/schedulingRecovery.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/voiceSessionStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/voice/stateMachine.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 8,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 9,
+      "deferred": false,
+      "to": "src/voice/clusterSchemaLoader.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 10,
+      "deferred": false,
+      "to": "src/voice/workflowExtractor.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 11,
+      "deferred": false,
+      "to": "src/voice/workflowStateEngine.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 12,
+      "deferred": false,
+      "to": "src/voice/workflowReplyComposer.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 19,
+      "deferred": false,
+      "to": "src/voice/slotEnforcement.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 24,
+      "deferred": false,
+      "to": "src/voice/businessSlotProfiles.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 570,
+      "deferred": true,
+      "to": "src/voice/callerNumberPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 729,
+      "deferred": true,
+      "to": "src/voice/callerNumberPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 966,
+      "deferred": true,
+      "to": "src/voice/callerNumberPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 1311,
+      "deferred": true,
+      "to": "src/monitor/resilienceMetrics.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 1379,
+      "deferred": true,
+      "to": "src/voice/boundedVoiceStage.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 1390,
+      "deferred": true,
+      "to": "src/voice/schedulingTurn.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 1415,
+      "deferred": true,
+      "to": "src/voice/confirmedRequestStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 1570,
+      "deferred": true,
+      "to": "src/voice/schedulingTurn.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 1839,
+      "deferred": true,
+      "to": "src/voice/callerNumberPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sessionController.js",
+      "line": 1846,
+      "deferred": true,
+      "to": "src/voice/callerNumberPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/sipGatewayAdapter.js",
+      "line": 6,
+      "deferred": true,
+      "to": "src/voice/carrierMediaAdmission.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/slotEnforcement.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/temporalSlotPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/slotEnforcement.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/callerNumberPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/slotEnforcement.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/voice/businessSlotProfiles.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/stagingEmailAcceptance.js",
+      "line": 5,
+      "deferred": true,
+      "to": "src/voice/requestNotificationWorker.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/stagingEmailAcceptance.js",
+      "line": 23,
+      "deferred": true,
+      "to": "src/voice/gmailSender.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/stateMachine.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/tenantResolver.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/voice/clusterSchemaLoader.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/tenantResolver.js",
+      "line": 34,
+      "deferred": true,
+      "to": "src/voice/voiceLocale.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/tenantResolver.js",
+      "line": 61,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/twilioRouting.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/twilioRouting.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/twilioRouting.js",
+      "line": 140,
+      "deferred": true,
+      "to": "src/voice/carrierRegistry.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/twilioRouting.js",
+      "line": 140,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/twilioRouting.js",
+      "line": 141,
+      "deferred": true,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/voiceLocale.js",
+      "line": 3,
+      "deferred": false,
+      "to": "config/languageRegistry.json",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/voiceSessionStore.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/voiceSessionStore.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/workflowDefinitionCatalog.js",
+      "line": 3,
+      "deferred": false,
+      "to": "config/clusterIntakeSchemas.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/workflowDefinitionCatalog.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/businessSlotProfiles.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/workflowDefinitionCatalog.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/voice/clusterSchemaLoader.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/workflowReplyComposer.js",
+      "line": 82,
+      "deferred": false,
+      "to": "src/voice/callerNumberPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/workflowStateEngine.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/temporalSlotPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/workflowStateEngine.js",
+      "line": 9,
+      "deferred": true,
+      "to": "src/voice/callerNumberPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "src/voice/workflowStateEngine.js",
+      "line": 175,
+      "deferred": true,
+      "to": "src/voice/callerNumberPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-cm001-bounded-shutdown.test.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/voice/boundedShutdown.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-cm001-shutdown-process.test.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/voice/boundedShutdown.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-commercial-negative.test.js",
+      "line": 3,
+      "deferred": true,
+      "to": "integration/aca-commercial-negative.mjs",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-commercial-negative.test.js",
+      "line": 13,
+      "deferred": true,
+      "to": "integration/aca-commercial-negative.mjs",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-commercial-security.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/db/connectionPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-commercial-security.test.js",
+      "line": 22,
+      "deferred": true,
+      "to": "src/brain/utils/payoutManager.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-final-billing-dashboard.test.js",
+      "line": 9,
+      "deferred": true,
+      "to": "public/dashboard/billing.html",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-final-call-history.test.js",
+      "line": 35,
+      "deferred": true,
+      "to": "src/routes/tenant.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-final-integrated-startup.test.js",
+      "line": 14,
+      "deferred": false,
+      "to": "src/voice/workflowDefinitionCatalog.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-final-partner-access.test.js",
+      "line": 16,
+      "deferred": true,
+      "to": "src/auth/partnerAuth.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-final-subscription-observation.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/brain/stripeSubscriptionReconciliation.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-final-subscription-observation.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/brain/subscriptionOverview.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-l2-industry-matrix.test.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/voice/businessSlotProfiles.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-l2-industry-matrix.test.js",
+      "line": 7,
+      "deferred": false,
+      "to": "config/clusterIntakeSchemas.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-l2-industry-matrix.test.js",
+      "line": 11,
+      "deferred": false,
+      "to": "src/voice/slotEnforcement.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-l4-dashboard-security.test.js",
+      "line": 7,
+      "deferred": true,
+      "to": "src/routes/dashboard.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-l4-pilot-readiness.test.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/monitor/pilotReadiness.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-l4-resilience-metrics.test.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/monitor/resilienceMetrics.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-l4-resilience-metrics.test.js",
+      "line": 5,
+      "deferred": true,
+      "to": "src/monitor/resilienceMetrics.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-l5-partner-reservation.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/security/partnerReservation.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-live-revision.test.js",
+      "line": 3,
+      "deferred": true,
+      "to": "integration/aca-live-revision.mjs",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-offline-ownership-policy.test.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/auth/offlineOwnershipPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-owner-approved-corrections.test.js",
+      "line": 7,
+      "deferred": false,
+      "to": "src/auth/adminAuth.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-owner-approved-corrections.test.js",
+      "line": 11,
+      "deferred": true,
+      "to": "src/routes/partnerLeaderboard.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-owner-approved-corrections.test.js",
+      "line": 26,
+      "deferred": true,
+      "to": "public/dashboard/index.html",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-owner-approved-corrections.test.js",
+      "line": 26,
+      "deferred": true,
+      "to": "index.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-partner-ownership-final-closure.test.js",
+      "line": 11,
+      "deferred": false,
+      "to": "src/security/partnerOwnershipOnboarding.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-partner-ownership-transaction.test.js",
+      "line": 12,
+      "deferred": false,
+      "to": "src/security/partnerOwnershipOnboarding.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb05-stripe-financial-closure.test.js",
+      "line": 12,
+      "deferred": false,
+      "to": "src/brain/verifiedStripeBinding.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb05-stripe-financial-closure.test.js",
+      "line": 13,
+      "deferred": false,
+      "to": "src/brain/stripeReconciliation.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb05-stripe-financial-closure.test.js",
+      "line": 14,
+      "deferred": false,
+      "to": "src/brain/stripeSubscriptionReconciliation.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb05-stripe-financial-closure.test.js",
+      "line": 15,
+      "deferred": false,
+      "to": "src/brain/subscriptionOverview.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb05-stripe-financial-closure.test.js",
+      "line": 69,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb05-stripe-financial-closure.test.js",
+      "line": 79,
+      "deferred": true,
+      "to": "src/routes/stripeWebhook.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb06-provider-execution.test.js",
+      "line": 11,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb06-provider-execution.test.js",
+      "line": 12,
+      "deferred": false,
+      "to": "src/voice/schedulingRecovery.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb06-provider-execution.test.js",
+      "line": 13,
+      "deferred": false,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb06-provider-execution.test.js",
+      "line": 82,
+      "deferred": true,
+      "to": "src/voice/schedulingTurn.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb07-integrated-completion.test.js",
+      "line": 12,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb07-integrated-completion.test.js",
+      "line": 13,
+      "deferred": false,
+      "to": "src/voice/confirmedRequestStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb07-integrated-completion.test.js",
+      "line": 14,
+      "deferred": false,
+      "to": "src/voice/schedulingRecovery.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb07-integrated-completion.test.js",
+      "line": 15,
+      "deferred": false,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb07-integrated-completion.test.js",
+      "line": 16,
+      "deferred": false,
+      "to": "src/voice/schedulingTurn.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb07-integrated-completion.test.js",
+      "line": 17,
+      "deferred": false,
+      "to": "src/brain/subscriptionOverview.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb07-integrated-completion.test.js",
+      "line": 65,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-rb07-integrated-completion.test.js",
+      "line": 274,
+      "deferred": true,
+      "to": "src/voice/voiceSessionStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-sec09-aggregate-budget.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-sec09-commercial-aggregate.test.js",
+      "line": 4,
+      "deferred": true,
+      "to": "index.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-sec09-commercial-aggregate.test.js",
+      "line": 9,
+      "deferred": true,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-sec09-diagnostics.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/routes/envTest.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-sec09-ingress.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-sec09-proxy-policy.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/security/proxyPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-sec09-proxy.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/db/demoGuards.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-sec09-proxy.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/brain/utils/rateLimiters.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/aca-sec09-recognized-ingress.test.js",
+      "line": 21,
+      "deferred": true,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/asterisk-media-bridge.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/asteriskMediaBridge.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/billable-usage.test.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/analytics/billableUsage.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/billing-notification-worker.test.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/brain/billingNotificationWorker.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/caller-number-policy.test.js",
+      "line": 119,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/caller-number-policy.test.js",
+      "line": 263,
+      "deferred": true,
+      "to": "src/voice/streamSecurity.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/caller-number-policy.test.js",
+      "line": 314,
+      "deferred": true,
+      "to": "src/voice/voiceSessionStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/caller-number-policy.test.js",
+      "line": 315,
+      "deferred": true,
+      "to": "src/routes/twilio.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/caller-number-policy.test.js",
+      "line": 476,
+      "deferred": true,
+      "to": "src/voice/sessionController.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/caller-number-policy.test.js",
+      "line": 477,
+      "deferred": true,
+      "to": "src/voice/workflowStateEngine.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/caller-number-policy.test.js",
+      "line": 478,
+      "deferred": true,
+      "to": "src/voice/slotEnforcement.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/caller-number-policy.test.js",
+      "line": 479,
+      "deferred": true,
+      "to": "src/voice/voiceSessionStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/caller-number-policy.test.js",
+      "line": 1018,
+      "deferred": true,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/caller-number-policy.test.js",
+      "line": 1025,
+      "deferred": true,
+      "to": "src/voice/callerNumberPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/carrier-call-identity.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/carrierCallIdentity.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/carrier-media-admission.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/carrierMediaAdmission.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/carrier-registry.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/carrierRegistry.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/closed-month-invoice.test.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/brain/closedMonthInvoice.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/commercial-notification-scheduler.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/commercialNotificationScheduler.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/commercial-readiness.test.js",
+      "line": 117,
+      "deferred": true,
+      "to": "src/voice/workflowDefinitionCatalog.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/commercial-readiness.test.js",
+      "line": 118,
+      "deferred": true,
+      "to": "src/voice/workflowStateEngine.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/commercial-readiness.test.js",
+      "line": 119,
+      "deferred": true,
+      "to": "src/marketplace/publicTools.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/confirmed-request-store.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/confirmed-request-store.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/voice/confirmedRequestStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/confirmed-request-store.test.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/voice/workflowDefinitionCatalog.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/crd01-partner-onboarding.test.js",
+      "line": 19,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/crd01-partner-onboarding.test.js",
+      "line": 30,
+      "deferred": true,
+      "to": "src/routes/partner.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/crd02-partner-routes.test.js",
+      "line": 20,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/crd02-partner-routes.test.js",
+      "line": 21,
+      "deferred": true,
+      "to": "src/brain/utils/legalManager.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/crd02-partner-routes.test.js",
+      "line": 36,
+      "deferred": true,
+      "to": "src/routes/partnerLegal.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/crd02-partner-routes.test.js",
+      "line": 37,
+      "deferred": true,
+      "to": "src/routes/partnerPayout.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/crd03-stripe-inbox.test.js",
+      "line": 17,
+      "deferred": true,
+      "to": "src/db/pool.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/crd03-stripe-inbox.test.js",
+      "line": 36,
+      "deferred": true,
+      "to": "src/routes/stripeWebhook.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/crd04-scheduling-time.test.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/crd04-scheduling-time.test.js",
+      "line": 7,
+      "deferred": false,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/crd06-dashboard.test.js",
+      "line": 13,
+      "deferred": true,
+      "to": "index.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/crd06-dashboard.test.js",
+      "line": 20,
+      "deferred": true,
+      "to": "src/security/privateStaticGuard.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/essential-callback-capture.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/callerNumberPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/essential-callback-policy.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/callerNumberPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/final-gap-recovery.test.js",
+      "line": 11,
+      "deferred": false,
+      "to": "src/security/pilotReadiness.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/final-gap-recovery.test.js",
+      "line": 12,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/final-gap-recovery.test.js",
+      "line": 13,
+      "deferred": false,
+      "to": "src/voice/workflowDefinitionCatalog.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/final-gap-recovery.test.js",
+      "line": 14,
+      "deferred": false,
+      "to": "src/voice/schedulingRecovery.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/final-gap-recovery.test.js",
+      "line": 15,
+      "deferred": false,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/final-gap-recovery.test.js",
+      "line": 16,
+      "deferred": false,
+      "to": "src/analytics/commercialReadiness.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/gmail-sender.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/gmailSender.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/gmail-sender.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/requestNotificationWorker.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/gmail-sender.test.js",
+      "line": 34,
+      "deferred": true,
+      "to": "src/voice/requestNotificationWorker.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/ingress-limit.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-business-tools.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/marketplace/businessTools.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-inherited-security.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/security/elevenLabsRequest.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-mcp-authenticated.test.js",
+      "line": 7,
+      "deferred": false,
+      "to": "src/marketplace/mcpRouter.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-mcp-authenticated.test.js",
+      "line": 54,
+      "deferred": true,
+      "to": "src/marketplace/businessTools.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-mcp-authenticated.test.js",
+      "line": 63,
+      "deferred": true,
+      "to": "src/marketplace/mcpRouter.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-mcp-http.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/marketplace/mcpRouter.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-mount.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/marketplace/mount.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-oauth-authorization.test.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/marketplace/oauthAuthorization.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-oauth-authorization.test.js",
+      "line": 7,
+      "deferred": false,
+      "to": "src/marketplace/businessTools.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-oauth-http.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/marketplace/mount.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-oauth-http.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/marketplace/oauthHttp.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-oauth-http.test.js",
+      "line": 62,
+      "deferred": true,
+      "to": "src/marketplace/businessTools.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-oauth-http.test.js",
+      "line": 74,
+      "deferred": true,
+      "to": "src/marketplace/runtimePools.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-public-tools.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/marketplace/publicTools.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-resource-metadata.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/marketplace/resourceMetadata.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-runtime-shutdown.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/marketplace/runtimePools.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/marketplace-runtime-shutdown.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/boundedShutdown.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/onboarding-challenge.test.js",
+      "line": 7,
+      "deferred": false,
+      "to": "src/security/onboardingChallenge.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/onboarding-mailbox-security.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/security/onboardingChallenge.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/onboarding-postgres.integration.test.js",
+      "line": 10,
+      "deferred": false,
+      "to": "src/security/onboardingChallenge.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/onboarding-postgres.integration.test.js",
+      "line": 11,
+      "deferred": false,
+      "to": "src/security/onboardingTransaction.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/onboarding-transaction.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/security/onboardingChallenge.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/onboarding-transaction.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/security/onboardingTransaction.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/pilot-readiness.test.js",
+      "line": 11,
+      "deferred": false,
+      "to": "src/voice/workflowDefinitionCatalog.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/pilot-readiness.test.js",
+      "line": 12,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/pilot-readiness.test.js",
+      "line": 13,
+      "deferred": false,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/pilot-readiness.test.js",
+      "line": 14,
+      "deferred": false,
+      "to": "src/voice/schedulingRecovery.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/postgres-rate-limit.integration.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/middleware/postgresRateLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/postgres-rate-limit.integration.test.js",
+      "line": 93,
+      "deferred": true,
+      "to": "src/routes/billing.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/prepare-routing.test.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/security/prepareRouting.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/private-static-guard.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/security/privateStaticGuard.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/rate-limit-maintenance.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/middleware/postgresRateLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/request-notification-worker.test.js",
+      "line": 8,
+      "deferred": false,
+      "to": "src/voice/requestNotificationWorker.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/safe-queue-policy.test.js",
+      "line": 9,
+      "deferred": false,
+      "to": "src/automation/safeQueuePolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/safe-queue-runner.test.js",
+      "line": 10,
+      "deferred": false,
+      "to": "src/automation/safeQueuePolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/safe-queue-runner.test.js",
+      "line": 11,
+      "deferred": false,
+      "to": ".github/scripts/safe-queue-runner.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/scheduling-recovery.test.js",
+      "line": 13,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/scheduling-recovery.test.js",
+      "line": 14,
+      "deferred": false,
+      "to": "src/voice/schedulingRecovery.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/scheduling-recovery.test.js",
+      "line": 15,
+      "deferred": false,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/sip-gateway-adapter.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/sipGatewayAdapter.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/sip-rtp-audio.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/sipRtpAudio.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/staging-acceptance-logging.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/staging-email-acceptance.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/stagingEmailAcceptance.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/stream-security.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/voice/streamSecurity.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/stripe-invoice-binding.test.js",
+      "line": 2,
+      "deferred": false,
+      "to": "src/brain/stripeInvoiceBinding.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/stripe-reconciliation.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/brain/stripeReconciliation.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/stripe-webhook-idempotency.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/routes/stripeWebhook.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/temporal-slot-policy.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/voice/temporalSlotPolicy.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/temporal-slot-policy.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/workflowStateEngine.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/temporal-slot-policy.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/voice/slotEnforcement.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/twilio-debug-auth.test.js",
+      "line": 35,
+      "deferred": true,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/twilio-status-auth.test.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/voice/twilioRouting.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/twilio-status-auth.test.js",
+      "line": 7,
+      "deferred": false,
+      "to": "test/helpers/isolated.cjs",
+      "kind": "local"
+    },
+    {
+      "from": "test/upload-knowledge-http.integration.test.js",
+      "line": 18,
+      "deferred": true,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/upload-knowledge-runtime.test.js",
+      "line": 21,
+      "deferred": true,
+      "to": "src/security/ingressLimit.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/verified-business-http.test.js",
+      "line": 43,
+      "deferred": true,
+      "to": "src/voice/requestNotificationWorker.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/verified-business-login.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/security/verifiedBusinessLogin.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/verified-stripe-binding.test.js",
+      "line": 3,
+      "deferred": false,
+      "to": "src/brain/verifiedStripeBinding.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-lifecycle.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-lifecycle.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/voice/voiceSessionStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-lifecycle.test.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/voice/stateMachine.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-lifecycle.test.js",
+      "line": 7,
+      "deferred": false,
+      "to": "test/helpers/isolated.cjs",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-lifecycle.test.js",
+      "line": 70,
+      "deferred": true,
+      "to": "src/monitor/resilienceMetrics.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-lifecycle.test.js",
+      "line": 80,
+      "deferred": true,
+      "to": "src/voice/stateMachine.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-logging.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "test/helpers/isolated.cjs",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-logging.test.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-logging.test.js",
+      "line": 83,
+      "deferred": true,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-preview-errors.test.js",
+      "line": 7,
+      "deferred": false,
+      "to": "test/helpers/isolated.cjs",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing-migration.test.js",
+      "line": 8,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing-migration.test.js",
+      "line": 9,
+      "deferred": false,
+      "to": "src/voice/twilioRouting.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 11,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 12,
+      "deferred": false,
+      "to": "src/voice/twilioRouting.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 13,
+      "deferred": false,
+      "to": "src/voice/clusterSchemaLoader.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 14,
+      "deferred": false,
+      "to": "src/voice/voiceSessionStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 121,
+      "deferred": true,
+      "to": "config/clusterIntakeSchemas.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 549,
+      "deferred": true,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 570,
+      "deferred": true,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 590,
+      "deferred": true,
+      "to": "src/voice/schedulingRecovery.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 631,
+      "deferred": true,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 689,
+      "deferred": true,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 758,
+      "deferred": true,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 818,
+      "deferred": true,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 833,
+      "deferred": true,
+      "to": "src/voice/confirmedRequestStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-routing.test.js",
+      "line": 1060,
+      "deferred": true,
+      "to": "src/voice/schedulingProvider.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-turn-ownership.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "test/helpers/isolated.cjs",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-turn-ownership.test.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/voice/tenantResolver.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/voice-turn-ownership.test.js",
+      "line": 7,
+      "deferred": false,
+      "to": "src/voice/voiceSessionStore.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/workflow-corrections.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/workflowDefinitionCatalog.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/workflow-corrections.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "src/voice/workflowStateEngine.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/workflow-definition-catalog.test.js",
+      "line": 4,
+      "deferred": false,
+      "to": "src/voice/workflowDefinitionCatalog.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/workflow-definition-catalog.test.js",
+      "line": 5,
+      "deferred": false,
+      "to": "config/clusterIntakeSchemas.js",
+      "kind": "local"
+    },
+    {
+      "from": "test/workflow-definition-catalog.test.js",
+      "line": 6,
+      "deferred": false,
+      "to": "src/voice/slotEnforcement.js",
+      "kind": "local"
+    },
+    {
+      "from": "tts.js",
+      "line": 1,
+      "deferred": false,
+      "to": "src/voice/voiceLogger.js",
+      "kind": "local"
+    },
+    {
+      "from": "tts.js",
+      "line": 8,
+      "deferred": false,
+      "to": "src/security/elevenLabsRequest.js",
+      "kind": "local"
+    },
+    {
+      "from": "tts.js",
+      "line": 18,
+      "deferred": false,
+      "to": "config/languageRegistry.json",
+      "kind": "local"
+    },
+    {
+      "from": "tts.js",
+      "line": 53,
+      "deferred": false,
+      "to": "src/brain/utils/prosodyEngine.js",
+      "kind": "local"
+    },
+    {
+      "from": "tts.js",
+      "line": 59,
+      "deferred": false,
+      "to": "src/brain/utils/fillers.js",
+      "kind": "local"
+    },
+    {
+      "from": "tts.js",
+      "line": 65,
+      "deferred": false,
+      "to": "src/brain/utils/accentShaper.js",
+      "kind": "local"
+    },
+    {
+      "from": "tts.js",
+      "line": 75,
+      "deferred": false,
+      "to": "src/brain/utils/voiceProfileLoader.js",
+      "kind": "local"
+    },
+    {
+      "from": "tts.js",
+      "line": 624,
+      "deferred": true,
+      "to": "src/voice/voiceLocale.js",
+      "kind": "local"
+    }
+  ],
+  "runtimePackageSpecifiers": [
+    "@google-cloud/speech",
+    "@modelcontextprotocol/sdk/server/mcp.js",
+    "@modelcontextprotocol/sdk/server/streamableHttp.js",
+    "axios",
+    "body-parser",
+    "compression",
+    "cors",
+    "dotenv",
+    "express",
+    "express-rate-limit",
+    "express-ws",
+    "jsonwebtoken",
+    "multer",
+    "nodemailer",
+    "openai",
+    "pdf-lib",
+    "pdf-parse",
+    "pdfkit",
+    "pg",
+    "stripe",
+    "twilio",
+    "ws"
+  ],
+  "commit": "fc9de7b338678826d00e26cb091069c24124a3f8",
+  "baselineStartupUnresolved": [
+    "retriever.js -> ./src/brain/utils/safeAxios",
+    "src/brain/utils/safeRequire.js -> ../../../aca-orchestrator/src/brain/utils/safeRequire",
+    "src/brain/utils/safeRequire.js -> ./src/brain/memory/sessionMemory",
+    "src/brain/utils/safeRequire.js -> ./src/brain/utils/sessionMemory",
+    "src/brain/utils/safeRequire.js -> ./src/monitor/resilienceMetrics"
+  ],
+  "inventoryCounts": {
+    "79c082d7c7106ecdb6562eac4ded5fb1efbc937d": {
+      "documentation": 76,
+      "workflows": 16,
+      "dormant-legacy": 37,
+      "tests": 121,
+      "active-runtime": 130,
+      "migrations": 55,
+      "vendored": 19369
+    },
+    "fc9de7b338678826d00e26cb091069c24124a3f8": {
+      "documentation": 76,
+      "workflows": 16,
+      "dormant-legacy": 38,
+      "tests": 123,
+      "active-runtime": 129,
+      "migrations": 55
+    }
+  }
+}
