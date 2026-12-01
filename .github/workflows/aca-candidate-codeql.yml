@@ -1,14 +1,27 @@
 name: ACA candidate CodeQL evidence
 on:
   pull_request:
-    branches: [main, aca-product-commercial-consolidation, aca-chatgpt-marketplace, aca-marketplace-operational-integration]
+    branches: [main, aca-product-commercial-consolidation, aca-chatgpt-marketplace, aca-marketplace-operational-integration, aca-cm-001-aca087-native-corrections]
   push:
     branches: [aca-marketplace-operational-integration]
 permissions:
   contents: read
 jobs:
   analyze:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/aca-marketplace-operational-integration') || ((github.head_ref == 'aca-product-commercial-consolidation' || github.head_ref == 'aca-chatgpt-marketplace' || github.head_ref == 'aca-marketplace-operational-integration' || (github.base_ref == 'aca-marketplace-operational-integration' && github.head_ref == 'aca-cm-001-final-inactive')) && github.event.pull_request.head.repo.full_name == github.repository)
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/aca-marketplace-operational-integration') ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       ((github.base_ref == 'aca-cm-001-aca087-native-corrections' &&
+         github.head_ref == 'aca-cm-001-aca087-recovery' &&
+         github.event.pull_request.draft &&
+         github.event.repository.private == false) ||
+        (github.base_ref != 'aca-cm-001-aca087-native-corrections' &&
+         (github.head_ref == 'aca-product-commercial-consolidation' ||
+          github.head_ref == 'aca-chatgpt-marketplace' ||
+          github.head_ref == 'aca-marketplace-operational-integration' ||
+          (github.base_ref == 'aca-marketplace-operational-integration' &&
+           github.head_ref == 'aca-cm-001-final-inactive')))))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

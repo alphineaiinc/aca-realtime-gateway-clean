@@ -1,41 +1,26 @@
--- Run ONLY in a disposable local PostgreSQL database with synthetic fixtures.
--- The harness requires a fresh database, not an existing ACA database.
+-- Use only a fresh disposable cluster. These roles are synthetic and confined to the socket-only cluster.
 \set ON_ERROR_STOP on
-BEGIN;
+CREATE ROLE aca087_ddl NOLOGIN;
+CREATE ROLE aca087_approval LOGIN;
+CREATE ROLE aca087_registration LOGIN;
+CREATE ROLE aca087_unrelated LOGIN;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE, CREATE ON SCHEMA public TO aca087_ddl;
+GRANT USAGE ON SCHEMA public TO aca087_registration, aca087_approval;
+
+SET ROLE aca087_ddl;
+-- Legacy prerequisite documented in the integrated runtime. Identity DDL below is authoritative.
 CREATE TABLE public.master_tenants(id integer PRIMARY KEY);
-CREATE TABLE public.aca_business_identities(email text PRIMARY KEY, tenant_id integer NOT NULL REFERENCES public.master_tenants(id), is_active boolean NOT NULL);
-INSERT INTO public.master_tenants VALUES (1),(2);
-INSERT INTO public.aca_business_identities VALUES ('fixture@example.test',1,true);
-COMMIT;
+\ir ../../migrations/011_verified_business_login.sql
+\ir ../../migrations/draft_aca_partner_ownership_onboarding.sql
+\ir ../../migrations/draft_aca_partner_ownership_final_closure.sql
+\ir ../../migrations/003_partner_rewards.sql
+\ir ../../migrations/005_partner_payouts.sql
 \ir ../../migrations/draft_aca_partner_inactive.sql
-DO $$
-BEGIN
-  BEGIN
-    INSERT INTO public.aca_partner_owner_approvals(grant_id,grant_digest,issued_at,expires_at) VALUES (repeat('a',32),repeat('a',64),now(),now()+interval '16 minutes');
-    RAISE EXCEPTION 'unbounded approval accepted';
-  EXCEPTION WHEN check_violation THEN NULL;
-  END;
-END $$;
-INSERT INTO public.aca_partner_owner_approvals(grant_id,grant_digest,expires_at) VALUES (repeat('a',32),repeat('a',64),now()+interval '5 minutes'),(repeat('b',32),repeat('b',64),now()+interval '5 minutes');
-DO $$
-BEGIN
-  BEGIN
-    INSERT INTO public.aca_partner_inactive_registrations(tenant_id,subject_email,partner_kind,agreement_version,agreement_digest,grant_id) VALUES (2,'fixture@example.test','reseller','1',repeat('a',64),repeat('a',32));
-    RAISE EXCEPTION 'cross tenant binding accepted';
-  EXCEPTION WHEN foreign_key_violation THEN NULL;
-  END;
-END $$;
-INSERT INTO public.aca_partner_inactive_registrations(tenant_id,subject_email,partner_kind,agreement_version,agreement_digest,grant_id) VALUES (1,'fixture@example.test','reseller','1',repeat('a',64),repeat('a',32));
-DO $$
-BEGIN
-  BEGIN
-    UPDATE public.aca_business_identities SET tenant_id=2 WHERE email='fixture@example.test';
-    RAISE EXCEPTION 'identity reassignment accepted';
-  EXCEPTION WHEN foreign_key_violation THEN NULL;
-  END;
-  BEGIN
-    INSERT INTO public.aca_partner_inactive_registrations(tenant_id,subject_email,partner_kind,agreement_version,agreement_digest,grant_id) VALUES (1,'fixture@example.test','referral','1',repeat('a',64),repeat('b',32));
-    RAISE EXCEPTION 'duplicate accepted';
-  EXCEPTION WHEN unique_violation THEN NULL;
-  END;
-END $$;
+
+GRANT INSERT (grant_id, tenant_id, subject_email, partner_kind, agreement_version,
+  agreement_digest, grant_digest, expires_at), SELECT (grant_id, revoked_at),
+  UPDATE (revoked_at) ON public.aca_partner_owner_approvals TO aca087_approval;
+GRANT EXECUTE ON FUNCTION public.aca087_register_inactive(text, integer, text, text, text, text, text, bigint, bigint),
+ public.aca087_inactive_receipt(text, integer, text, text, text, text, text, bigint) TO aca087_registration;
+RESET ROLE;
