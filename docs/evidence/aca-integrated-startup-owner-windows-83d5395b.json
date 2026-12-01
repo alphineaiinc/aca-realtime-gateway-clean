@@ -1,0 +1,34 @@
+{
+  "candidate": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+  "rollback": "fc9de7b338678826d00e26cb091069c24124a3f8",
+  "provenance": "Owner supplied Windows terminal TAP transcript and SHA256 listing; raw files not independently inspected",
+  "postgres": "17.12",
+  "dependenciesPerTree": 298,
+  "tests": 8,
+  "behavioralSubtests": 7,
+  "pass": 8,
+  "fail": 0,
+  "skipped": 0,
+  "cancelled": 0,
+  "durationMs": 14682.246196,
+  "sha256": {
+    "candidate-sha.txt": "B46F6374B4423F22B214DFEDBB7F5E20560A27A24063B9F937A1AA78E970C48E",
+    "image-ids.txt": "A2AA263D7D66254CFE5A7AA7500CEE8AB3ACA9142846B44979B3BB7199BEA638",
+    "integrated-startup.tap": "6D2C4BB57831D3B9AE8D7DFFDE86DE88EF138055274C44193FE7C8BF3FFBF157",
+    "integration-exit.txt": "13BF7B3039C63BF5A50491FA3CFD8EB4E699D1BA1436315AEF9CBE5711530354",
+    "rollback-sha.txt": "922274EBF1682D91B9E3A4ECBA8DEEC47B600ABEDBE82B1F16B29C5B45C4701F"
+  },
+  "nativePassesRetained": 27,
+  "custodyTestsRetained": 38,
+  "limitations": [
+    "Raw TAP and exit file bytes pending verification",
+    "Not hosted rollback or live carrier acceptance",
+    "Model-to-voice integration and exact-candidate CodeQL outstanding"
+  ],
+  "holds": [
+    "RB08",
+    "RB10",
+    "RB12"
+  ],
+  "CAP001": "CAD0"
+}
