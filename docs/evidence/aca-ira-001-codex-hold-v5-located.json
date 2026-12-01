@@ -1,0 +1,44 @@
+{
+  "assignment": "ACA-IRA-001",
+  "candidate": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+  "source": "Owner-supplied Codex execution report and Windows read-only file discovery; live GitHub branch and CodeQL workflow independently checked.",
+  "candidateIdentityVerified": true,
+  "branchHeadMatches": true,
+  "codeqlWorkflow": {
+    "path": ".github/workflows/aca-candidate-codeql.yml",
+    "languages": [
+      "javascript-typescript"
+    ],
+    "queries": "security-extended",
+    "candidateTrigger": false,
+    "actionsLanguageConfigured": false
+  },
+  "codexDisposition": "HOLD",
+  "integrationExecuted": false,
+  "codeqlExecuted": false,
+  "newSarifCount": 0,
+  "newTapCount": 0,
+  "reportedBlockers": [
+    "Included cloud execution allowance unavailable",
+    "CodeQL binary unavailable in Codex workspace",
+    "Workflow excludes candidate branch",
+    "Workspace evidence destination read-only"
+  ],
+  "native27": "retain; no rerun",
+  "custody": {
+    "archive": "C:\\Alphine\\Projects\\Docs\\aca-custody-v5.zip",
+    "windowsReportedBytes": 8905,
+    "results": "C:\\Alphine\\Projects\\Docs\\aca-custody-v5\\v5-results.txt",
+    "script": "C:\\Alphine\\Projects\\Docs\\aca-custody-v5\\windows-dpapi-selftest.ps1",
+    "originalReceipt": "https://github.com/alphineaiinc/aca-realtime-gateway-clean/issues/129#issuecomment-7209560682",
+    "originalScriptSha256": "f6bf8b0ecad516c01214cd8b9ef893eaf798a2a9022cdd221967a7c92e7a5e8d",
+    "archiveHashVerified": false,
+    "disposition": "Archive discovered, provenance HOLD"
+  },
+  "frozen": "fc9de7b338678826d00e26cb091069c24124a3f8",
+  "RB08": "HOLD",
+  "RB10": "HOLD",
+  "RB12": "HOLD",
+  "CAP001": "CAD0",
+  "mutation": "documentation only; no workflow changes, tests, runtime changes, deployment or dispatch"
+}
