@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: actual extractor structured response and abort options
+ok 1 - actual extractor structured response and abort options
+  ---
+  duration_ms: 3.929272
+  type: 'test'
+  ...
+# Subtest: actual composer structured response
+ok 2 - actual composer structured response
+  ---
+  duration_ms: 2.41234
+  type: 'test'
+  ...
+# Subtest: baseline extractor malformed response preserves intent
+ok 3 - baseline extractor malformed response preserves intent
+  ---
+  duration_ms: 3.072793
+  type: 'test'
+  ...
+# Subtest: baseline composer malformed response exposes raw text
+ok 4 - baseline composer malformed response exposes raw text
+  ---
+  duration_ms: 1.679487
+  type: 'test'
+  ...
+# Subtest: baseline extractor accepts truncated response
+ok 5 - baseline extractor accepts truncated response
+  ---
+  duration_ms: 1.385235
+  type: 'test'
+  ...
+# Subtest: baseline composer accepts refusal content
+ok 6 - baseline composer accepts refusal content
+  ---
+  duration_ms: 1.442501
+  type: 'test'
+  ...
+# Subtest: workflowExtractor propagates synthetic abort
+ok 7 - workflowExtractor propagates synthetic abort
+  ---
+  duration_ms: 2.268463
+  type: 'test'
+  ...
+# Subtest: workflowReplyComposer propagates synthetic abort
+ok 8 - workflowReplyComposer propagates synthetic abort
+  ---
+  duration_ms: 1.526667
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 102.296427
