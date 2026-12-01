@@ -196,8 +196,11 @@ async function extractWorkflowTurn({
     messages,
   }, signal ? { signal, maxRetries: 0 } : undefined);
 
-  const text = response?.choices?.[0]?.message?.content || "{}";
-  const parsed = tryParseJson(text) || {};
+  const choice = response?.choices?.[0];
+  if (choice?.finish_reason !== "stop" || choice.message?.refusal) {
+    return normalizeExtractionResult({}, session);
+  }
+  const parsed = tryParseJson(choice.message?.content) || {};
   return normalizeExtractionResult(parsed, session);
 }
 
