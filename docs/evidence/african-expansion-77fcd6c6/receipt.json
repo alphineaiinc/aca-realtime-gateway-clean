@@ -1,0 +1,158 @@
+{
+  "branch": "aca-cm-001-african-expansion-recovery",
+  "pr": 227,
+  "start": "1ee9bfffa97810b73bfe504da816245537599f06",
+  "testedSource": "77fcd6c63613320f5e0e9d700c5fd5d0af9ec543",
+  "sourceTree": "101d36bf4d6ead8d91127c340e52f33a4af8f916",
+  "files": {
+    ".github/workflows/aca-candidate-codeql.yml": {
+      "startingBlob": "fbd1ba788f89c6f0e2dafdbe87686111600a72c7",
+      "successorBlob": "2a1c7681b13807a9ad6e38dba2f259ed142c048c",
+      "sha256": "5e94a2afb8e38b63fbaf85a60e22297ffd06f9bdc032a91e1110fa26abadd1a8"
+    },
+    "src/analytics/commercialReadiness.js": {
+      "startingBlob": "4cf807a504b18bdda7bb38a1b96d80ba0a15420c",
+      "successorBlob": "3a4d4e3e6e738aec45b3e2438f7d16b3a87cc3ff",
+      "sha256": "915aa4c055c8de3f68cae14786636f03389dc3b841518b1c3052de4024ea6110"
+    },
+    "src/voice/carrierAdmissionStore.js": {
+      "startingBlob": "cfe3aaf40c6ce20f3098c5322051704c8106febe",
+      "successorBlob": "34f864a5abdadf18f470d0825a3f2612d92a3068",
+      "sha256": "b5b706875a4f98e5f58f4741513c4b7f3af16de6bf4b91dccb1a4d39d53095be"
+    },
+    "src/voice/carrierMediaAdmission.js": {
+      "startingBlob": "a92df1b05201e95d5d3af62d19c203796f498541",
+      "successorBlob": "53dd8f6dceda1b55e981ac889829680044e5d1a4",
+      "sha256": "64a6574706876b67ab5eae6be8643251fa3a71f548f975a28f49a125b8daba76"
+    },
+    "tests/africa/native.test.js": {
+      "startingBlob": null,
+      "successorBlob": "d7a3e4f39868ad7bad9c43f6421e3cd783754783",
+      "sha256": "79a415f79a5caa2748077eef4c1864662f2bc5f10e1f0b87f41dd3b88a739d53"
+    },
+    "src/voice/callerNumberPolicy.js": {
+      "startingBlob": "6232fe685cb1d1fc64b30f66afc720f4a429bf07",
+      "successorBlob": "6232fe685cb1d1fc64b30f66afc720f4a429bf07",
+      "sha256": "70f4731e769d72037bfb46e2c8bf06e301850e7c8e8373fa29da20c07af6edd5"
+    },
+    "src/voice/sipGatewayAdapter.js": {
+      "startingBlob": "23e9912a762163d814e0f0b6fdb92866ca43260b",
+      "successorBlob": "23e9912a762163d814e0f0b6fdb92866ca43260b",
+      "sha256": "e265c1b679762f0de7673b192027c97cde39e5916d31607c750becc918e2a1dc"
+    },
+    "src/voice/asteriskMediaBridge.js": {
+      "startingBlob": "d1f75d7c1b93f2fefd2a6b94d1136247e8b127a2",
+      "successorBlob": "d1f75d7c1b93f2fefd2a6b94d1136247e8b127a2",
+      "sha256": "59bc1e582d30e7b0aff053bae86d50e41f52395257593f22d1c072ec1ee53538"
+    },
+    "src/security/pilotReadiness.js": {
+      "startingBlob": "8521feb3fc4d8ecf08649f7ec7b2b8c8b020ba2c",
+      "successorBlob": "8521feb3fc4d8ecf08649f7ec7b2b8c8b020ba2c",
+      "sha256": "6b6c0e32b761de1094a26293e68b1baf32fec8f76f915c4ec3a469e4b09401b8"
+    },
+    "migrations/019_carrier_admission.sql": {
+      "startingBlob": "71e5586f96d5b4f36c7626acdea17e31a7e89a88",
+      "successorBlob": "71e5586f96d5b4f36c7626acdea17e31a7e89a88",
+      "sha256": "cb9b303116f9df317e3d58a9d72ebaa83d7357c0f0e8e88bba8b629e0a4a90c0"
+    },
+    "index.js": {
+      "startingBlob": "3daf98b6d9fd5369c80d9468386be92d0193039f",
+      "successorBlob": "3daf98b6d9fd5369c80d9468386be92d0193039f",
+      "sha256": "524998b5bca4051a793c9e106c1f84cdad057ebe5c617f70bd1fa6566a0ac4c7"
+    }
+  },
+  "historicalMatrix": {
+    "commit": "c63ef70e2339c574e926f9daf18adfc41cfbe70b",
+    "blob": "effd9f9359b3232dcbdf291ec3f6cbe412935206",
+    "africaRows": 54,
+    "allCountryRows": 56,
+    "sha256": "7554a18c81d1daf1de0ba38d8787e75dbb947fe096394a42b65c8a2f1619db86"
+  },
+  "marketEvaluationSHA256": "76d6c5f9bdc06f1ebe3d1896c2a510f95cafbaa57c4f823533b222f4d5507d70",
+  "receiptHashes": {
+    "codeql-artifact-15524385642.zip": "4d3a0aa62e71460c143edcbca2fe54e46dba9650b3968c75e551e5deeb9a9952",
+    "codeql-log-excerpt.txt": "5dca859e7c930aad0f294a8b08521f782ec19affeed6020f32a63aa2e4ee348a",
+    "commercial-regression.tap": "6f0e8cf5a41fd10fed40eae251895e4414b3e9cf1d8e3cf2ac0f46e34a43174c",
+    "baseline-preload-source.txt": "af6c075ea8a9a24e04332dd9a2ca6da94fb31f493566b7d0a9d395fcf289232c",
+    "baseline-clock-reproduction.tap": "ebaa4c9f6609ba32552bb6a8dcc3c956af651f528223a57e403ea06e3baf9488",
+    "javascript.sarif": "96d70cd9a9b28f63d7e3c6eaf07e3a7ae18ffd8394a9b80c5283d2ec8fdab31c",
+    "world-bank-country-observations.json": "380d9e433ed7e8c0f09bdebe454c99ae324d9abcc1319a4716a2577a57af0e37",
+    "native-and-carrier.tap": "6b691ddb6477ce14a812cfb0958c2cd17e04b038254077db3d1bed6c3ac61600",
+    "localization-independent-verification.json": "f77bb34f52fcafbebec3e4078c029585ab12661616a6f9d484e2754998bd82a4"
+  },
+  "executions": {
+    "historical": 229,
+    "newNative": 5,
+    "affectedRegressions": 3,
+    "pass": 8,
+    "fail": 0,
+    "skip": 0,
+    "cumulativePassing": 237,
+    "intentionalBaselineFailure": 1
+  },
+  "codeql": {
+    "sha": "77fcd6c63613320f5e0e9d700c5fd5d0af9ec543",
+    "run": 46714395537,
+    "job": 142882362602,
+    "status": "completed",
+    "conclusion": "success",
+    "artifactId": 15524385642,
+    "zipBytes": 96202,
+    "zipSHA256": "4d3a0aa62e71460c143edcbca2fe54e46dba9650b3968c75e551e5deeb9a9952",
+    "sarifBytes": 814526,
+    "sarifSHA256": "96d70cd9a9b28f63d7e3c6eaf07e3a7ae18ffd8394a9b80c5283d2ec8fdab31c",
+    "sarifVersion": "2.1.0",
+    "analysisRuns": 1,
+    "findings": 0,
+    "severityDisposition": {}
+  },
+  "stories": {
+    "ACA043": "H",
+    "ACA085": "R",
+    "ACA089": "H"
+  },
+  "classification": {
+    "R": 80,
+    "P": 2,
+    "H": 7,
+    "U": 0
+  },
+  "groups": [
+    [
+      4,
+      5
+    ],
+    [
+      11,
+      13
+    ],
+    [
+      16,
+      16
+    ],
+    [
+      12,
+      14
+    ],
+    [
+      12,
+      12
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      11,
+      13
+    ]
+  ],
+  "restrictedPct": 89.89,
+  "historicalEstimatePct": 85.67,
+  "operationalHolds": 89,
+  "CAP001AdditionalCad": 0
+}

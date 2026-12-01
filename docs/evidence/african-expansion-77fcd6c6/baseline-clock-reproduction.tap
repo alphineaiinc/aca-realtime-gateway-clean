@@ -1,0 +1,29 @@
+TAP version 13
+# Subtest: grant lifetime starts after a native binding lock wait
+not ok 1 - grant lifetime starts after a native binding lock wait
+  ---
+  duration_ms: 1278.119754
+  type: 'test'
+  location: '/workspace/work/africa/tests/africa/native.test.js:77:1'
+  failureType: 'testCodeFailure'
+  error: 'remaining lease: 58.780858'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/workspace/work/africa/tests/africa/native.test.js:96:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1392.817452

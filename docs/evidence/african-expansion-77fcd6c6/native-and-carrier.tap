@@ -1,0 +1,54 @@
+TAP version 13
+# Subtest: verified account and number binding, replay and revocation
+ok 1 - verified account and number binding, replay and revocation
+  ---
+  duration_ms: 2.251531
+  type: 'test'
+  ...
+# Subtest: SIP signaling proof cannot substitute for media proof
+ok 2 - SIP signaling proof cannot substitute for media proof
+  ---
+  duration_ms: 14.151975
+  type: 'test'
+  ...
+# Subtest: Nigerian numbering scope reaches the native SIP binding and verified media
+ok 3 - Nigerian numbering scope reaches the native SIP binding and verified media
+  ---
+  duration_ms: 84.438351
+  type: 'test'
+  ...
+# Subtest: grant lifetime starts after a native binding lock wait
+ok 4 - grant lifetime starts after a native binding lock wait
+  ---
+  duration_ms: 1232.406669
+  type: 'test'
+  ...
+# native binding lock held over 1.2s, remaining lease 59.997s
+# Subtest: revocation and reassignment invalidate stored Nigerian media authority
+ok 5 - revocation and reassignment invalidate stored Nigerian media authority
+  ---
+  duration_ms: 10.737267
+  type: 'test'
+  ...
+# Subtest: expansion report binds stored market, keeps missing inputs unknown and contains no external dispatch
+ok 6 - expansion report binds stored market, keeps missing inputs unknown and contains no external dispatch
+  ---
+  duration_ms: 11.516885
+  type: 'test'
+  ...
+# {"country":"NG","month":"2026-11","evidence":{"marketEvaluation":"unknown","providerEligibility":"unknown","numberOwnership":"unknown","carrierAuthentication":"unknown","tenantIsolation":"unknown","languageCapability":"configured","workflowBehavior":"unknown","securityVerification":"unknown","legalPrivacyApproval":"unknown","operatingEconomics":"metered_subtotal_only","paymentSettlement":"unknown","pilotPerformance":"unknown","operationalSupport":"unknown"},"pilotConfiguration":"missing","meteredSubtotalMicros":"600","totalOperatingCostMicros":null,"dispatchAuthority":"not_authorized","operationalAcceptance":"hold"}
+# Subtest: persisted pilot verification, drift and revocation remain distinct from release and actual performance
+ok 7 - persisted pilot verification, drift and revocation remain distinct from release and actual performance
+  ---
+  duration_ms: 26.70895
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1669.297317
