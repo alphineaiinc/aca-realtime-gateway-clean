@@ -1,0 +1,332 @@
+{
+  "branch": "aca-cm-001-aca052-integration-recovery",
+  "pr": 225,
+  "start": "3a425fbf5660426b1fdb18489aa2bf84213efed3",
+  "donor": "4b77830fc4caf0f23f3ca70ecb403cdd266cca37",
+  "source": "a266bc2e7b30b1a6c9a86f19d4ca9416d376b2a7",
+  "sourceTree": "b4c243ddf69a2896484fa06edae82cad727ae211",
+  "aca087Evidence": "fc5d8e24f2d207e0ea20c5d1fbbe34abde885edd",
+  "commonAncestor": "88eb14ebda34958392f4d697e6b19b12c3aa8607",
+  "files": {
+    ".github/workflows/aca-candidate-codeql.yml": {
+      "startingBlob": "0111ce11887b696b93af40560999c135a970aaa2",
+      "donorBlob": "569b93b5fa7f8ccd0a465adcb5a8e3a298e7c385",
+      "successorBlob": "8f7edc60c7b81e0968e840521541f24cb49bf8eb",
+      "sha256": "27eb4f3beef5a0f66a4807d3db8b21baa8f08835923b780b73fdaadf184081e0"
+    },
+    "integration/aca-whatsapp-confirmation.test.js": {
+      "startingBlob": null,
+      "donorBlob": "bbe4db8e7a6f4a579b56629c7a8fd6962068ad54",
+      "successorBlob": "892f99fb9d249c2125834ae17d1cd111557365ca",
+      "sha256": "790fb858e67b5221a79861d1f87af9d16055e55fce4096e5e4e1fdcff2279a6e"
+    },
+    "integration/aca-whatsapp-mounted-staff.test.js": {
+      "startingBlob": null,
+      "donorBlob": "ecd1135412664225b2ec904a71cba847b538ab85",
+      "successorBlob": "546ea9409e44005e827e33836829b2071efb341d",
+      "sha256": "44719088c59ed9ec730918355daf3cc27de6d0b0328f0ea905551c46d10c3cd7"
+    },
+    "integration/aca052-fixture.js": {
+      "startingBlob": null,
+      "donorBlob": null,
+      "successorBlob": "83a1ea324a6d435cc697bbcfd320b0df7d61d826",
+      "sha256": "73f3585f64aa606f3cdf5b89571657785c248c2c62b94e385247bf480ad6f61a"
+    },
+    "migrations/draft_aca_whatsapp_conversation.sql": {
+      "startingBlob": null,
+      "donorBlob": "fdae51847ddcb20e38801a17f25b88440b8d3bf1",
+      "successorBlob": "7c8e5c3a2b0c94defa93017a0bcf5e31ae04a9f1",
+      "sha256": "e2017992ece129e080257af6bb8c831f976aabfc998fdf4e8dcd9c940a6e4284"
+    },
+    "migrations/draft_aca_whatsapp_delivery.sql": {
+      "startingBlob": null,
+      "donorBlob": "4946d65646aa3911f7d43df1865f4dcc7c74d12d",
+      "successorBlob": "4946d65646aa3911f7d43df1865f4dcc7c74d12d",
+      "sha256": "7b2760df3abe6913af1511269c0f64ba7a5c089c52daafbb9064e1e4808bb098"
+    },
+    "migrations/draft_aca_whatsapp_inbound.sql": {
+      "startingBlob": null,
+      "donorBlob": "b14ebdc5b7e1a68b9acc7fe759cc4210c42c06f2",
+      "successorBlob": "68c377be71a2269116c9d4b3f8eaaa8f07063d24",
+      "sha256": "91dc94b2d831c4f005679c00d7ab983dbc5f5f0f52c0bea85d4502942b607f1d"
+    },
+    "migrations/draft_aca_whatsapp_reminders.sql": {
+      "startingBlob": null,
+      "donorBlob": "653970ed533b71709e4a9d7f842c8a56e38a92c6",
+      "successorBlob": "b6e8c5b31dcc14e3be7cf2f1aea361d6272ff0de",
+      "sha256": "44cb129e74fb56f085b7eb23c7842e200a72de78cac519b832ee92efef045389"
+    },
+    "migrations/draft_aca_whatsapp_staff_handoff.sql": {
+      "startingBlob": null,
+      "donorBlob": "eb748080f0f301faf141d4557c379410b1e2235a",
+      "successorBlob": "04d3090eaa67f9c3a5e4782fefe26b5b3a49523d",
+      "sha256": "197bfd3176d96dd5dd3cf2375f12f2241326c873d07c6794994b866b1587c6ca"
+    },
+    "src/messaging/sharedTenantEmbedding.js": {
+      "startingBlob": null,
+      "donorBlob": "8759f0dc90fded4a82fced2c3bb2b83684659845",
+      "successorBlob": "2bfbc7ac1255154b05ff521a834ddfd211dc1834",
+      "sha256": "7d6d225ae27a329858025d46be38e659f23eace0ae7c37fd1ec936c600e76e13"
+    },
+    "src/messaging/whatsappChannel.js": {
+      "startingBlob": null,
+      "donorBlob": "20bb1397ff7f0441604f480b9bca8a29ce1f8a5d",
+      "successorBlob": "20bb1397ff7f0441604f480b9bca8a29ce1f8a5d",
+      "sha256": "e2a1e9469ead299fc437dbc5756128b7f6e3bdff01750ba597c6186b9087480f"
+    },
+    "src/messaging/whatsappConversationProcessor.js": {
+      "startingBlob": null,
+      "donorBlob": "1244e505a80918a358cea1a5e2a4a83226532ffa",
+      "successorBlob": "9227a9838cc6867abeb835af46cf9e74c4e37f84",
+      "sha256": "f9935b9b6d0010a51323c2e5a3a2689e8851487436d30d96d090a7582d40a8db"
+    },
+    "src/messaging/whatsappDeliveryFixture.js": {
+      "startingBlob": null,
+      "donorBlob": "1e599884ab6e86f5c52bacf93074d53479c66d38",
+      "successorBlob": "1e599884ab6e86f5c52bacf93074d53479c66d38",
+      "sha256": "101b30c5671e6a6df5a7c3c06d320f5e93fffc3e064bffe53f7ee226b4897a7b"
+    },
+    "src/messaging/whatsappHandoff.js": {
+      "startingBlob": null,
+      "donorBlob": "360e8249f9e2ea9597fc0c876803642e347d05a7",
+      "successorBlob": "29fc7eaee0682503967bf1797d2b92512af62f8d",
+      "sha256": "8fd632b6c05e2865ff267a7519f6e2415b95e1009f47a96dfc95145dc6a7c2e7"
+    },
+    "src/messaging/whatsappInactiveOutbound.js": {
+      "startingBlob": null,
+      "donorBlob": "0a5edc5c1020c2a51a4382e50f1f8f83514f53d8",
+      "successorBlob": "0a5edc5c1020c2a51a4382e50f1f8f83514f53d8",
+      "sha256": "a9960507ff634f6302df3c4695ad06498a8c9246e9bdcdd508dd87182c8d75b9"
+    },
+    "src/messaging/whatsappIngress.js": {
+      "startingBlob": null,
+      "donorBlob": "0c3dd7e79621811c484102ce317535a0a18a38f3",
+      "successorBlob": "0e6884ddbc8fc031a138d9d6bef9169cf5ee0533",
+      "sha256": "434a35fcee04f0b44dcf05c1806a533ebdf57a8c420c483578ec478d1df2801d"
+    },
+    "src/messaging/whatsappReminderFixture.js": {
+      "startingBlob": null,
+      "donorBlob": "ebba538fda30eee415248d9ec4d113e7d06444bc",
+      "successorBlob": "e2a790e61b5b50687fb6e78dbc80f8f835d52633",
+      "sha256": "5679dd7c10a28146d8a96e301c859ebf90fe380c6f2bfbaa9171ea63b1e418f7"
+    },
+    "src/messaging/whatsappReminderScheduler.js": {
+      "startingBlob": null,
+      "donorBlob": "ff189b44c6ee43905de64c9c3c919f0e4610bc51",
+      "successorBlob": "ff189b44c6ee43905de64c9c3c919f0e4610bc51",
+      "sha256": "f963739f3a3d42919172e65204f77ab69a72809f52f9f1f46da212c0e9c0f99b"
+    },
+    "src/messaging/whatsappStaffOverview.js": {
+      "startingBlob": null,
+      "donorBlob": "213b9b30a3d0dd0b4c5f1f7a2be8df8b5106028d",
+      "successorBlob": "213b9b30a3d0dd0b4c5f1f7a2be8df8b5106028d",
+      "sha256": "c8a3b2d148d1735a97de8811b1b115a3c00a7eca98571dcfef4891389dc91f33"
+    },
+    "src/messaging/whatsappStore.js": {
+      "startingBlob": null,
+      "donorBlob": "772baa473620fce1c274a3c163289b9da701b7d6",
+      "successorBlob": "772baa473620fce1c274a3c163289b9da701b7d6",
+      "sha256": "840324cfa2ed5a0f0546194578a9a83f8ff0e19fcb862e37170d2db178af5c0d"
+    },
+    "test/shared-tenant-embedding.test.js": {
+      "startingBlob": null,
+      "donorBlob": "eddb082135fdd1fedf9c4d0726b3b7eea7a2c056",
+      "successorBlob": "0112796e0827f1abfd7b7cacb72bbc212f6817f9",
+      "sha256": "458e84f16ba07f9993042df231f9b078200bcc8cd4ab8a5977841fd636c81311"
+    },
+    "index.js": {
+      "startingBlob": "3daf98b6d9fd5369c80d9468386be92d0193039f",
+      "donorBlob": "a0abad89f0fdde0d61628f6d2e4fec7d38632445",
+      "successorBlob": "3daf98b6d9fd5369c80d9468386be92d0193039f",
+      "sha256": "524998b5bca4051a793c9e106c1f84cdad057ebe5c617f70bd1fa6566a0ac4c7"
+    },
+    "retriever.js": {
+      "startingBlob": "84ad62ff6ae18fdf128735468a7ef7e641a49c8b",
+      "donorBlob": "6f500e7183209ef7c6ca9a47b1509c4e093b01b2",
+      "successorBlob": "84ad62ff6ae18fdf128735468a7ef7e641a49c8b",
+      "sha256": "c0279a916b61881e7c2491e99aac9afe7ee24c9bb9b705dfec2eb80813f34a4b"
+    },
+    "package.json": {
+      "startingBlob": "7a74d194c29bb1dc7cb0f704e87629e6d0b6177d",
+      "donorBlob": "7a74d194c29bb1dc7cb0f704e87629e6d0b6177d",
+      "successorBlob": "7a74d194c29bb1dc7cb0f704e87629e6d0b6177d",
+      "sha256": "52d1e506c670c36ca3071b1c33819e3949e1a4725dec50d7b2837dd0f1ff8a64"
+    },
+    "package-lock.json": {
+      "startingBlob": "d5cafb06318e3cee17b02503658f3be58c42b718",
+      "donorBlob": "d5cafb06318e3cee17b02503658f3be58c42b718",
+      "successorBlob": "d5cafb06318e3cee17b02503658f3be58c42b718",
+      "sha256": "dc29fbc2bb673045b8f8efda54fb115720a5438d7361ffc2bbd77bb13086d8c4"
+    },
+    "src/db/pool.js": {
+      "startingBlob": "a3585dbecb978769fee4c7c006598963b0c8932a",
+      "donorBlob": "a3585dbecb978769fee4c7c006598963b0c8932a",
+      "successorBlob": "a3585dbecb978769fee4c7c006598963b0c8932a",
+      "sha256": "6ebeea05a1727a2624d7777dc80ce0b7cdd93dd671ff551816d19c2367423219"
+    },
+    "src/security/ingressLimit.js": {
+      "startingBlob": "df10393e90a0a7748139adf8aed0f64b3f294b65",
+      "donorBlob": "df10393e90a0a7748139adf8aed0f64b3f294b65",
+      "successorBlob": "df10393e90a0a7748139adf8aed0f64b3f294b65",
+      "sha256": "96d568e020ff7ee849d2e53d9b299a2bf566c161486ed9f01ef2d5ceeb901f41"
+    },
+    "src/security/verifiedBusinessMiddleware.js": {
+      "startingBlob": "958b513c072322c009287acc2c86e3d431646651",
+      "donorBlob": "3bf478496e89b04bfda811aa2c9e741022856823",
+      "successorBlob": "958b513c072322c009287acc2c86e3d431646651",
+      "sha256": "d13a29d466e2fdcadf8ce5247ad9111fb22882526b34b792add1f6aa6e730421"
+    },
+    "src/voice/clusterSchemaLoader.js": {
+      "startingBlob": "fa04046fa492bd520cb8036264ae9d2e588b9d31",
+      "donorBlob": "3841e937382f8d97ecd675634ce209936812c2af",
+      "successorBlob": "fa04046fa492bd520cb8036264ae9d2e588b9d31",
+      "sha256": "dadde55c84030da32e46b9026c8ee3572291c91602638c1316341998d62d8fc7"
+    },
+    "src/voice/workflowStateEngine.js": {
+      "startingBlob": "c63530f0992e530a9de88c8577f994bd0dbd155b",
+      "donorBlob": "c63530f0992e530a9de88c8577f994bd0dbd155b",
+      "successorBlob": "c63530f0992e530a9de88c8577f994bd0dbd155b",
+      "sha256": "d20976835e6d79cd89b30341c569cfa9b6487fd888211a95c2c821b97e340ec1"
+    },
+    "src/partner/partnerOnboarding.js": {
+      "startingBlob": "693120ef847bac69825e93fe5a7a7cd7dfdb2341",
+      "donorBlob": null,
+      "successorBlob": "693120ef847bac69825e93fe5a7a7cd7dfdb2341",
+      "sha256": "629196b834707c2f85eaeee44088eadd1762824c61d54271d611c2a1cffef873"
+    },
+    "migrations/draft_aca_partner_inactive.sql": {
+      "startingBlob": "710e7db1ce081599b2987d06082e32d8355e039f",
+      "donorBlob": null,
+      "successorBlob": "710e7db1ce081599b2987d06082e32d8355e039f",
+      "sha256": "1151d4fd9bf6003cd974484c321cf30a33b68b18fe8cb08a6d404b0d2e090a00"
+    },
+    "migrations/007_secure_voice_routing.sql": {
+      "startingBlob": "65fc7a0dece46e36ad3cad5cc9a9537da515ee42",
+      "donorBlob": "65fc7a0dece46e36ad3cad5cc9a9537da515ee42",
+      "successorBlob": "65fc7a0dece46e36ad3cad5cc9a9537da515ee42",
+      "sha256": "d4ed84643a3466dc5a84a41e851d3e5d365c6a98771c825d59d4f5524f832526"
+    },
+    "migrations/009_customer_requests.sql": {
+      "startingBlob": "9ae5e1ce7882e4893a808f37fff7852353c8dd79",
+      "donorBlob": "9ae5e1ce7882e4893a808f37fff7852353c8dd79",
+      "successorBlob": "9ae5e1ce7882e4893a808f37fff7852353c8dd79",
+      "sha256": "2f9244ee00bc8504ad5b705c92fb23306910b2f56fc51480698107136d8cc515"
+    },
+    "migrations/011_verified_business_login.sql": {
+      "startingBlob": "10933a13c6942079750daa871c59a95836d6c92d",
+      "donorBlob": "10933a13c6942079750daa871c59a95836d6c92d",
+      "successorBlob": "10933a13c6942079750daa871c59a95836d6c92d",
+      "sha256": "1b42c667cffc1319decab145ddd48fff0f0d6e7997f393a34b83ea1ce8d084c4"
+    },
+    "migrations/draft_aca_partner_ownership_onboarding.sql": {
+      "startingBlob": "26e8177e07cf8ba3f4b3039767c6c53ef13448b8",
+      "donorBlob": null,
+      "successorBlob": "26e8177e07cf8ba3f4b3039767c6c53ef13448b8",
+      "sha256": "cdfb2d2ec0986c18f7489347d93aadc7a6bec693e147eaa37a52af157c7a9667"
+    },
+    "migrations/draft_aca_partner_ownership_final_closure.sql": {
+      "startingBlob": "50072ce76cf18de339153e412d4a9c6210e1b6cc",
+      "donorBlob": null,
+      "successorBlob": "50072ce76cf18de339153e412d4a9c6210e1b6cc",
+      "sha256": "26cafb27a447cfbe06cfd6f00cfc3525decc8f41d0b34cb88220f1309947aaea"
+    }
+  },
+  "migrationOrder": [
+    "007_secure_voice_routing.sql",
+    "009_customer_requests.sql",
+    "011_verified_business_login.sql",
+    "draft_aca_partner_ownership_onboarding.sql",
+    "draft_aca_partner_ownership_final_closure.sql",
+    "draft_aca_partner_inactive.sql",
+    "draft_aca_whatsapp_inbound.sql",
+    "draft_aca_whatsapp_conversation.sql",
+    "draft_aca_whatsapp_delivery.sql",
+    "draft_aca_whatsapp_reminders.sql",
+    "draft_aca_whatsapp_staff_handoff.sql"
+  ],
+  "engines": {
+    "postgresql": "17.12",
+    "pgvector": "0.8.0",
+    "node": "24.22.3"
+  },
+  "execution": {
+    "native": 9,
+    "focusedContract": 1,
+    "newCases": 7,
+    "affectedRegressions": 3,
+    "pass": 10,
+    "fail": 0,
+    "skip": 0,
+    "historical": 127,
+    "cumulativePasses": 137
+  },
+  "receiptHashes": {
+    "codeql-artifact-15514849100.zip": "3546e1a953ea1b913388d3c1cae184c509aeff25045d7467641c8494f32a99c7",
+    "codeql-log-excerpt.txt": "dd2f8e295e078f53c6684fede3fbd444ed09c0231f729001df08190ce89651d5",
+    "javascript.sarif": "7a58d074e0beec3e48d3bc6851b01bdc8ecdf2e3f64671734959bb46c7ef276b",
+    "native-and-focused.tap": "875fb2b9921911b03411e55d93354627d6fc256180592c4465e06310028baa20"
+  },
+  "codeql": {
+    "run": 46699094956,
+    "job": 142827250837,
+    "status": "completed",
+    "conclusion": "success",
+    "sha": "a266bc2e7b30b1a6c9a86f19d4ca9416d376b2a7",
+    "artifactId": 15514849100,
+    "zipBytes": 95804,
+    "zipSha256": "3546e1a953ea1b913388d3c1cae184c509aeff25045d7467641c8494f32a99c7",
+    "rawFile": "javascript.sarif",
+    "rawBytes": 812408,
+    "rawSha256": "7a58d074e0beec3e48d3bc6851b01bdc8ecdf2e3f64671734959bb46c7ef276b",
+    "sarifVersion": "2.1.0",
+    "analysisRuns": 1,
+    "findings": 0,
+    "severityDisposition": {},
+    "method": "Downloaded actual ZIP through authenticated GitHub connector, compared SHA-256 and size with artifact metadata, extracted and rehashed SARIF, parsed results."
+  },
+  "classification": {
+    "R": 78,
+    "P": 2,
+    "H": 9,
+    "U": 0
+  },
+  "restrictedCoveragePct": 87.64,
+  "restrictedGroupCounts": [
+    [
+      4,
+      5
+    ],
+    [
+      10,
+      13
+    ],
+    [
+      16,
+      16
+    ],
+    [
+      12,
+      14
+    ],
+    [
+      12,
+      12
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      10,
+      13
+    ]
+  ],
+  "operationalHolds": 89,
+  "historicalOverallEstimatePct": 85.67,
+  "CAP001AdditionalCad": 0,
+  "independentOperationalAcceptance": false
+}
