@@ -1,0 +1,73 @@
+{
+  "parentEvidence": "653b6b667101e99aa8b7ac9a3e0ef2d986665d10",
+  "candidate": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+  "source": "Owner supplied Windows Get-FileHash and ZIP inventory transcripts; original GitHub receipt independently retrieved",
+  "originalReceipt": 7209560682,
+  "archive": {
+    "bytes": 8905,
+    "sha256": "6475e999ba44e0d7611cdc392252b8a09489f43efd8410a7af30cfe097602781",
+    "trustedOriginalHashAvailable": false
+  },
+  "results": {
+    "bytes": 974,
+    "sha256": "60d03e96316f7587199414243272f92cd504545ef276708d3356cdd50fac8cbf"
+  },
+  "extractedScript": {
+    "bytes": 1712,
+    "sha256": "f6bf8b0ecad516c01214cd8b9ef893eaf798a2a9022cdd221967a7c92e7a5e8d",
+    "matchesHistoricalReceipt": true
+  },
+  "zipEntries": [
+    [
+      "custody.mjs",
+      2753
+    ],
+    [
+      "guarded-restore.mjs",
+      1928
+    ],
+    [
+      "guarded-restore.test.mjs",
+      2296
+    ],
+    [
+      "rollback.mjs",
+      1504
+    ],
+    [
+      "snapshot.mjs",
+      1247
+    ],
+    [
+      "snapshot.test.mjs",
+      1396
+    ],
+    [
+      "validate.mjs",
+      918
+    ],
+    [
+      "windows-dpapi-selftest.ps1",
+      1712
+    ],
+    [
+      "README.txt",
+      1138
+    ],
+    [
+      "test-results.txt",
+      1150
+    ],
+    [
+      "v5-results.txt",
+      974
+    ]
+  ],
+  "archiveMemberHashesVerified": false,
+  "rawBytesIndependentlyVerified": false,
+  "DPAPI": "prior owner-reported PASS retained; no rerun",
+  "RB08": "HOLD",
+  "RB10": "HOLD pending trusted archive provenance and full custody acceptance",
+  "RB12": "HOLD",
+  "CAD": 0
+}
