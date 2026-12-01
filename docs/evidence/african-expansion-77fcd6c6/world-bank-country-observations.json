@@ -1,0 +1,46 @@
+{
+  "retrieved": "2026-12-01",
+  "indicator": "IT.CEL.SETS.P2",
+  "observations": [
+    {
+      "country": "Nigeria",
+      "iso3": "NGA",
+      "year": 2024,
+      "subscriptionsPer100People": 70.7619057835431,
+      "url": "https://api.worldbank.org/v2/country/nga/indicator/IT.CEL.SETS.P2?format=json&mrnev=1",
+      "responseSHA256": "21d8d56e389602ed1f385b1cbc78c04b86f4f4f6a8b9e99ec6145a4b8d637712"
+    },
+    {
+      "country": "Ghana",
+      "iso3": "GHA",
+      "year": 2024,
+      "subscriptionsPer100People": 113.647966704673,
+      "url": "https://api.worldbank.org/v2/country/gha/indicator/IT.CEL.SETS.P2?format=json&mrnev=1",
+      "responseSHA256": "c716fcef202089e3b9e5ed81cd37487111c27d9396369996addbb3eb967a7a7f"
+    },
+    {
+      "country": "Kenya",
+      "iso3": "KEN",
+      "year": 2024,
+      "subscriptionsPer100People": 126.477706000949,
+      "url": "https://api.worldbank.org/v2/country/ken/indicator/IT.CEL.SETS.P2?format=json&mrnev=1",
+      "responseSHA256": "0f27bcf4b9e63364da0fa364c8dcd38d7325220f5108661cdff84fbed0d81d92"
+    },
+    {
+      "country": "South Africa",
+      "iso3": "ZAF",
+      "year": 2024,
+      "subscriptionsPer100People": 179.336329840585,
+      "url": "https://api.worldbank.org/v2/country/zaf/indicator/IT.CEL.SETS.P2?format=json&mrnev=1",
+      "responseSHA256": "5cfda019aa1e4be80a62a11c5ef3d5dafc2e30280312bc10f44863b3ad57387b"
+    },
+    {
+      "country": "Rwanda",
+      "iso3": "RWA",
+      "year": 2024,
+      "subscriptionsPer100People": 93.201462876722,
+      "url": "https://api.worldbank.org/v2/country/rwa/indicator/IT.CEL.SETS.P2?format=json&mrnev=1",
+      "responseSHA256": "ede9337c3772a4609af14e9a818e0b5d34c3fd416cf81d1c54485bf3ef565a15"
+    }
+  ]
+}

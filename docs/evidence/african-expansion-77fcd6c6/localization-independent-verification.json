@@ -1,0 +1,16 @@
+{
+  "sha": "671a57db1510ed3c216d062aa178d589102b3a10",
+  "run": 46705892352,
+  "job": 142851790340,
+  "artifactId": 15518481114,
+  "zipBytes": 96171,
+  "zipSHA256": "68cd32e148bc63724818f56da1ed06a6b2805b524c4e2ed8b3c5176b1e3f9475",
+  "sarifBytes": 813833,
+  "sarifSHA256": "01b0a8111870d6083d5271bc6b8c8617054e07770ab54da8c1372eec38ccaccc",
+  "sarifVersion": "2.1.0",
+  "analysisRuns": 1,
+  "findings": 0,
+  "ownerReportedIndependentChatGPTVerification": true,
+  "archivedBytesRehashed": true,
+  "newExecutions": 0
+}
