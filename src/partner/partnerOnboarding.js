@@ -23,7 +23,7 @@ function createInactiveOnboarding({ pool, verifyBusinessToken, ownerPublicKey, a
       !validHash(adoptedAgreement.digest) || digest(adoptedAgreement.bytes) !== adoptedAgreement.digest ||
       typeof adoptedAgreement.version !== "string") throw deny();
   const agreement = Object.freeze({ version: adoptedAgreement.version, digest: adoptedAgreement.digest });
-  return async function registerInactive({ businessToken, grant, signature, acceptance } = {}) {
+  async function registerInactive({ businessToken, grant, signature, acceptance } = {}) {
     let claims, g, bytes;
     try {
       claims = await verifyBusinessToken(businessToken);
@@ -38,6 +38,7 @@ function createInactiveOnboarding({ pool, verifyBusinessToken, ownerPublicKey, a
     const client = await pool.connect();
     let commitAttempted = false;
     let discardConnection = false;
+    let released = false;
     try {
       await client.query("BEGIN");
       const identity = await client.query("SELECT email FROM public.aca_business_identities WHERE email=$1 AND tenant_id=$2 AND is_active FOR UPDATE", [g.subject, g.tenantId]);
@@ -54,11 +55,21 @@ function createInactiveOnboarding({ pool, verifyBusinessToken, ownerPublicKey, a
       commitAttempted = false;
       return { registrationId: result.rows[0].registration_id, status: "inactive" };
     } catch {
-      if (commitAttempted) throw Object.assign(new Error("Registration outcome unknown; reconcile before retry"), { code: "PARTNER_ONBOARDING_OUTCOME_UNKNOWN", grantId: g.id });
+      if (commitAttempted) {
+        // Never retry a write after an uncertain commit. A fresh read may prove success only.
+        released = true;
+        client.release(true);
+        try {
+          const confirmed = await pool.query("SELECT r.registration_id, r.status FROM public.aca_partner_inactive_registrations r JOIN public.aca_partner_owner_approvals a ON a.grant_id=r.grant_id WHERE r.grant_id=$1 AND r.tenant_id=$2 AND r.subject_email=$3 AND r.partner_kind=$4 AND r.agreement_version=$5 AND r.agreement_digest=$6 AND a.grant_digest=$7 AND a.consumed_at IS NOT NULL AND r.status=\'inactive\'", [g.id,g.tenantId,g.subject,g.kind,agreement.version,agreement.digest,digest(bytes)]);
+          if (confirmed.rows.length === 1) return { registrationId: confirmed.rows[0].registration_id, status: "inactive" };
+        } catch { /* absence or unavailable read cannot establish rollback */ }
+        throw Object.assign(new Error("Registration outcome unknown; reconcile before retry"), { code: "PARTNER_ONBOARDING_OUTCOME_UNKNOWN", grantId: g.id });
+      }
       try { await client.query("ROLLBACK"); } catch { discardConnection = true; }
       throw deny();
     }
-    finally { client.release(commitAttempted || discardConnection ? true : undefined); }
-  };
+    finally { if (!released) client.release(commitAttempted || discardConnection ? true : undefined); }
+  }
+  return registerInactive;
 }
 module.exports = { createInactiveOnboarding, grantBytes };
