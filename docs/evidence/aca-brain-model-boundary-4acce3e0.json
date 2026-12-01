@@ -1,0 +1,39 @@
+{
+  "testedSourceCommit": "4acce3e02bb334b56ec50f53184b1d95d45727ad",
+  "sourceBlob": "d760ace568927c72b3ece90c38905f410fe28e57",
+  "method": "Retrieved actual CommonJS source executed in isolated JavaScript function with synthetic require, router, JWT, pool, embedding, completion and TTS dependencies. Handler invoked directly; middleware not exercised. Not Node TAP or live SDK acceptance.",
+  "results": [
+    {
+      "name": "valid",
+      "actual": "adapted",
+      "pass": true
+    },
+    {
+      "name": "truncated",
+      "actual": "KB",
+      "pass": true
+    },
+    {
+      "name": "refusal",
+      "actual": "KB",
+      "pass": true
+    },
+    {
+      "name": "missing",
+      "actual": "KB",
+      "pass": true
+    },
+    {
+      "name": "nonstring",
+      "actual": "KB",
+      "pass": true
+    },
+    {
+      "name": "blank",
+      "actual": "KB",
+      "pass": true
+    }
+  ],
+  "nodeTestCommit": "6206e672aef6483a97e7c51d9e647885e0403730",
+  "nodeTestExecuted": false
+}
