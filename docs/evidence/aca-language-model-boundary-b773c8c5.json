@@ -1,0 +1,49 @@
+{
+  "sourceCommit": "b773c8c57d9e3467c9afd3827dff8a76b0d72c20",
+  "method": "Direct execution of extracted actual functions with synthetic OpenAI completion; not full application or Node TAP",
+  "baseline": [
+    [
+      "valid",
+      true,
+      "ta-IN"
+    ],
+    [
+      "truncated",
+      true,
+      "ta-IN"
+    ],
+    [
+      "refusal",
+      true,
+      "ta-IN"
+    ],
+    [
+      "invalid",
+      false,
+      "not a locale"
+    ]
+  ],
+  "corrected": [
+    [
+      "valid",
+      true,
+      "ta-IN"
+    ],
+    [
+      "truncated",
+      false,
+      "INVALID_LANGUAGE_RESPONSE"
+    ],
+    [
+      "refusal",
+      false,
+      "INVALID_LANGUAGE_RESPONSE"
+    ],
+    [
+      "invalid",
+      false,
+      "INVALID_LANGUAGE_RESPONSE"
+    ]
+  ],
+  "nodeTestExecuted": false
+}
