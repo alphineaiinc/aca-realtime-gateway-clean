@@ -1,0 +1,27 @@
+{
+  "base": "ae213ba32e99fadbef36f0184a368fc7bce413ac",
+  "historicalTap": [
+    {
+      "passes": 8,
+      "sha256": "e6916ad53cd4ce2f426b676595e3a20a3d600b49ffb75abb94e4669b31d3c43a"
+    },
+    {
+      "passes": 11,
+      "sha256": "29d87d27e69baa7bdda867a0ea09bd9269df73993fe97f94400c238b764a93f1"
+    }
+  ],
+  "provenance": "Bytes and reported counts verified; original execution not established",
+  "semanticInspection": {
+    "chat": "shared retriever",
+    "chat_stream": "shared retriever",
+    "chat_ws": "shared retriever",
+    "summarizer": "no direct invocation identified",
+    "intent_engine": "delegates order executor",
+    "uploadKnowledge": "shared embedding manager",
+    "sttGoogle": "streaming and batch phone_call; batch default fallback"
+  },
+  "nativeNewPasses": 0,
+  "priorNativeTtsPasses": 6,
+  "blocker": "Container git ls-remote failed DNS resolution; native source transfer not established. Owner Windows exact-blob recovery script prepared; no new execution claimed.",
+  "release": "HOLD; CAP001 CAD0; frozen runtime unchanged"
+}
