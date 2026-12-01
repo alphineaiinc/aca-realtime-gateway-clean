@@ -1,0 +1,35 @@
+{
+  "candidate": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+  "provenance": "Owner Windows terminal transcript and uploaded analysis log; raw SARIF bytes not supplied or independently verified",
+  "codeql": "2.27.6",
+  "queryPack": "2.5.2",
+  "suite": "javascript-security-extended.qls",
+  "queriesEvaluated": 105,
+  "javascriptTypescriptFiles": {
+    "scanned": 281,
+    "total": 281
+  },
+  "githubActionsFiles": {
+    "scanned": 10,
+    "total": 10
+  },
+  "reportedFindings": 0,
+  "sarifVersion": "2.1.0",
+  "sarifBytes": 280081,
+  "sarifSHA256": "10324EF5A4D2B1D9777D316D36764035C5013029B61643E384ED16AF6E297390",
+  "priorIntegrationReceipt": "9ce01f8f56d8956cd9858021293a22583db74df8",
+  "nativePassesRetained": 27,
+  "custodyTestsRetained": 38,
+  "limitations": [
+    "Raw SARIF verification pending",
+    "Exact checkout and database creation provenance not independently inspected",
+    "Zero reported findings is not comprehensive security clearance",
+    "Model-to-voice integration outstanding"
+  ],
+  "holds": [
+    "RB08",
+    "RB10",
+    "RB12"
+  ],
+  "CAP001": "CAD0"
+}
