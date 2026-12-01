@@ -230,8 +230,10 @@ Be friendly and concise. If unsure, add something like
             temperature: 0.8,
           });
 
-          tunedResponse =
-            completion.choices?.[0]?.message?.content?.trim() || top.answer;
+          const choice = completion?.choices?.[0];
+          const content = choice?.message?.content;
+          tunedResponse = choice?.finish_reason === "stop" && !choice.message?.refusal && typeof content === "string"
+            ? content.trim() || top.answer : top.answer;
         } catch (gptErr) {
           console.error("⚠️ Adaptive GPT error:", gptErr.message);
         }
