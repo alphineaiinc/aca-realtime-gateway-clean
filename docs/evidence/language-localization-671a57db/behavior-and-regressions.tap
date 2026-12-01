@@ -1,0 +1,2180 @@
+TAP version 13
+# [dotenv@17.2.3] injecting env (0) from .env -- tip: 🔐 prevent building .env in docker: https://dotenvx.com/prebuild
+# Subtest: versioned registry preserves protected and unknown metadata without writes
+ok 1 - versioned registry preserves protected and unknown metadata without writes
+  ---
+  duration_ms: 11.730087
+  type: 'test'
+  ...
+# Subtest: malformed or policy-stripped registry fails closed
+ok 2 - malformed or policy-stripped registry fails closed
+  ---
+  duration_ms: 5.396727
+  type: 'test'
+  ...
+# Subtest: canonical tags keep recognition, synthesis and catalogue membership separate
+ok 3 - canonical tags keep recognition, synthesis and catalogue membership separate
+  ---
+  duration_ms: 1.236567
+  type: 'test'
+  ...
+# Subtest: pinned tenant locale reaches the workflow prompt and rejects unverified routing
+ok 4 - pinned tenant locale reaches the workflow prompt and rejects unverified routing
+  ---
+  duration_ms: 2.5836
+  type: 'test'
+  ...
+# Subtest: malformed and evaluation locales never initialize STT or TTS provider clients
+ok 5 - malformed and evaluation locales never initialize STT or TTS provider clients
+  ---
+  duration_ms: 4.716029
+  type: 'test'
+  ...
+# Subtest: Nigerian English simulated transcripts capture appointment details after clarification
+ok 6 - Nigerian English simulated transcripts capture appointment details after clarification
+  ---
+  duration_ms: 4.297137
+  type: 'test'
+  ...
+# Subtest: Pidgin mixed-language fixture turns collect, correct and refuse ambiguous confirmation
+ok 7 - Pidgin mixed-language fixture turns collect, correct and refuse ambiguous confirmation
+  ---
+  duration_ms: 1.334594
+  type: 'test'
+  ...
+# Subtest: tenant, session and caller language correction cannot replace trusted evaluation scope
+ok 8 - tenant, session and caller language correction cannot replace trusted evaluation scope
+  ---
+  duration_ms: 0.679065
+  type: 'test'
+  ...
+# Subtest: openai empty audio rejected
+ok 9 - openai empty audio rejected
+  ---
+  duration_ms: 4.404138
+  type: 'test'
+  ...
+# Subtest: elevenlabs empty audio rejected
+ok 10 - elevenlabs empty audio rejected
+  ---
+  duration_ms: 1.301355
+  type: 'test'
+  ...
+# Subtest: openai failure sanitized without fallback
+ok 11 - openai failure sanitized without fallback
+  ---
+  duration_ms: 1.010325
+  type: 'test'
+  ...
+# Subtest: elevenlabs failure sanitized without fallback
+ok 12 - elevenlabs failure sanitized without fallback
+  ---
+  duration_ms: 1.054242
+  type: 'test'
+  ...
+# Subtest: default OpenAI PCM silence converts to mulaw
+ok 13 - default OpenAI PCM silence converts to mulaw
+  ---
+  duration_ms: 1.085859
+  type: 'test'
+  ...
+# Subtest: explicit ElevenLabs returns audio
+ok 14 - explicit ElevenLabs returns audio
+  ---
+  duration_ms: 0.871866
+  type: 'test'
+  ...
+# Subtest: openai pre-abort prevents request
+ok 15 - openai pre-abort prevents request
+  ---
+  duration_ms: 2.402587
+  type: 'test'
+  ...
+# Subtest: elevenlabs pre-abort prevents request
+ok 16 - elevenlabs pre-abort prevents request
+  ---
+  duration_ms: 0.972759
+  type: 'test'
+  ...
+# Subtest: full module native PCM silence
+ok 17 - full module native PCM silence
+  ---
+  duration_ms: 14.048797
+  type: 'test'
+  ...
+# Subtest: full module native PCM signed samples
+ok 18 - full module native PCM signed samples
+  ---
+  duration_ms: 1.126911
+  type: 'test'
+  ...
+# Subtest: openai in-flight abort discards late audio
+ok 19 - openai in-flight abort discards late audio
+  ---
+  duration_ms: 1.538543
+  type: 'test'
+  ...
+# Subtest: elevenlabs in-flight abort discards late audio
+ok 20 - elevenlabs in-flight abort discards late audio
+  ---
+  duration_ms: 1.494646
+  type: 'test'
+  ...
+# Subtest: ACA036 rejects missing prerequisites, mismatched membership and cross-tenant knowledge
+ok 21 - ACA036 rejects missing prerequisites, mismatched membership and cross-tenant knowledge
+  ---
+  duration_ms: 5500.173524
+  type: 'test'
+  ...
+# Subtest: ACA037 validates workflow fields and binds owner verification to one immutable revision
+ok 22 - ACA037 validates workflow fields and binds owner verification to one immutable revision
+  ---
+  duration_ms: 142.977008
+  type: 'test'
+  ...
+# Subtest: ACA050 validates the booking quote and recovery prerequisites offline
+ok 23 - ACA050 validates the booking quote and recovery prerequisites offline
+  ---
+  duration_ms: 103.957946
+  type: 'test'
+  ...
+# Subtest: ACA050 gates the existing adapter on separate authorization and detects tenant configuration drift
+ok 24 - ACA050 gates the existing adapter on separate authorization and detects tenant configuration drift
+  ---
+  duration_ms: 160.15294
+  type: 'test'
+  ...
+# Subtest: strict metadata allowlist drops identifiers, free text, nested values and accessors
+ok 25 - strict metadata allowlist drops identifiers, free text, nested values and accessors
+  ---
+  duration_ms: 3.443899
+  type: 'test'
+  ...
+# Subtest: both TTS providers redact input, identifiers, API fragments and provider errors
+ok 26 - both TTS providers redact input, identifiers, API fragments and provider errors
+  ---
+  duration_ms: 7.826064
+  type: 'test'
+  ...
+# Subtest: STT provider errors do not emit nested error content
+ok 27 - STT provider errors do not emit nested error content
+  ---
+  duration_ms: 1.948762
+  type: 'test'
+  ...
+# Subtest: Twilio transcript callbacks and debug buffer retain only operational metadata
+ok 28 - Twilio transcript callbacks and debug buffer retain only operational metadata
+  ---
+  duration_ms: 355.779032
+  type: 'test'
+  ...
+# Subtest: actual controller logs omit transcripts, slots, routing context and nested extraction errors
+ok 29 - actual controller logs omit transcripts, slots, routing context and nested extraction errors
+  ---
+  duration_ms: 11.724771
+  type: 'test'
+  ...
+# Subtest: retrieval errors do not leak content through console or retry telemetry
+ok 30 - retrieval errors do not leak content through console or retry telemetry
+  ---
+  duration_ms: 3.316086
+  type: 'test'
+  ...
+# Subtest: root malformed-request diagnostics omit query strings and unverified request metadata
+ok 31 - root malformed-request diagnostics omit query strings and unverified request metadata
+  ---
+  duration_ms: 1.521147
+  type: 'test'
+  ...
+# Tue, 01 Dec 2026 17:40:15 GMT router deprecated handlers that are Promise-like are deprecated, use a native Promise instead at ../aca052/node_modules/router/lib/route.js:157:13
+# Subtest: openai error remains safe through the actual preview route
+ok 32 - openai error remains safe through the actual preview route
+  ---
+  duration_ms: 92.219211
+  type: 'test'
+  ...
+# Subtest: elevenlabs error remains safe through the actual preview route
+ok 33 - elevenlabs error remains safe through the actual preview route
+  ---
+  duration_ms: 16.434181
+  type: 'test'
+  ...
+# Subtest: two tenants resolve independently to an explicit reusable workflow
+ok 34 - two tenants resolve independently to an explicit reusable workflow
+  ---
+  duration_ms: 3.546935
+  type: 'test'
+  ...
+# Subtest: missing, unknown, malformed numbers and arbitrary identifiers fail closed
+ok 35 - missing, unknown, malformed numbers and arbitrary identifiers fail closed
+  ---
+  duration_ms: 0.386904
+  type: 'test'
+  ...
+# Subtest: inactive and ambiguous phone mappings reject before workflow access
+ok 36 - inactive and ambiguous phone mappings reject before workflow access
+  ---
+  duration_ms: 0.274094
+  type: 'test'
+  ...
+# Subtest: missing, inactive, ambiguous and invalid workflow configurations reject
+ok 37 - missing, inactive, ambiguous and invalid workflow configurations reject
+  ---
+  duration_ms: 1.259402
+  type: 'test'
+  ...
+# Subtest: database exceptions return non-sensitive failures without fallbacks
+ok 38 - database exceptions return non-sensitive failures without fallbacks
+  ---
+  duration_ms: 1.076245
+  type: 'test'
+  ...
+# { event: 'SESSION_CREATED' }
+# { event: 'SESSION_REMOVED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'greeting'
+# }
+# { event: 'GREETING_PREPARED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_PROCESSED', workflowStatus: 'collecting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'listening',
+#   previousState: 'speaking'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'listening'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'greeting'
+# }
+# { event: 'GREETING_PREPARED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_PROCESSED', workflowStatus: 'collecting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'listening',
+#   previousState: 'speaking'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'listening'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'STREAM_REJECTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# Subtest: webhook requires the exact public URL signature and configured account
+ok 39 - webhook requires the exact public URL signature and configured account
+  ---
+  duration_ms: 83.367638
+  type: 'test'
+  ...
+# Subtest: single-use grants bind call/account, expire, and never persist plaintext tokens
+ok 40 - single-use grants bind call/account, expire, and never persist plaintext tokens
+  ---
+  duration_ms: 2.832126
+  type: 'test'
+  ...
+# Subtest: mapping revocation or reassignment before stream start cannot switch tenants
+ok 41 - mapping revocation or reassignment before stream start cannot switch tenants
+  ---
+  duration_ms: 2.149335
+  type: 'test'
+  ...
+# Subtest: trusted context is bound immutably to a session; untrusted creation fails
+ok 42 - trusted context is bound immutably to a session; untrusted creation fails
+  ---
+  duration_ms: 1.963445
+  type: 'test'
+  ...
+# Subtest: actual WebSocket path validates routing before session, profile, STT and TTS
+ok 43 - actual WebSocket path validates routing before session, profile, STT and TTS
+  ---
+  duration_ms: 53.753059
+  type: 'test'
+  ...
+# Subtest: voice profile queries stay tenant-scoped and lang_code supplies legacy alias
+ok 44 - voice profile queries stay tenant-scoped and lang_code supplies legacy alias
+  ---
+  duration_ms: 1.47062
+  type: 'test'
+  ...
+# Subtest: missing signing configuration and grant-store failure cannot admit a call
+ok 45 - missing signing configuration and grant-store failure cannot admit a call
+  ---
+  duration_ms: 1.008022
+  type: 'test'
+  ...
+# Subtest: duplicate and concurrent signed webhook retries recover one pending token
+ok 46 - duplicate and concurrent signed webhook retries recover one pending token
+  ---
+  duration_ms: 2.507886
+  type: 'test'
+  ...
+# Subtest: expired and conflicting webhook replays acknowledge without renewing or switching
+ok 47 - expired and conflicting webhook replays acknowledge without renewing or switching
+  ---
+  duration_ms: 1.124237
+  type: 'test'
+  ...
+# Subtest: damaged retry ciphertext never issues another capability
+ok 48 - damaged retry ciphertext never issues another capability
+  ---
+  duration_ms: 0.890654
+  type: 'test'
+  ...
+# Subtest: malformed, binary, oversized and unexpected messages never initialize providers
+ok 49 - malformed, binary, oversized and unexpected messages never initialize providers
+  ---
+  duration_ms: 4.261895
+  type: 'test'
+  ...
+# Subtest: concurrent start messages perform only one claim and no duplicate initialization
+ok 50 - concurrent start messages perform only one claim and no duplicate initialization
+  ---
+  duration_ms: 3.388515
+  type: 'test'
+  ...
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', mediaPacketCount: 1, payloadBytes: 160 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_REMOVED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# Subtest: early media is bounded and delivered after initialization; stop cleans once
+ok 51 - early media is bounded and delivered after initialization; stop cleans once
+  ---
+  duration_ms: 7.414935
+  type: 'test'
+  ...
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_REMOVED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_REMOVED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# Subtest: initialization buffer overflow and disconnect cancel pending voice startup
+ok 52 - initialization buffer overflow and disconnect cancel pending voice startup
+  ---
+  duration_ms: 16.140957
+  type: 'test'
+  ...
+# { event: 'STT_FAILURE' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_REMOVED' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_REMOVED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# Subtest: late TTS, provider errors and mismatched stream metadata cannot escape cleanup
+ok 53 - late TTS, provider errors and mismatched stream metadata cannot escape cleanup
+  ---
+  duration_ms: 6.284588
+  type: 'test'
+  ...
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'STREAM_REJECTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', mediaPacketCount: 1, payloadBytes: 160 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_REMOVED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_REMOVED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'STT_FAILURE' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_REMOVED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_READY', workflowStatus: 'ready_for_confirmation' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# Subtest: real express-ws transport preserves admission, audio, marks and session cleanup
+ok 54 - real express-ws transport preserves admission, audio, marks and session cleanup
+  ---
+  duration_ms: 69.801829
+  type: 'test'
+  ...
+# Subtest: valid greeting TTS preserves media framing and matching playback marks
+ok 55 - valid greeting TTS preserves media framing and matching playback marks
+  ---
+  duration_ms: 3.905155
+  type: 'test'
+  ...
+# Subtest: synchronous STT initialization errors destroy the returned provider and session
+ok 56 - synchronous STT initialization errors destroy the returned provider and session
+  ---
+  duration_ms: 3.234693
+  type: 'test'
+  ...
+# Subtest: explicit workflow intent and configured slots still drive the actual controller
+ok 57 - explicit workflow intent and configured slots still drive the actual controller
+  ---
+  duration_ms: 3.640245
+  type: 'test'
+  ...
+# Subtest: infrastructure resolver failures and exceptions return retryable 503 without grants
+ok 58 - infrastructure resolver failures and exceptions return retryable 503 without grants
+  ---
+  duration_ms: 0.981501
+  type: 'test'
+  ...
+# Subtest: malformed voice requests remain denials rather than infrastructure failures
+ok 59 - malformed voice requests remain denials rather than infrastructure failures
+  ---
+  duration_ms: 0.296938
+  type: 'test'
+  ...
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'greeting'
+# }
+# { event: 'GREETING_PREPARED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# Subtest: HTTP infrastructure failures advertise retry without Streams and recover safely
+ok 60 - HTTP infrastructure failures advertise retry without Streams and recover safely
+  ---
+  duration_ms: 11.809279
+  type: 'test'
+  ...
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# { event: 'STT_INTERIM' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_end_of_turn',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'TRANSCRIPT_PARTIAL' }
+# { event: 'STT_SPEECH_END' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_end_of_turn'
+# }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'greeting'
+# }
+# { event: 'GREETING_PREPARED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# { event: 'STT_INTERIM' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_end_of_turn',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'TRANSCRIPT_PARTIAL' }
+# { event: 'STT_SPEECH_END' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_end_of_turn'
+# }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# Subtest: ACA025 routes final voice confirmation to its tenant's availability provider and speaks only the acknowledged outcome
+ok 61 - ACA025 routes final voice confirmation to its tenant's availability provider and speaks only the acknowledged outcome
+  ---
+  duration_ms: 1551.572167
+  type: 'test'
+  ...
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# Subtest: ACA026 dispatches only configured and confirmed changes, with read-only recovery and matching acknowledgements
+ok 62 - ACA026 dispatches only configured and confirmed changes, with read-only recovery and matching acknowledgements
+  ---
+  duration_ms: 4049.906999
+  type: 'test'
+  ...
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'greeting'
+# }
+# { event: 'GREETING_PREPARED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# Subtest: provider failures and unmatched receipts cannot acknowledge any scheduling operation
+ok 63 - provider failures and unmatched receipts cannot acknowledge any scheduling operation
+  ---
+  duration_ms: 34.771748
+  type: 'test'
+  ...
+# Subtest: ACA038 binds authoritative pricing to the tenant, intent and quoted details
+ok 64 - ACA038 binds authoritative pricing to the tenant, intent and quoted details
+  ---
+  duration_ms: 20.132401
+  type: 'test'
+  ...
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'listening',
+#   previousState: 'speaking'
+# }
+# { event: 'STT_SPEECH_START' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'listening'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# Subtest: ACA039 sends the quoted booking from the Twilio path only after caller confirmation
+ok 65 - ACA039 sends the quoted booking from the Twilio path only after caller confirmation
+  ---
+  duration_ms: 2822.387619
+  type: 'test'
+  ...
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# Subtest: ACA039 pins a booking with a mismatched price acknowledgement and coalesces explicit retry
+ok 66 - ACA039 pins a booking with a mismatched price acknowledgement and coalesces explicit retry
+  ---
+  duration_ms: 1929.472375
+  type: 'test'
+  ...
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# Subtest: ACA039 records unavailable booking and configured handoff through the existing durable staff outbox
+ok 67 - ACA039 records unavailable booking and configured handoff through the existing durable staff outbox
+  ---
+  duration_ms: 3558.216037
+  type: 'test'
+  ...
+# Subtest: ACA049 reuses the provider contract and rejects unbound, invalid or expired booking quotes
+ok 68 - ACA049 reuses the provider contract and rejects unbound, invalid or expired booking quotes
+  ---
+  duration_ms: 8.118777
+  type: 'test'
+  ...
+# { event: 'VOICE_ERROR' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'greeting'
+# }
+# { event: 'GREETING_PREPARED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# Subtest: ACA012 bounds an unresponsive model and abandons only the superseded tenant turn
+ok 69 - ACA012 bounds an unresponsive model and abandons only the superseded tenant turn
+  ---
+  duration_ms: 34.519602
+  type: 'test'
+  ...
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_PROCESSED', workflowStatus: 'collecting' }
+# { event: 'VOICE_TURN_RESULT', workflowStatus: 'collecting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'main' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'listening',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'STT_SPEECH_START' }
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_ERROR' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'listening'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'listening',
+#   previousState: 'speaking'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'listening'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'greeting'
+# }
+# { event: 'GREETING_PREPARED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# Subtest: ACA048 interrupts hanging synthesis and sends the next intact reply without a stale frame
+ok 70 - ACA048 interrupts hanging synthesis and sends the next intact reply without a stale frame
+  ---
+  duration_ms: 243.080491
+  type: 'test'
+  ...
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_PROCESSED', workflowStatus: 'collecting' }
+# { event: 'VOICE_TURN_RESULT', workflowStatus: 'collecting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'main' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'main' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90, branch: 'main' }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'main' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'main' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_WARNING' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'STT_PROVIDER_FAILURE' }
+# { event: 'VOICE_WARNING' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# Subtest: ACA012 observes latency only when the current media frame is accepted
+ok 71 - ACA012 observes latency only when the current media frame is accepted
+  ---
+  duration_ms: 235.603107
+  type: 'test'
+  ...
+# Subtest: ACA088 releases a replaced STT stream and stops feeding a backpressured session
+ok 72 - ACA088 releases a replaced STT stream and stops feeding a backpressured session
+  ---
+  duration_ms: 2.26571
+  type: 'test'
+  ...
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_REMOVED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_REMOVED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'greeting'
+# }
+# { event: 'GREETING_PREPARED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# Subtest: ACA088 bounds stalled delivery and missing playback marks without acknowledging either
+ok 73 - ACA088 bounds stalled delivery and missing playback marks without acknowledging either
+  ---
+  duration_ms: 5063.106247
+  type: 'test'
+  ...
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'listening',
+#   previousState: 'speaking'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'listening'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_READY', workflowStatus: 'ready_for_confirmation' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_PROCESSED', workflowStatus: 'collecting' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_READY', workflowStatus: 'ready_for_confirmation' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_PROCESSED', workflowStatus: 'collecting' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_READY', workflowStatus: 'ready_for_confirmation' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'greeting'
+# }
+# { event: 'GREETING_PREPARED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# Subtest: default WebSocket callback timeout cannot acknowledge an unsent quoted booking prompt
+ok 74 - default WebSocket callback timeout cannot acknowledge an unsent quoted booking prompt
+  ---
+  duration_ms: 5236.024006
+  type: 'test'
+  ...
+# Subtest: ACA021/022/028 reads back a correction, withdraws rejection and requires a durable save
+ok 75 - ACA021/022/028 reads back a correction, withdraws rejection and requires a durable save
+  ---
+  duration_ms: 4.583851
+  type: 'test'
+  ...
+# Subtest: ACA016 repeated non-answers do not replay the same field question
+ok 76 - ACA016 repeated non-answers do not replay the same field question
+  ---
+  duration_ms: 3.823133
+  type: 'test'
+  ...
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_READY', workflowStatus: 'ready_for_confirmation' }
+# {
+#   event: 'VOICE_TURN_RESULT',
+#   workflowStatus: 'ready_for_confirmation'
+# }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'listening',
+#   previousState: 'speaking'
+# }
+# { event: 'STT_SPEECH_START' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'listening'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_READY', workflowStatus: 'ready_for_confirmation' }
+# {
+#   event: 'VOICE_TURN_RESULT',
+#   workflowStatus: 'ready_for_confirmation'
+# }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'main' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'main' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90, branch: 'main' }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'main' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'main' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'listening',
+#   previousState: 'speaking'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'listening'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# Subtest: CRD05 only an intact Twilio intake read-back can authorize one durable request
+ok 77 - CRD05 only an intact Twilio intake read-back can authorize one durable request
+  ---
+  duration_ms: 677.353881
+  type: 'test'
+  ...
+# Subtest: CRD06 scheduling non-answers get clarification without replaying the configured question
+ok 78 - CRD06 scheduling non-answers get clarification without replaying the configured question
+  ---
+  duration_ms: 13.259931
+  type: 'test'
+  ...
+# Subtest: explicit correction wins: restaurant_hospitality
+ok 79 - explicit correction wins: restaurant_hospitality
+  ---
+  duration_ms: 5.423799
+  type: 'test'
+  ...
+# Subtest: explicit correction wins: medical_clinic
+ok 80 - explicit correction wins: medical_clinic
+  ---
+  duration_ms: 0.514547
+  type: 'test'
+  ...
+# Subtest: explicit correction wins: dental_vision
+ok 81 - explicit correction wins: dental_vision
+  ---
+  duration_ms: 0.56961
+  type: 'test'
+  ...
+# Subtest: explicit correction wins: beauty_salon_spa
+ok 82 - explicit correction wins: beauty_salon_spa
+  ---
+  duration_ms: 1.55617
+  type: 'test'
+  ...
+# Subtest: explicit correction wins: fitness_wellness
+ok 83 - explicit correction wins: fitness_wellness
+  ---
+  duration_ms: 0.283478
+  type: 'test'
+  ...
+# Subtest: explicit correction wins: auto_service
+ok 84 - explicit correction wins: auto_service
+  ---
+  duration_ms: 0.433305
+  type: 'test'
+  ...
+# Subtest: explicit correction wins: home_services
+ok 85 - explicit correction wins: home_services
+  ---
+  duration_ms: 0.295136
+  type: 'test'
+  ...
+# Subtest: explicit correction wins: legal_finance_consulting
+ok 86 - explicit correction wins: legal_finance_consulting
+  ---
+  duration_ms: 0.724123
+  type: 'test'
+  ...
+# Subtest: explicit correction wins: pet_services
+ok 87 - explicit correction wins: pet_services
+  ---
+  duration_ms: 0.282897
+  type: 'test'
+  ...
+# Subtest: explicit correction wins: real_estate_property
+ok 88 - explicit correction wins: real_estate_property
+  ---
+  duration_ms: 0.372422
+  type: 'test'
+  ...
+# Subtest: explicit correction wins: education_tutoring_training
+ok 89 - explicit correction wins: education_tutoring_training
+  ---
+  duration_ms: 0.369108
+  type: 'test'
+  ...
+# Subtest: explicit correction wins: retail_callback_and_general_service
+ok 90 - explicit correction wins: retail_callback_and_general_service
+  ---
+  duration_ms: 0.160743
+  type: 'test'
+  ...
+# Subtest: explicit correction wins: generic
+ok 91 - explicit correction wins: generic
+  ---
+  duration_ms: 1.476138
+  type: 'test'
+  ...
+1..91
+# tests 91
+# suites 0
+# pass 91
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33399.189465

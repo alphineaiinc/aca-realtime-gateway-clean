@@ -1,0 +1,14 @@
+{
+  "source": "a266bc2e7b30b1a6c9a86f19d4ca9416d376b2a7",
+  "artifactId": 15514849100,
+  "zipBytes": 95804,
+  "zipSHA256": "3546e1a953ea1b913388d3c1cae184c509aeff25045d7467641c8494f32a99c7",
+  "rawBytes": 812408,
+  "rawSHA256": "7a58d074e0beec3e48d3bc6851b01bdc8ecdf2e3f64671734959bb46c7ef276b",
+  "sarifVersion": "2.1.0",
+  "analysisRuns": 1,
+  "findings": 0,
+  "ownerSuppliedExternalVerification": true,
+  "workspaceRehashMatched": true,
+  "newExecutions": 0
+}

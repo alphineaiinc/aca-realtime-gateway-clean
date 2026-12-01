@@ -1,0 +1,16 @@
+const vm = require("node:vm");
+const {execFileSync} = require("node:child_process");
+const assert = require("node:assert/strict");
+const baseline = "ab2d5c991ff54c103d51a8d31a7884804de4eadf";
+const source = execFileSync("git",["show",baseline+":src/brain/utils/langLoader.js"],{encoding:"utf8"});
+const input = {languages:{"en-NG":"fixture","pcm-NG":"fixture"},voiceEvaluationOnly:{"en-NG":"offline","pcm":"offline"},futurePolicy:{protected:true}};
+let content = JSON.stringify(input);
+const moduleFixture = {exports:{}};
+vm.runInNewContext(source,{module:moduleFixture,__dirname:"/synthetic",console:{log(){}},
+  require:id=>id==="fs"?{readFileSync:()=>content,writeFileSync:(_path,bytes)=>{content=bytes;}}:require(id)});
+moduleFixture.exports.registerLanguage("de-DE","fixture");
+const rewritten = JSON.parse(content);
+assert.equal(rewritten.languages["de-DE"],"fixture");
+assert.equal(rewritten.voiceEvaluationOnly,undefined);
+assert.equal(rewritten.futurePolicy,undefined);
+console.log("Pinned code reproduced policy loss in an in-memory registry: voiceEvaluationOnly and futurePolicy removed.");

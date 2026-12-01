@@ -1,0 +1,206 @@
+{
+  "branch": "aca-cm-001-language-localization-recovery",
+  "pr": 226,
+  "start": "ab2d5c991ff54c103d51a8d31a7884804de4eadf",
+  "testedSource": "671a57db1510ed3c216d062aa178d589102b3a10",
+  "sourceTree": "38af3bc51b0e9eab5b6562ec94fb4bdcc40e58b2",
+  "files": {
+    ".github/workflows/aca-candidate-codeql.yml": {
+      "startingBlob": "8f7edc60c7b81e0968e840521541f24cb49bf8eb",
+      "successorBlob": "fbd1ba788f89c6f0e2dafdbe87686111600a72c7",
+      "sha256": "2ba34e3d7e25cd0cb054e18c2721239078097f73d7b77e7699c3b49daea142f8"
+    },
+    "config/languageRegistry.json": {
+      "startingBlob": "7cbb7ac741e75487b025f57794cfcbb61a7fbc26",
+      "successorBlob": "81add605055021cd9634b57459b788739fa380de",
+      "sha256": "9005df4a0ac216630c6e234036d9000da63a39d4fa4e0c65e949643d36f7f4ef"
+    },
+    "src/brain/utils/langLoader.js": {
+      "startingBlob": "64fb8780a4019ce3d08ca4e1bf08b65984d3dbb4",
+      "successorBlob": "0c6605639ae118efeac26c3b633be490f62789d5",
+      "sha256": "c8e6dcfdd6321008d1149bbfc83196e6dbc0520133e8eea5f73752545dd84f0a"
+    },
+    "src/brain/utils/sttGoogle.js": {
+      "startingBlob": "acb2c3e53d826b236ae1e942253cadb306aa5313",
+      "successorBlob": "6cb5b375e0e6dbabc06e98695966609613600281",
+      "sha256": "3f520c64508d0a7ea88592e2d2763fbc37dad27c1bcfea9ff1baa2b36e713929"
+    },
+    "src/routes/twilio.js": {
+      "startingBlob": "02dd3daef785cb7eb87cdbc73644d732a1732000",
+      "successorBlob": "5c592486e8e0b5b7f442c32d541a1877e0dd70b0",
+      "sha256": "0fccc485d90c45b23843cb47c558472528a419a1d16a6d093a442c45e296839a"
+    },
+    "src/security/pilotReadiness.js": {
+      "startingBlob": "e0b125c788bf80a0478146656d3c6353747c549a",
+      "successorBlob": "8521feb3fc4d8ecf08649f7ec7b2b8c8b020ba2c",
+      "sha256": "6b6c0e32b761de1094a26293e68b1baf32fec8f76f915c4ec3a469e4b09401b8"
+    },
+    "src/voice/offlineLanguageEvaluation.js": {
+      "startingBlob": null,
+      "successorBlob": "69ce279fc01487785d0b155a431a75ee8d19cb5e",
+      "sha256": "c967db23335a1fdbbc750364e2d305a14f095793c42c390f030e32498e434ef3"
+    },
+    "src/voice/sessionController.js": {
+      "startingBlob": "75ddb9c2d79d02bf040e8cc2982c17f68e9f6b1a",
+      "successorBlob": "36a3b6bfc49a275a7d796e8331d2b06984a45f95",
+      "sha256": "7bfbbaf42513fe4eeb2a94b8d69aedce08f60bb449ae437cbad704ad3e02c8c3"
+    },
+    "src/voice/tenantResolver.js": {
+      "startingBlob": "4bfbd5e062438561200c9e2964939a60d96f9204",
+      "successorBlob": "3a8e1dab95b55021c3a6c7dd31ebb4cd1b73a51f",
+      "sha256": "26bd0760f78f99e8573834968d039a33e2d45a856783fa544fbf10d63ade748c"
+    },
+    "src/voice/voiceLocale.js": {
+      "startingBlob": "20f6d15de302e06109c0e0d840df5af086170c26",
+      "successorBlob": "c4aad8fb13375fd896d9966eb6e05dc385db93d5",
+      "sha256": "cd17de64cda6e636e3566396562615e36f664b63ff703135fbf0b3484ed175f3"
+    },
+    "src/voice/workflowExtractor.js": {
+      "startingBlob": "9805d837240df83d5486b52ef92372fc34e9c5fc",
+      "successorBlob": "78bcc35159e7d9974bcb1e2693d474195009131c",
+      "sha256": "094ab7aa6cea9727179a6d18754df0e6c8a999cb2f23ad84433b4490f601cd6c"
+    },
+    "src/voice/workflowReplyComposer.js": {
+      "startingBlob": "91f795ef7420aed50648e71b16c22fa4ca6607cf",
+      "successorBlob": "811e7003c708e7c0519d72066c9c39eba6546326",
+      "sha256": "d13f9906af04b0e1f67b74972be03e4a6db1b135fedd0b0a39a8d22b723cc66c"
+    },
+    "test/aca-localization.test.js": {
+      "startingBlob": null,
+      "successorBlob": "d0018f03a7516d347ccce56d667f02f1da6453a4",
+      "sha256": "dae70d5cf4a174d32ee14680bc18657ff363d872c90e505cb590c9f2663d7974"
+    },
+    "test/aca-tts-model-boundary.test.js": {
+      "startingBlob": "7de987568f40e49f4a21c9f926edc39547dced21",
+      "successorBlob": "fe61e15157cd8343d27b0cdd7b28bac8da9d30c3",
+      "sha256": "b93a2ce29b0a95f88553ef00fac314779face63787c5072e0a047cd11d511d80"
+    },
+    "test/aca-tts-native-remaining.test.js": {
+      "startingBlob": "2ceb0423a506fa52f62d2f6d3bb58df78a1c888d",
+      "successorBlob": "6c91614c2801384b1588f563c1faeb1fd4130787",
+      "sha256": "39287d07a292635ed4e83041a76640721db9d08906522bf6a5d57d73f91f7348"
+    },
+    "tts.js": {
+      "startingBlob": "aabe89a2d78fd639a901ce8f1cbc8c29e277ace0",
+      "successorBlob": "218368ef730c6f55f087167f945636b065582602",
+      "sha256": "9ac099cbd669ebe06c86bbc0a2cb3caca817f663f80c5c86ed76576da9e7a204"
+    },
+    "index.js": {
+      "startingBlob": "3daf98b6d9fd5369c80d9468386be92d0193039f",
+      "successorBlob": "3daf98b6d9fd5369c80d9468386be92d0193039f",
+      "sha256": "524998b5bca4051a793c9e106c1f84cdad057ebe5c617f70bd1fa6566a0ac4c7"
+    },
+    "retriever.js": {
+      "startingBlob": "84ad62ff6ae18fdf128735468a7ef7e641a49c8b",
+      "successorBlob": "84ad62ff6ae18fdf128735468a7ef7e641a49c8b",
+      "sha256": "c0279a916b61881e7c2491e99aac9afe7ee24c9bb9b705dfec2eb80813f34a4b"
+    },
+    "package-lock.json": {
+      "startingBlob": "d5cafb06318e3cee17b02503658f3be58c42b718",
+      "successorBlob": "d5cafb06318e3cee17b02503658f3be58c42b718",
+      "sha256": "dc29fbc2bb673045b8f8efda54fb115720a5438d7361ffc2bbd77bb13086d8c4"
+    },
+    "src/voice/workflowStateEngine.js": {
+      "startingBlob": "c63530f0992e530a9de88c8577f994bd0dbd155b",
+      "successorBlob": "c63530f0992e530a9de88c8577f994bd0dbd155b",
+      "sha256": "d20976835e6d79cd89b30341c569cfa9b6487fd888211a95c2c821b97e340ec1"
+    },
+    "src/partner/partnerOnboarding.js": {
+      "startingBlob": "693120ef847bac69825e93fe5a7a7cd7dfdb2341",
+      "successorBlob": "693120ef847bac69825e93fe5a7a7cd7dfdb2341",
+      "sha256": "629196b834707c2f85eaeee44088eadd1762824c61d54271d611c2a1cffef873"
+    },
+    "migrations/draft_aca_partner_inactive.sql": {
+      "startingBlob": "710e7db1ce081599b2987d06082e32d8355e039f",
+      "successorBlob": "710e7db1ce081599b2987d06082e32d8355e039f",
+      "sha256": "1151d4fd9bf6003cd974484c321cf30a33b68b18fe8cb08a6d404b0d2e090a00"
+    }
+  },
+  "receiptHashes": {
+    "codeql-log-excerpt.txt": "56deffdbe3bb0a330d144adc1a184855cc50d7c8622d62e3d23d1ba418955492",
+    "codeql-artifact-15518481114.zip": "68cd32e148bc63724818f56da1ed06a6b2805b524c4e2ed8b3c5176b1e3f9475",
+    "registry-reproduction.txt": "5f11b8ed53cd572b5191f7110f655ca0ab2d7ae803e59e3eddfd631b97e9d143",
+    "evaluation-locale-regression.tap": "3b274d7a1665d382d4607454a436f7608669951a25e58adc64611692cbbd8a79",
+    "javascript.sarif": "01b0a8111870d6083d5271bc6b8c8617054e07770ab54da8c1372eec38ccaccc",
+    "behavior-and-regressions.tap": "77e25ead7baea12605f5509f0bcaa3b33cc34451991c33c9001c42e5cbbe3d97",
+    "aca052-independent-verification.json": "5fc89ee977fb0649d9328055bf4c1bd53254ca37e57d1ea639633da597b1ab4f",
+    "registry-reproduction-source.txt": "dd8f72d5008e0abb241fe3254264dd2ed7fbe504eed6b38221f8da4efe1675f3"
+  },
+  "executions": {
+    "historical": 137,
+    "new": 8,
+    "affectedRegressions": 84,
+    "pass": 92,
+    "fail": 0,
+    "skip": 0,
+    "cumulativePassing": 229,
+    "acoustic": 0,
+    "providerRecognition": 0
+  },
+  "codeql": {
+    "sha": "671a57db1510ed3c216d062aa178d589102b3a10",
+    "run": 46705892352,
+    "job": 142851790340,
+    "status": "completed",
+    "conclusion": "success",
+    "artifactId": 15518481114,
+    "zipBytes": 96171,
+    "zipSHA256": "68cd32e148bc63724818f56da1ed06a6b2805b524c4e2ed8b3c5176b1e3f9475",
+    "rawFile": "javascript.sarif",
+    "rawBytes": 813833,
+    "rawSHA256": "01b0a8111870d6083d5271bc6b8c8617054e07770ab54da8c1372eec38ccaccc",
+    "sarifVersion": "2.1.0",
+    "analysisRuns": 1,
+    "findings": 0,
+    "severityDisposition": {}
+  },
+  "stories": {
+    "ACA045": "H",
+    "ACA046": "R",
+    "ACA086": "H"
+  },
+  "classification": {
+    "R": 79,
+    "P": 2,
+    "H": 8,
+    "U": 0
+  },
+  "groups": [
+    [
+      4,
+      5
+    ],
+    [
+      11,
+      13
+    ],
+    [
+      16,
+      16
+    ],
+    [
+      12,
+      14
+    ],
+    [
+      12,
+      12
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      10,
+      13
+    ]
+  ],
+  "restrictedCoveragePct": 88.76,
+  "historicalOverallEstimatePct": 85.67,
+  "operationalHolds": 89,
+  "CAP001AdditionalCad": 0
+}
