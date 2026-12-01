@@ -1,0 +1,38 @@
+{
+  "candidate": "4703de7e5e37fcb81ffcfbc6766bf7e9cbc6cb5a",
+  "frozen": "fc9de7b338678826d00e26cb091069c24124a3f8",
+  "nativeTested": "ae213ba32e99fadbef36f0184a368fc7bce413ac",
+  "runtimeBlobChecks": [
+    {
+      "path": "index.js",
+      "sha": "3daf98b6d9fd5369c80d9468386be92d0193039f",
+      "match": true
+    },
+    {
+      "path": "tts.js",
+      "sha": "aabe89a2d78fd639a901ce8f1cbc8c29e277ace0",
+      "match": true
+    },
+    {
+      "path": "src/routes/brain.js",
+      "sha": "d760ace568927c72b3ece90c38905f410fe28e57",
+      "match": true
+    },
+    {
+      "path": "src/voice/workflowExtractor.js",
+      "sha": "9805d837240df83d5486b52ef92372fc34e9c5fc",
+      "match": true
+    },
+    {
+      "path": "src/voice/workflowReplyComposer.js",
+      "sha": "91f795ef7420aed50648e71b16c22fa4ca6607cf",
+      "match": true
+    }
+  ],
+  "interveningCommits": 3,
+  "interveningChanges": "evidence only",
+  "nativePassesRetained": 27,
+  "newTests": 0,
+  "custody": "Library search located prior Windows transcript but not V5 archive; provenance HOLD",
+  "disposition": "nonactivated candidate; full integration and exact candidate security acceptance pending; RB08 HOLD; CAD0"
+}
