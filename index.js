@@ -1537,7 +1537,8 @@ async function detectTamilSmart(transcript) {
         { role: "user", content: transcript },
       ],
     });
-    const guess = r.choices[0].message.content.trim();
+    const choice = r?.choices?.[0];
+    const guess = choice?.finish_reason === "stop" && !choice.message?.refusal && typeof choice.message?.content === "string" ? choice.message.content.trim() : "";
     console.log("🌐 OpenAI language guess:", guess);
     return guess === "ta-IN";
   } catch (err) {
@@ -1559,7 +1560,10 @@ async function detectLanguageWithOpenAI(transcript) {
       { role: "user", content: transcript },
     ],
   });
-  return r.choices[0].message.content.trim();
+  const choice = r?.choices?.[0];
+  const guess = choice?.finish_reason === "stop" && !choice.message?.refusal && typeof choice.message?.content === "string" ? choice.message.content.trim() : "";
+  if (!/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(guess)) throw new Error("INVALID_LANGUAGE_RESPONSE");
+  return guess;
 }
 
 // --- Handle incoming STT response ---
