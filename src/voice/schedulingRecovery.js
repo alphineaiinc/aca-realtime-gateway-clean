@@ -68,8 +68,8 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
         const row = (await run(byOperation, [tenantId, callSid, request.operation])).rows[0];
         if (row) return { row };
         if (recoveryOnly) return { outcome: uncertain };
-        const pending = await run(byCall + " AND receipt IS NULL", [tenantId, callSid]);
-        if (pending.rows.length) return { outcome: uncertain };
+        const history = await run(byCall, [tenantId, callSid]);
+        if (history.rows.some(row => resultFor(row).status === "unconfirmed")) return { outcome: uncertain };
         if (!providerBinding || !await hasRecoveryStorage(run)) return { outcome: { status: "not_configured" } };
         const grant = await provider.reservePilotGrant(context, request, providerBinding, run, providerOptions);
         if (!grant) return { outcome: { status: "not_configured" } };
@@ -138,7 +138,8 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
       const current = (await run(byId + " FOR UPDATE", [tenantId, row.id])).rows[0];
       if (!current) return null;
       if (current.review_request_id) return { status: "review_requested" };
-      if (current.receipt) return resultFor(current);
+      const outcome = resultFor(current);
+      if (outcome.status !== "unconfirmed") return outcome;
       const requestId = await enqueueCustomerRequest({
         tenantId, callSid: current.call_sid, clusterId: current.workflow_id, workflowVersion: current.workflow_version,
       }, "scheduling_recovery_review", {
@@ -147,8 +148,9 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
         operation: current.operation,
         instruction: "Verify outcome only. Do not repeat the transaction.",
       }, run);
-      await run("UPDATE public.aca_scheduling_transactions SET review_request_id=$3 WHERE tenant_id=$1 AND id=$2",
-        [tenantId, current.id, requestId]);
+      const updated = await run(`UPDATE public.aca_scheduling_transactions SET review_request_id=$3
+        WHERE tenant_id=$1 AND id=$2 AND review_request_id IS NULL RETURNING id`, [tenantId, current.id, requestId]);
+      if (updated.rows.length !== 1) throw new Error("SCHEDULING_REVIEW_NOT_PERSISTED");
       return { status: "review_requested" };
     });
   }
@@ -175,9 +177,26 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
   async function saveRequest(context, intent, details) {
     if (!isValidatedRoutingContext(context) || !callPattern.test(context.callSid)) throw new Error("INVALID_REQUEST_CONTEXT");
     return withCall(context.tenantId, context.callSid, async (run) => {
-      const blocking = await run(byCall + " AND (receipt IS NULL OR receipt->>'status' <> 'rejected') LIMIT 1",
-        [context.tenantId, context.callSid]);
-      if (blocking.rows.length) throw new Error("SCHEDULING_REVIEW_REQUIRED");
+      // A definitively absent journal is compatible with intake-only installations.
+      // An installed dispatch fence without its journal or an unusable relation is ambiguous.
+      const { rows: [storage] } = await run(`SELECT
+        to_regclass('public.aca_scheduling_transactions') IS NOT NULL AS journal_present,
+        to_regclass('public.aca_pilot_managed_tenants') IS NOT NULL AS dispatch_schema_present,
+        (SELECT relkind FROM pg_catalog.pg_class
+         WHERE oid=to_regclass('public.aca_scheduling_transactions')) AS journal_kind`);
+      if (!storage || typeof storage.journal_present !== "boolean" ||
+          typeof storage.dispatch_schema_present !== "boolean") throw new Error("SCHEDULING_STORAGE_UNAVAILABLE");
+
+      if (storage.journal_present) {
+        if (!["r", "p"].includes(storage.journal_kind)) throw new Error("SCHEDULING_STORAGE_UNAVAILABLE");
+        const { rows } = await run(byCall + " LIMIT 4", [context.tenantId, context.callSid]);
+        if (rows.length > 3 || rows.some(row => resultFor(row).status !== "rejected")) {
+          throw new Error("SCHEDULING_REVIEW_REQUIRED");
+        }
+      } else if (storage.journal_kind !== null || storage.dispatch_schema_present ||
+          (providerOptions.env ?? process.env).ACA_SCHEDULING_RECOVERY_ENABLED === "true") {
+        throw new Error("SCHEDULING_STORAGE_UNAVAILABLE");
+      }
       return enqueueCustomerRequest(context, intent, details, run);
     });
   }

@@ -1414,7 +1414,7 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
       try {
         await require("./confirmedRequestStore").saveConfirmedRequest(routing, snapshot.intent, snapshot.slots);
       } catch {
-        return { shouldSpeak: true, replyText: "I could not save your request yet. Would you like me to try again?", replyType: "request_save_failed" };
+        return { shouldSpeak: true, replyText: "I could not verify that your request was saved. Would you like me to try again?", replyType: "request_save_failed" };
       }
       if (session.intakeConfirmation === snapshot) {
         session.workflowStatus = "details_confirmed";

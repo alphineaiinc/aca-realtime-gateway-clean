@@ -813,7 +813,7 @@ const providerQuote = () => ({
 
 function commercialSchedulingController(t, operation, fetchImpl, {
   endpoints = { 7: "https://seven.example.test/schedule", 9: "https://nine.example.test/schedule" },
-  requestQuery,
+  requestTransact,
 } = {}) {
   const provider = require("../src/voice/schedulingProvider");
   const providerOptions = {
@@ -829,8 +829,8 @@ function commercialSchedulingController(t, operation, fetchImpl, {
     "./schedulingRecovery": syntheticRecovery(t, providerOptions),
     "./confirmedRequestStore": {
       saveConfirmedRequest: (context, intent, slots) => {
-        assert.ok(requestQuery, "unexpected staff request");
-        return require("../src/voice/confirmedRequestStore").saveConfirmedRequest(context, intent, slots, requestQuery);
+        assert.ok(requestTransact, "unexpected staff request");
+        return require("../src/voice/confirmedRequestStore").saveConfirmedRequest(context, intent, slots, { transact: requestTransact });
       },
     },
   }, { ACA_SCHEDULING_RECOVERY_ENABLED: "true" });
@@ -1014,9 +1014,9 @@ test("ACA039 records unavailable booking and configured handoff through the exis
         return schedulingReceipt(request, "rejected", { quoteId: request.quote.quoteId });
       }, {
         endpoints: terminalRejection ? { 7: "https://seven.example.test/schedule" } : {},
-        requestQuery: async (...args) => {
+        requestTransact: async work => {
           attempts += 1;
-          const result = await db.query(...args);
+          const result = await db.transaction(tx => work(tx.query.bind(tx)));
           if (attempts === 1) throw new Error("synthetic lost database acknowledgement after commit");
           return result;
         },

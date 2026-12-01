@@ -337,7 +337,8 @@ function readRecoveryContext(tenantId, row) {
 function validatedStoredReceipt(row) {
   try {
     const request = row.dispatch_claimed_at && readRecoveryContext(row.tenant_id, row);
-    return request ? validateReceipt(request, row.receipt) : unconfirmed;
+    // Historical receipts without a recomputable commitment are review-only.
+    return request?.receiptContextVersion === 2 ? validateReceipt(request, row.receipt) : unconfirmed;
   } catch {
     return unconfirmed;
   }
