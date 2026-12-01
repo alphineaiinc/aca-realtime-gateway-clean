@@ -1,0 +1,26 @@
+{
+  "sourceCommit": "79a7f5c1819dc5b1ba98d1b04825d9e9ff5642b1",
+  "sourceBlob": "aabe89a2d78fd639a901ce8f1cbc8c29e277ace0",
+  "localExtractBlob": "2d7ca259d076574ee7b6be12341e28fb2fa3585b",
+  "node": "22.16.0",
+  "method": "Manually materialized retrieved conversion functions; native Buffer and vm execution; full source byte identity not verified",
+  "results": [
+    {
+      "case": "silence",
+      "actual": "ff",
+      "pass": true
+    },
+    {
+      "case": "one second silence",
+      "actualBytes": 8000,
+      "pass": true
+    },
+    {
+      "case": "empty",
+      "actualBytes": 0,
+      "pass": true
+    }
+  ],
+  "fullModuleExecuted": false,
+  "cancellationExecuted": false
+}
