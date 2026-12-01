@@ -1,0 +1,125 @@
+TAP version 13
+# Subtest: migration compatibility and authoritative identity constraints
+ok 1 - migration compatibility and authoritative identity constraints
+  ---
+  duration_ms: 23.11729
+  type: 'test'
+  ...
+# PostgreSQL 17.12 (Debian 17.12-0+deb13u1), Node v24.22.3; 011 identity and both ownership drafts applied before ACA087
+# Subtest: atomic inactive registration through the restricted adapter
+ok 2 - atomic inactive registration through the restricted adapter
+  ---
+  duration_ms: 33.117616
+  type: 'test'
+  ...
+# Subtest: cross-tenant association fails both at issue and at registration
+ok 3 - cross-tenant association fails both at issue and at registration
+  ---
+  duration_ms: 13.633916
+  type: 'test'
+  ...
+# Subtest: identity reassignment, renaming and deletion cannot break a durable registration
+ok 4 - identity reassignment, renaming and deletion cannot break a durable registration
+  ---
+  duration_ms: 27.110972
+  type: 'test'
+  ...
+# Subtest: issuance rejects more than 900 seconds of approval lifetime
+ok 5 - issuance rejects more than 900 seconds of approval lifetime
+  ---
+  duration_ms: 4.88553
+  type: 'test'
+  ...
+# Subtest: expired, future-issued, revoked and inactive identity approvals fail closed
+ok 6 - expired, future-issued, revoked and inactive identity approvals fail closed
+  ---
+  duration_ms: 23.798604
+  type: 'test'
+  ...
+# Subtest: signed and persisted expiry must match even with the same stored digest
+ok 7 - signed and persisted expiry must match even with the same stored digest
+  ---
+  duration_ms: 9.998974
+  type: 'test'
+  ...
+# Subtest: independent concurrent sessions using the same grant
+ok 8 - independent concurrent sessions using the same grant
+  ---
+  duration_ms: 27.209121
+  type: 'test'
+  ...
+# pg_blocking_pids: 1426 waited for 1420
+# Subtest: independent concurrent sessions using separate grants for one tenant
+ok 9 - independent concurrent sessions using separate grants for one tenant
+  ---
+  duration_ms: 8.971602
+  type: 'test'
+  ...
+# pg_blocking_pids: 1426 waited for 1420
+# Subtest: duplicate prevention survives replacement of the connection pool
+ok 10 - duplicate prevention survives replacement of the connection pool
+  ---
+  duration_ms: 15.551211
+  type: 'test'
+  ...
+# Subtest: a failed registration insert rolls back approval consumption
+ok 11 - a failed registration insert rolls back approval consumption
+  ---
+  duration_ms: 10.298106
+  type: 'test'
+  ...
+# Subtest: revocation committed while the registration waits is observed
+ok 12 - revocation committed while the registration waits is observed
+  ---
+  duration_ms: 21.844258
+  type: 'test'
+  ...
+# pg_blocking_pids: 1420 waited for 1425
+# Subtest: expiry during an approval lock wait uses database wall time
+ok 13 - expiry during an approval lock wait uses database wall time
+  ---
+  duration_ms: 3397.665705
+  type: 'test'
+  ...
+# pg_blocking_pids: 1420 waited for 1424
+# Subtest: direct SQL cannot create registrations or use altered owner terms
+ok 14 - direct SQL cannot create registrations or use altered owner terms
+  ---
+  duration_ms: 7.551503
+  type: 'test'
+  ...
+# Subtest: approval and registration roles cannot alter protected fields or cross duties
+ok 15 - approval and registration roles cannot alter protected fields or cross duties
+  ---
+  duration_ms: 52.048929
+  type: 'test'
+  ...
+# Subtest: activation, credential creation, commissions and payouts are denied
+ok 16 - activation, credential creation, commissions and payouts are denied
+  ---
+  duration_ms: 18.103912
+  type: 'test'
+  ...
+# Subtest: lost commit acknowledgment reconciles a durable PostgreSQL receipt from a fresh session
+ok 17 - lost commit acknowledgment reconciles a durable PostgreSQL receipt from a fresh session
+  ---
+  duration_ms: 22.848263
+  type: 'test'
+  ...
+# native commit pid 1452, independent receipt pid 1453, one COMMIT
+# Subtest: effective restricted-role, ownership, inherited and PUBLIC privileges
+ok 18 - effective restricted-role, ownership, inherited and PUBLIC privileges
+  ---
+  duration_ms: 7.429382
+  type: 'test'
+  ...
+# {"roles":[{"rolname":"aca087_approval","rolsuper":false,"rolcreaterole":false,"schema_create":false,"tenant_read":false,"identity_read":false,"approval_write":true,"registration_access":false,"ddl_member":false,"role_membership":false},{"rolname":"aca087_registration","rolsuper":false,"rolcreaterole":false,"schema_create":false,"tenant_read":false,"identity_read":false,"approval_write":false,"registration_access":false,"ddl_member":false,"role_membership":false},{"rolname":"aca087_unrelated","rolsuper":false,"rolcreaterole":false,"schema_create":false,"tenant_read":false,"identity_read":false,"approval_write":false,"registration_access":false,"ddl_member":false,"role_membership":false}],"routines":[{"proname":"aca087_inactive_receipt","prosecdef":true,"proconfig":["search_path=pg_catalog, pg_temp"],"owner":"aca087_ddl","registration_execute":true,"approval_execute":false,"unrelated_execute":false,"public_grant":false},{"proname":"aca087_register_inactive","prosecdef":true,"proconfig":["search_path=pg_catalog, pg_temp"],"owner":"aca087_ddl","registration_execute":true,"approval_execute":false,"unrelated_execute":false,"public_grant":false}],"publicObjects":0}
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3839.286368

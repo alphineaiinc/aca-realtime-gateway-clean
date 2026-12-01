@@ -1,0 +1,295 @@
+{
+  "source": "6812f51e1a8dab7b6043bc2df502035fc291b01d",
+  "sourceTree": "d91491283dc5b4aa3d40690b00d7b91067c396a0",
+  "startingCheckpoint": "d50c81de1e19c891687fd05195e03c18f905d1ca",
+  "priorTested": "23b43216170dff45acd67f92d097acbb4575253d",
+  "originalImplementation": "0c5155c4b95292be332f01fc697f87e9bc9aa2a0",
+  "integratedRuntime": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+  "underlyingIntegrated": "4703de7e5e37fcb81ffcfbc6766bf7e9cbc6cb5a",
+  "original89Baseline": "b2b17496d38324e910e14ec5ee8d86cb1caaba8c",
+  "matrixMergeBase": "fc9de7b338678826d00e26cb091069c24124a3f8",
+  "branch": "aca-cm-001-aca087-recovery",
+  "pullRequest": 224,
+  "postgresql": "17.12 (Debian 17.12-0+deb13u1)",
+  "node": "24.22.3",
+  "files": {
+    ".github/workflows/aca-candidate-codeql.yml": {
+      "gitBlob": "0111ce11887b696b93af40560999c135a970aaa2",
+      "sha256": "49668a3e929a7d3bff12d0080ace36edaf5b93ac2069f1c2fafe154a8788634c"
+    },
+    "migrations/draft_aca_partner_inactive.sql": {
+      "gitBlob": "710e7db1ce081599b2987d06082e32d8355e039f",
+      "sha256": "1151d4fd9bf6003cd974484c321cf30a33b68b18fe8cb08a6d404b0d2e090a00"
+    },
+    "src/partner/partnerOnboarding.js": {
+      "gitBlob": "693120ef847bac69825e93fe5a7a7cd7dfdb2341",
+      "sha256": "629196b834707c2f85eaeee44088eadd1762824c61d54271d611c2a1cffef873"
+    },
+    "src/partner/partnerOnboarding.reconciliation.test.js": {
+      "gitBlob": "226a61a798fda0b128b6c4f68777a3cbdb7a6d03",
+      "sha256": "f47b6a2bdb050abd20eaa801f812be845da6587c3ca057790d0a55fabc5cb3be"
+    },
+    "src/partner/partnerOnboarding.test.js": {
+      "gitBlob": "07156066373a552906897d6181ae2834c7c38971",
+      "sha256": "6aa9b8362ab54c1ad9d99cd544f3f2ac5999c6854180a77031b07cf4da97d5d0"
+    },
+    "tests/aca087/native-constraints.sql": {
+      "gitBlob": "57349ed7ddb9eeffe16d4d222f94cec857e653a7",
+      "sha256": "803f609333aee6a2def4fdff7122ced40913a423bea5d738361235a3c2847603"
+    },
+    "tests/aca087/native.test.js": {
+      "gitBlob": "a4435432a801294b2cb65a282ec25d5119edb74b",
+      "sha256": "b4acb55d48505434912eeac0616f7a92d9ad8adda7c063a22cb921d3a68e887d"
+    },
+    "migrations/011_verified_business_login.sql": {
+      "gitBlob": "10933a13c6942079750daa871c59a95836d6c92d",
+      "sha256": "1b42c667cffc1319decab145ddd48fff0f0d6e7997f393a34b83ea1ce8d084c4"
+    },
+    "migrations/draft_aca_partner_ownership_onboarding.sql": {
+      "gitBlob": "26e8177e07cf8ba3f4b3039767c6c53ef13448b8",
+      "sha256": "cdfb2d2ec0986c18f7489347d93aadc7a6bec693e147eaa37a52af157c7a9667"
+    },
+    "migrations/draft_aca_partner_ownership_final_closure.sql": {
+      "gitBlob": "50072ce76cf18de339153e412d4a9c6210e1b6cc",
+      "sha256": "26cafb27a447cfbe06cfd6f00cfc3525decc8f41d0b34cb88220f1309947aaea"
+    },
+    "migrations/003_partner_rewards.sql": {
+      "gitBlob": "f83bbaf20a47438b83e7ff86d519afe8fdbca527",
+      "sha256": "68d349c8b0e9614d52ed799eda78a543a77a7daac59e9a9c11d95ffba9529d22"
+    },
+    "migrations/005_partner_payouts.sql": {
+      "gitBlob": "569cca0d22fe8e2ac73856c74f716c9860ac7e2a",
+      "sha256": "fe2d5b01ab1738cd75df3a2b39caf0d49f7d1eebedcf89a8581a195113cfc6c0"
+    }
+  },
+  "receipts": {
+    "codeql-log-excerpt.txt": "5f1668e8dd91905bf76fd971d6103fce49cd90b941c511520b23701e1a5a9893",
+    "native.tap": "ebc278578a5a6fe8bd8fc6952fc8571c57edbc19072014660b444dfb8e552168",
+    "restart-check.sql": "c1139ec7de2abb81b07515af20f5b95f534a6489a75a74ae4e147ca1c467e140",
+    "restart.log": "b1480165afe0a4e1fdfbbdb14970da83387183278bd4460c452e88883908d6f0",
+    "setup.log": "0aa0e0fe0543fa13ffacbaa6f3beceed1ce260829bd661ce7a5e7fed43f5d1d1",
+    "sim.tap": "e57840600c140adf25fce3ee4902742590df7df4bb8669b7ce4986fbfa767532"
+  },
+  "executions": {
+    "historicalReported": 92,
+    "historicalBreakdown": [
+      78,
+      11,
+      3
+    ],
+    "nativeSuite": {
+      "pass": 18,
+      "fail": 0,
+      "skip": 0
+    },
+    "nativeRestart": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0
+    },
+    "simulated": {
+      "pass": 16,
+      "fail": 0,
+      "skip": 0,
+      "revalidated": 14,
+      "new": 2
+    },
+    "finalSourceTotal": 35,
+    "newScenarios": 21,
+    "cumulativeRecordedPasses": 127
+  },
+  "codeql": {
+    "runId": 46678586026,
+    "jobId": 142753275633,
+    "artifactId": 15505690413,
+    "cliVersion": "2.27.6",
+    "artifactZipSha256": "267a88a8e38d1c667a8dd19b910f29b87de7975b176c08ba4539b8e3fd61d103",
+    "artifactZipBytes": 95324,
+    "status": "completed",
+    "conclusion": "success",
+    "sha": "6812f51e1a8dab7b6043bc2df502035fc291b01d",
+    "findingCount": 0,
+    "severityDisposition": {},
+    "findingSource": "workflow parsed generated SARIF",
+    "localArtifactDownload": "HTTP 403; ZIP SHA-256 matched independently between Actions upload log and artifact API record"
+  },
+  "classification": {
+    "R": 77,
+    "P": 2,
+    "H": 10,
+    "U": 0
+  },
+  "progressGroups": [
+    {
+      "name": "Repository audit and recovery",
+      "stories": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "counts": {
+        "R": 4,
+        "P": 1
+      },
+      "restrictedPct": 80.0
+    },
+    {
+      "name": "Realtime voice and telephony localization",
+      "stories": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48
+      ],
+      "counts": {
+        "R": 10,
+        "H": 3
+      },
+      "restrictedPct": 76.92
+    },
+    {
+      "name": "Conversation, workflow, booking and confirmation",
+      "stories": [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "counts": {
+        "R": 16
+      },
+      "restrictedPct": 100.0
+    },
+    {
+      "name": "Multi-tenant configuration and pilot",
+      "stories": [
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42
+      ],
+      "counts": {
+        "R": 12,
+        "H": 2
+      },
+      "restrictedPct": 85.71
+    },
+    {
+      "name": "Integration, admin and onboarding",
+      "stories": [
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60
+      ],
+      "counts": {
+        "R": 11,
+        "H": 1
+      },
+      "restrictedPct": 91.67
+    },
+    {
+      "name": "Security, privacy and reliability",
+      "stories": [
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68
+      ],
+      "counts": {
+        "P": 1,
+        "R": 7
+      },
+      "restrictedPct": 87.5
+    },
+    {
+      "name": "Testing, deployment and monitoring",
+      "stories": [
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76
+      ],
+      "counts": {
+        "R": 7,
+        "H": 1
+      },
+      "restrictedPct": 87.5
+    },
+    {
+      "name": "Commercialization and expansion",
+      "stories": [
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89
+      ],
+      "counts": {
+        "R": 10,
+        "H": 3
+      },
+      "restrictedPct": 76.92
+    }
+  ],
+  "historicalOverallEstimatePercent": 85.67,
+  "cap001AdditionalCad": 0,
+  "independentlyAccepted": false
+}
