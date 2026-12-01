@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-01",
+  "gate": "RB08",
+  "story": "ACA002",
+  "project": "orange-block-96711595",
+  "channel": "Discord Neon support",
+  "submission": "owner-confirmed",
+  "independentSubmissionVerification": false,
+  "providerResponse": "not supplied",
+  "caseId": null,
+  "requiredDisposition": [
+    "restricted role system database CONNECT denial",
+    "direct and pooled connections",
+    "restart restore and branch persistence",
+    "supported procedure and CAD0 eligibility"
+  ],
+  "status": "HOLD",
+  "otherGates": {
+    "RB09": "HOLD",
+    "RB10": "HOLD",
+    "RB12": "HOLD"
+  },
+  "baseline": {
+    "recordedPasses": 242,
+    "classification": "R80 P2 H7 U0",
+    "operationalHolds": 89,
+    "restrictedCoverage": 89.89,
+    "historicalEstimate": 85.67
+  },
+  "additionalCad": 0,
+  "hostedChanges": false,
+  "windowsExecution": "deferred"
+}
