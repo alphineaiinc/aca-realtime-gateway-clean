@@ -1,0 +1,451 @@
+TAP version 13
+# Subtest: RB07 integrated request admission and verification-only review
+    # Subtest: non-scheduling-only schema admits legitimate intake and leaves notification pending
+    ok 1 - non-scheduling-only schema admits legitimate intake and leaves notification pending
+      ---
+      duration_ms: 90.394267
+      type: 'test'
+      ...
+    # Subtest: RB07-A disabling scheduling execution retains the historical boundary
+    ok 2 - RB07-A disabling scheduling execution retains the historical boundary
+      ---
+      duration_ms: 21.565987
+      type: 'test'
+      ...
+    # Subtest: RB07-B raw rejection with invalid proof cannot admit a conflicting request
+    ok 3 - RB07-B raw rejection with invalid proof cannot admit a conflicting request
+      ---
+      duration_ms: 44.571541
+      type: 'test'
+      ...
+    # Subtest: RB07-C unverified historical terminal evidence can queue one verification-only review
+    ok 4 - RB07-C unverified historical terminal evidence can queue one verification-only review
+      ---
+      duration_ms: 31.897566
+      type: 'test'
+      ...
+    # Subtest: ambiguous journal availability fails closed while verified non-scheduling intake remains available
+    ok 5 - ambiguous journal availability fails closed while verified non-scheduling intake remains available
+      ---
+      duration_ms: 64.705271
+      type: 'test'
+      ...
+    # Subtest: request admission serializes with historical scheduling admission and concurrent identical saves share one record
+    ok 6 - request admission serializes with historical scheduling admission and concurrent identical saves share one record
+      ---
+      duration_ms: 56.457341
+      type: 'test'
+      ...
+    # Subtest: malformed, legacy and unclaimed rejections block conflicting intake, while a current verified rejection permits it
+    ok 7 - malformed, legacy and unclaimed rejections block conflicting intake, while a current verified rejection permits it
+      ---
+      duration_ms: 91.218568
+      type: 'test'
+      ...
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+    # Subtest: review linkage, request and outbox roll back together and a lost acknowledgement cannot duplicate review
+    ok 8 - review linkage, request and outbox roll back together and a lost acknowledgement cannot duplicate review
+      ---
+      duration_ms: 52.617807
+      type: 'test'
+      ...
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+    # Subtest: spoken intake acknowledges only durable request recording after a lost commit acknowledgement
+    ok 9 - spoken intake acknowledges only durable request recording after a lost commit acknowledgement
+      ---
+      duration_ms: 33.598777
+      type: 'test'
+      ...
+    # Subtest: notification ambiguity stays pending and observed subscription state confers no payment settlement or entitlement
+    ok 10 - notification ambiguity stays pending and observed subscription state confers no payment settlement or entitlement
+      ---
+      duration_ms: 103.93617
+      type: 'test'
+      ...
+    1..10
+ok 1 - RB07 integrated request admission and verification-only review
+  ---
+  duration_ms: 912.010445
+  type: 'test'
+  ...
+# Subtest: confirmed request uses verified tenant and allowlisted fields
+ok 2 - confirmed request uses verified tenant and allowlisted fields
+  ---
+  duration_ms: 20.608984
+  type: 'test'
+  ...
+# Subtest: forged context and incomplete details never write
+ok 3 - forged context and incomplete details never write
+  ---
+  duration_ms: 0.71728
+  type: 'test'
+  ...
+# Subtest: conflicting duplicate and database failure do not report success
+ok 4 - conflicting duplicate and database failure do not report success
+  ---
+  duration_ms: 0.588416
+  type: 'test'
+  ...
+# Subtest: separate verified tenants retain separate request keys
+ok 5 - separate verified tenants retain separate request keys
+  ---
+  duration_ms: 0.477378
+  type: 'test'
+  ...
+# Subtest: integrated acceptance suppresses preclaim reconciliation and dispatch after locally recorded terminal rejection
+ok 6 - integrated acceptance suppresses preclaim reconciliation and dispatch after locally recorded terminal rejection
+  ---
+  duration_ms: 6387.557795
+  type: 'test'
+  ...
+# Subtest: durable recovery reopens persisted booking, cancellation and rescheduling without replaying mutations
+ok 7 - durable recovery reopens persisted booking, cancellation and rescheduling without replaying mutations
+  ---
+  duration_ms: 7301.680785
+  type: 'test'
+  ...
+# Subtest: durable recovery admits a single mutation and atomically queues only a review after ambiguity
+ok 8 - durable recovery admits a single mutation and atomically queues only a review after ambiguity
+  ---
+  duration_ms: 119.32804
+  type: 'test'
+  ...
+# Subtest: durable recovery fails closed on database outages and lost database acknowledgements
+ok 9 - durable recovery fails closed on database outages and lost database acknowledgements
+  ---
+  duration_ms: 59.029825
+  type: 'test'
+  ...
+# Subtest: voice confirmation uses durable lookup and explicit escalation, with recovery inactive by default
+ok 10 - voice confirmation uses durable lookup and explicit escalation, with recovery inactive by default
+  ---
+  duration_ms: 31.464494
+  type: 'test'
+  ...
+# Subtest: verified staff route isolates transactions and fails closed when recovery is unavailable
+ok 11 - verified staff route isolates transactions and fails closed when recovery is unavailable
+  ---
+  duration_ms: 128.789373
+  type: 'test'
+  ...
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_READY', workflowStatus: 'ready_for_confirmation' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_PROCESSED', workflowStatus: 'collecting' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_READY', workflowStatus: 'ready_for_confirmation' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'greeting'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'SESSION_CREATED' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'greeting',
+#   previousState: 'idle'
+# }
+# { event: 'CALL_STARTED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'greeting'
+# }
+# { event: 'GREETING_PREPARED' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'greeting' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'greeting' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# {
+#   event: 'VOICE_DIAGNOSTIC',
+#   bytes: 80,
+#   holdMs: 90,
+#   branch: 'greeting'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'greeting' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# Subtest: ACA039 records unavailable booking and configured handoff through the existing durable staff outbox
+ok 12 - ACA039 records unavailable booking and configured handoff through the existing durable staff outbox
+  ---
+  duration_ms: 5799.724348
+  type: 'test'
+  ...
+# Subtest: ACA021/022/028 reads back a correction, withdraws rejection and requires a durable save
+ok 13 - ACA021/022/028 reads back a correction, withdraws rejection and requires a durable save
+  ---
+  duration_ms: 43.659968
+  type: 'test'
+  ...
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_READY', workflowStatus: 'ready_for_confirmation' }
+# {
+#   event: 'VOICE_TURN_RESULT',
+#   workflowStatus: 'ready_for_confirmation'
+# }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'listening',
+#   previousState: 'speaking'
+# }
+# { event: 'STT_SPEECH_START' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'listening'
+# }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'VOICE_DECISION' }
+# { event: 'WORKFLOW_REQUIRED_SLOTS' }
+# { event: 'WORKFLOW_READY', workflowStatus: 'ready_for_confirmation' }
+# {
+#   event: 'VOICE_TURN_RESULT',
+#   workflowStatus: 'ready_for_confirmation'
+# }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90 }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108 }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'awaiting_input',
+#   previousState: 'speaking'
+# }
+# { event: 'STT_FINAL' }
+# { event: 'VOICE_DISPATCH' }
+# { event: 'TRANSCRIPT_FINAL' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'processing',
+#   previousState: 'awaiting_input'
+# }
+# { event: 'VOICE_TURN_RESULT' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ready_to_speak',
+#   previousState: 'processing'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'TTS_REQUEST', hasReply: true, branch: 'main' }
+# { event: 'TTS_RESULT', bytes: 80, hasAudio: true, branch: 'main' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'speaking',
+#   previousState: 'ready_to_speak'
+# }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, holdMs: 90, branch: 'main' }
+# { event: 'VOICE_DIAGNOSTIC', bytes: 80, branch: 'main' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC', base64Chars: 108, branch: 'main' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'listening',
+#   previousState: 'speaking'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# {
+#   event: 'STATE_TRANSITION',
+#   accepted: true,
+#   state: 'ended',
+#   previousState: 'listening'
+# }
+# { event: 'SESSION_REMOVED' }
+# { event: 'CALL_ENDED' }
+# Subtest: CRD05 only an intact Twilio intake read-back can authorize one durable request
+ok 14 - CRD05 only an intact Twilio intake read-back can authorize one durable request
+  ---
+  duration_ms: 752.987818
+  type: 'test'
+  ...
+1..14
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22867.571502
