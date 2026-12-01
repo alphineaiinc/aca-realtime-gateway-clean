@@ -1,0 +1,69 @@
+{
+  "runtimeBaseline": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+  "testCommit": "6b213011b3eb1b69e56b120f3b66bb9ef7eba38a",
+  "comparison": {
+    "repository_full_name": "alphineaiinc/aca-realtime-gateway-clean",
+    "base": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+    "head": "6b213011b3eb1b69e56b120f3b66bb9ef7eba38a",
+    "status": "ahead",
+    "ahead_by": 1,
+    "behind_by": 0,
+    "total_commits": 1,
+    "too_large": null,
+    "base_commit": {
+      "sha": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+      "url": "https://api.github.com/repos/alphineaiinc/aca-realtime-gateway-clean/commits/83d5395b57343ca2dff0a74a911cda17069a81a0",
+      "html_url": "https://github.com/alphineaiinc/aca-realtime-gateway-clean/commit/83d5395b57343ca2dff0a74a911cda17069a81a0"
+    },
+    "merge_base_commit": {
+      "sha": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+      "url": "https://api.github.com/repos/alphineaiinc/aca-realtime-gateway-clean/commits/83d5395b57343ca2dff0a74a911cda17069a81a0",
+      "html_url": "https://github.com/alphineaiinc/aca-realtime-gateway-clean/commit/83d5395b57343ca2dff0a74a911cda17069a81a0"
+    },
+    "files": [
+      {
+        "filename": "test/aca-integrated-model-voice.test.js",
+        "status": "added",
+        "additions": 153,
+        "deletions": 0,
+        "changes": 153,
+        "previous_filename": null
+      }
+    ]
+  },
+  "provenance": "Owner terminal transcript uploaded and independently read and hashed; raw evidence ZIP not supplied",
+  "transcriptBytes": 21298,
+  "transcriptSHA256": "0ddf0a77208d1fff037d2b044bfb0282b203acba0cb1dd7a4091eebc36bc5371",
+  "tests": 5,
+  "pass": 5,
+  "fail": 0,
+  "cancelled": 0,
+  "skipped": 0,
+  "durationMs": 2699.208423,
+  "reportedPriorEvidenceHashesMatched": 5,
+  "reportedStartupTapSummaryMatched": true,
+  "reportedScanCheckout": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+  "reportedCheckoutClean": true,
+  "reportedSarifHash": "10324EF5A4D2B1D9777D316D36764035C5013029B61643E384ED16AF6E297390",
+  "reportedArchivedRuntimeMatches": [
+    "index.js",
+    "tts.js",
+    "src/routes/brain.js",
+    "src/voice/workflowExtractor.js",
+    "src/voice/workflowReplyComposer.js"
+  ],
+  "nativePassesRetained": 27,
+  "startupPassesRetained": 8,
+  "custodyTestsRetained": 38,
+  "limitations": [
+    "Raw TAP and evidence ZIP pending independent inspection",
+    "Synthetic provider tests, not live carrier acceptance",
+    "Legacy callback language retention is not global language certification"
+  ],
+  "holds": [
+    "RB08",
+    "RB10",
+    "RB12"
+  ],
+  "CAP001": "CAD0"
+}
