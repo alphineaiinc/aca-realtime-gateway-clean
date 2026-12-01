@@ -4,7 +4,7 @@ const source=fs.readFileSync(require("node:path").join(__dirname,"../tts.js"),"u
 function load(data,controller){
  const calls=[],m={exports:{}},logger={log(){},warn(){},error(){}};
  const invoke=async(p,opts)=>{calls.push(p);if(controller){assert.equal(opts.signal,controller.signal);if(p==="openai")assert.equal(opts.maxRetries,0);controller.abort();}return data};
- const req=id=>{if(id.includes("voiceLogger"))return {operationalConsole:logger};if(id==="axios")return {post:async(u,b,o)=>({data:await invoke("elevenlabs",o)})};if(id==="openai")return class{constructor(){this.audio={speech:{create:async(b,o)=>({arrayBuffer:async()=>invoke("openai",o)})}}}};if(id==="path")return require("node:path");if(id.includes("elevenLabsRequest"))return {elevenLabsRequest:()=>({url:"synthetic",options:{}})};if(id.includes("voiceLocale"))return {isEvaluationOnlyVoiceLocale:()=>false};throw Error("optional")};
+ const req=id=>{if(id.includes("voiceLogger"))return {operationalConsole:logger};if(id==="axios")return {post:async(u,b,o)=>({data:await invoke("elevenlabs",o)})};if(id==="openai")return class{constructor(){this.audio={speech:{create:async(b,o)=>({arrayBuffer:async()=>invoke("openai",o)})}}}};if(id==="path")return require("node:path");if(id.includes("elevenLabsRequest"))return {elevenLabsRequest:()=>({url:"synthetic",options:{}})};if(id.includes("voiceLocale"))return {requireVoiceCapability:code=>code};throw Error("optional")};
  vm.runInNewContext(source,{require:req,module:m,process:{env:{OPENAI_API_KEY:"synthetic",ELEVENLABS_API_KEY:"synthetic"}},Buffer,__dirname:".",__filename:"tts.js"});
  return {s:m.exports.synthesizeSpeech,calls};
 }

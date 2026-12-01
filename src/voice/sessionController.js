@@ -1536,6 +1536,7 @@ if (isClosing) {
     extraction = await runModel(stage => extractWorkflowTurn({
       clusterId: session.clusterId,
       clusterSchema,
+      locale: routing.languageCode,
       session,
       utterance,
       recentTurns: session.recentTurns || [],
@@ -1812,6 +1813,7 @@ if (coreComplete && session.requiredSlots.includes("name") && !has("name")) {
   try {
     replyText = await runModel(stage => composeReply({
       clusterSchema,
+      locale: routing.languageCode,
       session,
       workflowState: {
         ...workflowState,

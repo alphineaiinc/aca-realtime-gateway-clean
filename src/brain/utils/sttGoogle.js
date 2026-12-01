@@ -3,6 +3,7 @@ const console = require("../../voice/voiceLogger").operationalConsole;
 // Google Cloud Speech-to-Text streaming helper for Twilio Media Streams (μ-law 8k)
 
 const speech = require("@google-cloud/speech");
+const { requireVoiceCapability } = require("../../voice/voiceLocale");
 
 let cachedClient = null;
 
@@ -46,6 +47,7 @@ function getSpeechClient() {
 }
 
 function buildStreamingRequest(languageCode = "en-US") {
+  languageCode = requireVoiceCapability(languageCode, "recognition");
   return {
     config: {
       encoding: "MULAW",
@@ -100,6 +102,7 @@ function createStreamingTranscriber({
   onError = () => {},
   boundedWrites = false,
 } = {}) {
+  languageCode = requireVoiceCapability(languageCode, "recognition");
   const client = getSpeechClient();
 
   let recognizeStream = null;
@@ -288,6 +291,7 @@ async function transcribeMulaw(audioBuffer, { languageCode = "en-US" } = {}) {
     return "";
   }
 
+  languageCode = requireVoiceCapability(languageCode, "recognition");
   const client = getSpeechClient();
 
   const audio = {

@@ -83,7 +83,8 @@ async function checkConfiguration(query, tenantId, value, env, verifying, fence 
   if (knowledge.length !== value.knowledgeEntryIds.length) problem("knowledge_unavailable");
   if (!verifying) return null;
 
-  if (require("../voice/voiceLocale").isEvaluationOnlyVoiceLocale(value.language)) problem("voice_locale_unverified");
+  const voice = require("../voice/voiceLocale").classifyVoiceLocale(value.language);
+  if (!voice.recognition || !voice.synthesis) problem("voice_locale_unverified");
   if (profile.business_name !== value.businessName || profile.preferred_lang !== value.language ||
       profile.region !== value.region) problem("business_profile_mismatch");
   const recipient = (await query(`SELECT email FROM public.aca_notification_recipients

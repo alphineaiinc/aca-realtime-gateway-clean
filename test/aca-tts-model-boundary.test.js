@@ -4,7 +4,7 @@ const source=fs.readFileSync(require("node:path").join(__dirname,"../tts.js"),"u
 function load(data,fail){
  const calls=[],logs=[],m={exports:{}},logger={log(...a){logs.push(a)},warn(...a){logs.push(a)},error(...a){logs.push(a)}};
  const invoke=async p=>{calls.push(p);if(fail)throw Object.assign(Error("synthetic secret"),{status:429});return data};
- const req=id=>{if(id.includes("voiceLogger"))return {operationalConsole:logger};if(id==="axios")return {post:async()=>({data:await invoke("elevenlabs")})};if(id==="openai")return class{constructor(){this.audio={speech:{create:async()=>({arrayBuffer:async()=>invoke("openai")})}}}};if(id==="path")return require("node:path");if(id.includes("elevenLabsRequest"))return {elevenLabsRequest:()=>({url:"synthetic",options:{}})};if(id.includes("voiceLocale"))return {isEvaluationOnlyVoiceLocale:()=>false};throw Error("optional")};
+ const req=id=>{if(id.includes("voiceLogger"))return {operationalConsole:logger};if(id==="axios")return {post:async()=>({data:await invoke("elevenlabs")})};if(id==="openai")return class{constructor(){this.audio={speech:{create:async()=>({arrayBuffer:async()=>invoke("openai")})}}}};if(id==="path")return require("node:path");if(id.includes("elevenLabsRequest"))return {elevenLabsRequest:()=>({url:"synthetic",options:{}})};if(id.includes("voiceLocale"))return {requireVoiceCapability:code=>code};throw Error("optional")};
  vm.runInNewContext(source,{require:req,module:m,process:{env:{OPENAI_API_KEY:"synthetic",ELEVENLABS_API_KEY:"synthetic"}},Buffer,__dirname:".",__filename:"tts.js"});
  return {s:m.exports.synthesizeSpeech,calls,logs};
 }
