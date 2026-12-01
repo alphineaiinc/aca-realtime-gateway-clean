@@ -1,0 +1,50 @@
+{
+  "testedCommit": "764c3c8a40e9cca94a30213e30edce2df1bf4ae7",
+  "testBlob": "2ceb0423a506fa52f62d2f6d3bb58df78a1c888d",
+  "frozenInventoryCommit": "fc9de7b338678826d00e26cb091069c24124a3f8",
+  "uploadedEvidence": [
+    {
+      "file": "native-remaining.tap",
+      "bytes": 1472,
+      "sha256": "c9031d2195f66e1fe5f92297b20ee3e9c168ec3e3b260bf400090a09f98116e7"
+    },
+    {
+      "file": "frozen-tree.txt",
+      "bytes": 42987,
+      "sha256": "dcb5a290459c42f3071c9428645d8a647895cce9870ddb4a83df8519105280f4"
+    },
+    {
+      "file": "frozen-model-matches.txt",
+      "bytes": 29695,
+      "sha256": "07087172fb6adb46e67291adf5270972f00ea0778389729aed3cba293c288639"
+    }
+  ],
+  "native": {
+    "pass": 4,
+    "fail": 0,
+    "skip": 0,
+    "priorPreAbortPass": 2,
+    "method": "Owner uploaded Windows TAP, bytes independently hashed; not independently rerun. Synthetic late-response cancellation, not network cancellation."
+  },
+  "inventory": {
+    "treeEntries": 437,
+    "matchingLines": 236,
+    "matchingFiles": 29,
+    "models": [
+      "gpt-4o-mini",
+      "text-embedding-3-small",
+      "gpt-4o-mini-tts (configurable default)",
+      "eleven_multilingual_v2",
+      "Google phone_call/default"
+    ],
+    "limitation": "Keyword search is not exhaustive semantic dependency proof."
+  },
+  "historicalProvenance": {
+    "excludedFromVerifiedNativeTotals": [
+      "811e4c8092f4e3d7d3ed4fd21fc688776f0c8e71",
+      "d471f0b26f1cd623cd89c90dba93eb7bd377cf56"
+    ],
+    "reason": "Prior native execution provenance not established; preserve records without acceptance credit."
+  },
+  "release": "HOLD; original89 and frozen runtime unchanged; CAP001 CAD0"
+}
