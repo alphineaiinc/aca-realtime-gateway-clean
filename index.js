@@ -16,20 +16,12 @@ require("dotenv").config({ path: dotenvPath, override: false });
 // ========================================================
 // 🔐 FINAL SECURITY: ENV VALIDATION (Story 12.8)
 // ========================================================
-const REQUIRED_ENV = [
-  "OPENAI_API_KEY",
-  "DATABASE_URL",
-  "JWT_SECRET",
-];
-if (process.env.ACA_STRIPE_WEBHOOK_ENABLED === "true") {
-  REQUIRED_ENV.push("STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET");
-}
-
-for (const key of REQUIRED_ENV) {
-  if (!process.env[key]) {
-    console.error(`❌ Missing required env: ${key}`);
-    process.exit(1); // HARD STOP
-  }
+let startup;
+try {
+  startup = require("./src/config/startup").validateStartup(process.env);
+} catch (error) {
+  console.error("Invalid startup configuration:", error.message);
+  process.exit(1);
 }
 
 console.log("🔐 Env validation passed");
@@ -1294,18 +1286,15 @@ app.get("/", (req, res) => {
 
 // ✅ Story 12.8 — Marketplace-friendly health check
 app.get("/health", (req, res) => {
-  try {
-    res.set("Cache-Control", "no-store");
-    res.status(200).json({
-      ok: true,
-      service: "ACA-Orchestrator",
-      ...(process.env.RENDER_SERVICE_ID === "srv-dc2ffvm8bjmc73fhn8j0" && /^[a-f0-9]{40}$/.test(process.env.RENDER_GIT_COMMIT || "") ? { revision: process.env.RENDER_GIT_COMMIT } : {}),
-      environment: process.env.NODE_ENV || "production",
-      ts: new Date().toISOString(),
-    });
-  } catch (e) {
-    res.status(200).json({ ok: true });
-  }
+  res.set("Cache-Control", "no-store");
+  res.status(200).json({
+    ok: true,
+    service: "ACA-Orchestrator",
+    scope: "liveness",
+    ...(process.env.RENDER_SERVICE_ID === "srv-dc2ffvm8bjmc73fhn8j0" && /^[a-f0-9]{40}$/.test(process.env.RENDER_GIT_COMMIT || "") ? { revision: process.env.RENDER_GIT_COMMIT } : {}),
+    environment: ["development", "test"].includes(process.env.NODE_ENV) ? process.env.NODE_ENV : "production",
+    ts: new Date().toISOString(),
+  });
 });
 
 app.get("/monitor/resilience", monitorRateLimit, requireAdmin, (req, res) => {
@@ -1455,7 +1444,7 @@ listRoutes(app);
 
 // ============================================================
 // === Server Start ===
-const PORT = process.env.PORT || 8080;
+const PORT = startup.port;
 
 // ✅ IMPORTANT: use server.listen (not app.listen) so express-ws works on the same server
 server.listen(PORT, () => {

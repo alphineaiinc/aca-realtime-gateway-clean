@@ -1,7 +1,7 @@
 name: ACA candidate CodeQL evidence
 on:
   pull_request:
-    branches: [main, aca-product-commercial-consolidation, aca-chatgpt-marketplace, aca-marketplace-operational-integration, aca-cm-001-aca087-native-corrections, aca-cm-001-aca052-final-acceptance, aca-cm-001-aca052-integration-recovery, aca-cm-001-language-localization-recovery]
+    branches: [main, aca-product-commercial-consolidation, aca-chatgpt-marketplace, aca-marketplace-operational-integration, aca-cm-001-aca087-native-corrections, aca-cm-001-aca052-final-acceptance, aca-cm-001-aca052-integration-recovery, aca-cm-001-language-localization-recovery, aca-cm-001-african-expansion-recovery]
   push:
     branches: [aca-marketplace-operational-integration]
 permissions:
@@ -28,7 +28,12 @@ jobs:
          github.head_ref == 'aca-cm-001-african-expansion-recovery' &&
          github.event.pull_request.draft &&
          github.event.repository.private == false) ||
+        (github.base_ref == 'aca-cm-001-african-expansion-recovery' &&
+         github.head_ref == 'aca-cm-001-final-infrastructure-recovery' &&
+         github.event.pull_request.draft &&
+         github.event.repository.private == false) ||
         (github.base_ref != 'aca-cm-001-aca087-native-corrections' &&
+         github.base_ref != 'aca-cm-001-african-expansion-recovery' &&
          github.base_ref != 'aca-cm-001-language-localization-recovery' &&
          github.base_ref != 'aca-cm-001-aca052-integration-recovery' &&
          github.base_ref != 'aca-cm-001-aca052-final-acceptance' &&
