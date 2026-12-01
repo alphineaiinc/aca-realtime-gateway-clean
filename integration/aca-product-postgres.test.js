@@ -1,10 +1,28 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
 const {Pool}=require("pg");
+const port=Number(process.env.ACA_PRODUCT_TEST_PORT||5432);
+if(!Number.isInteger(port)||port<1||port>65535)throw Error("Invalid local fixture port");
+const fixtureUrl=name=>"postgres://onboarding_test:onboarding_test_only@127.0.0.1:"+port+"/"+name;
+
+function admissionTransaction(pool){
+ return {transact:async work=>{
+  const client=await pool.connect();
+  try{
+   await client.query("BEGIN");
+   const value=await work(client.query.bind(client));
+   await client.query("COMMIT");
+   return value;
+  }catch(error){
+   await client.query("ROLLBACK");
+   throw error;
+  }finally{client.release();}
+ }};
+}
 test("isolated product migration chain and verified onboarding",async()=>{
- const bootstrap=new Pool({connectionString:"postgres://onboarding_test:onboarding_test_only@localhost:5432/onboarding_test"});
+ const bootstrap=new Pool({connectionString:fixtureUrl("onboarding_test")});
  try{await bootstrap.query("CREATE DATABASE aca_product_staging");}finally{await bootstrap.end();}
- const pool=new Pool({connectionString:"postgres://onboarding_test:onboarding_test_only@localhost:5432/aca_product_staging"});
+ const pool=new Pool({connectionString:fixtureUrl("aca_product_staging")});
  try{
  await pool.query("CREATE TABLE public.master_tenants(id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,business_name TEXT,preferred_lang TEXT,region TEXT); CREATE TABLE public.billing_invoices(id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,tenant_id INTEGER,amount_usd NUMERIC,status TEXT); CREATE TABLE public.analytics_events(id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,tenant_id INTEGER,event_type TEXT,quantity NUMERIC,unit TEXT,meta JSONB,created_at TIMESTAMP DEFAULT NOW());");
  for(const name of fs.readdirSync("migrations").filter(n=>/^0(0[7-9]|1[0-8])_.*\.sql$/.test(n)).sort())await pool.query(fs.readFileSync("migrations/"+name,"utf8"));
@@ -50,12 +68,13 @@ test("isolated product migration chain and verified onboarding",async()=>{
  const context=await resolve({calledNumber:"+14165550123",callSid});
  assert.equal(context.ok,true);
  const intent=context.schema.intents[0];
+ const requestAdmission=admissionTransaction(pool);
  const slots=Object.fromEntries(intent.required_slots.map(k=>[k,k==="name"?"Disposable caller":"Fixture value"]));
  slots.tenant_id=999;
- const id=await saveConfirmedRequest(context,intent.intent,slots,query);
- assert.equal(await saveConfirmedRequest(context,intent.intent,slots,query),id);
- await assert.rejects(saveConfirmedRequest(context,intent.intent,{...slots,[intent.required_slots[0]]:"Changed fixture"},query),/REQUEST_CONFLICT/);
- await assert.rejects(saveConfirmedRequest({...context},intent.intent,slots,query),/INVALID_REQUEST_CONTEXT/);
+ const id=await saveConfirmedRequest(context,intent.intent,slots,requestAdmission);
+ assert.equal(await saveConfirmedRequest(context,intent.intent,slots,requestAdmission),id);
+ await assert.rejects(saveConfirmedRequest(context,intent.intent,{...slots,[intent.required_slots[0]]:"Changed fixture"},requestAdmission),/REQUEST_CONFLICT/);
+ await assert.rejects(saveConfirmedRequest({...context},intent.intent,slots,requestAdmission),/INVALID_REQUEST_CONTEXT/);
  const stored=await pool.query("SELECT details FROM aca_customer_requests WHERE id=$1 AND tenant_id=$2",[id,tenantId]);
  assert.equal(stored.rows.length,1);assert.equal(stored.rows[0].details.tenant_id,undefined);
  assert.equal((await pool.query("SELECT count(*)::int AS n FROM aca_request_outbox WHERE request_id=$1",[id])).rows[0].n,1);
@@ -65,7 +84,7 @@ test("isolated product migration chain and verified onboarding",async()=>{
  await pool.query("UPDATE aca_notification_recipients SET is_active=TRUE WHERE tenant_id=$1",[tenantId]);
  // A distinct disposable request exercises ambiguous delivery without clearing its tombstone.
  const uncertainContext=await resolve({calledNumber:"+14165550123",callSid:"CA"+"b".repeat(32)});
- const uncertainId=await saveConfirmedRequest(uncertainContext,intent.intent,slots,query);
+ const uncertainId=await saveConfirmedRequest(uncertainContext,intent.intent,slots,requestAdmission);
  // Temporarily exclude the success fixture from the queue.
  await pool.query("UPDATE aca_request_outbox SET delivered_at=now() WHERE request_id=$1",[id]);
  Object.assign(process.env,{ACA_STAGING_EMAIL_ONLY:"true",ACA_STAGING_EMAIL_TENANT_ID:String(tenantId),ACA_STAGING_EMAIL_REQUEST_ID:String(uncertainId),ACA_STAGING_EMAIL_RECIPIENT:email});
@@ -103,7 +122,7 @@ test("isolated product migration chain and verified onboarding",async()=>{
   await capClient.query("ROLLBACK");
  }finally{await capClient.query("ROLLBACK");capClient.release();}
  // Verify the same schema and entitlement cannot claim from a differently named database.
- const nonStaging=new Pool({connectionString:"postgres://onboarding_test:onboarding_test_only@localhost:5432/onboarding_test"});
+ const nonStaging=new Pool({connectionString:fixtureUrl("onboarding_test")});
  try{
  await nonStaging.query("CREATE TABLE IF NOT EXISTS public.aca_request_outbox(request_id bigint,tenant_id bigint,delivered_at timestamptz,created_at timestamptz DEFAULT now()); CREATE TABLE IF NOT EXISTS public.aca_notification_recipients(tenant_id bigint,email text,is_active boolean,verified_at timestamptz);");
  await nonStaging.query(fs.readFileSync("migrations/018_request_email_reservations.sql","utf8"));
@@ -146,7 +165,7 @@ test("isolated product migration chain and verified onboarding",async()=>{
  await pool.query("UPDATE tenant_workflow_configs SET is_active=TRUE; UPDATE tenant_phone_numbers SET is_active=TRUE");
  const otherContext=await resolve({calledNumber:"+14165550124",callSid});
  assert.equal(otherContext.tenantId,other.rows[0].id);
- const otherId=await saveConfirmedRequest(otherContext,intent.intent,slots,query);
+ const otherId=await saveConfirmedRequest(otherContext,intent.intent,slots,requestAdmission);
  assert.notEqual(otherId,id);
  assert.equal((await pool.query("SELECT count(*)::int AS n FROM aca_customer_requests WHERE id=$1 AND tenant_id=$2",[id,otherContext.tenantId])).rows[0].n,0);
  await assert.rejects(pool.query("INSERT INTO aca_request_outbox(request_id,tenant_id) VALUES($1,$2)",[id,other.rows[0].id]));
@@ -192,8 +211,9 @@ test("isolated product migration chain and verified onboarding",async()=>{
  assert.equal((await resolveFixture({...input,tenantId:tenantId})).reason,"UNTRUSTED_IDENTIFIER");
  const intent=ctx.schema.intents[0], values=Object.fromEntries(intent.required_slots.map(k=>[k,"Fixture "+k]));
  const q=fixtureClient.query.bind(fixtureClient);
- const saved=await saveConfirmedRequest(ctx,intent.intent,values,q);
- assert.equal(await saveConfirmedRequest(ctx,intent.intent,values,q),saved);
+ const rollbackAdmission={transact:work=>work(q)};
+ const saved=await saveConfirmedRequest(ctx,intent.intent,values,rollbackAdmission);
+ assert.equal(await saveConfirmedRequest(ctx,intent.intent,values,rollbackAdmission),saved);
  assert.equal((await q("SELECT count(*)::int AS n FROM aca_request_outbox WHERE request_id=$1 AND tenant_id=$2",[saved,tenant])).rows[0].n,1);
  assert.equal((await q("SELECT count(*)::int AS n FROM aca_customer_requests WHERE id=$1 AND tenant_id=$2",[saved,tenantId])).rows[0].n,0);
  await q("UPDATE tenant_workflow_configs SET is_active=false WHERE tenant_id=$1",[tenant]);

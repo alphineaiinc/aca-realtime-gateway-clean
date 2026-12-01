@@ -21,9 +21,10 @@ const REQUIRED_ENV = [
   "OPENAI_API_KEY",
   "DATABASE_URL",
   "JWT_SECRET",
-  "STRIPE_SECRET_KEY",
-  "STRIPE_WEBHOOK_SECRET",
 ];
+if (process.env.ACA_STRIPE_WEBHOOK_ENABLED === "true") {
+  REQUIRED_ENV.push("STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET");
+}
 
 for (const key of REQUIRED_ENV) {
   if (!process.env[key]) {
@@ -910,6 +911,7 @@ const http = require("http"); // ✅ Needed so express-ws binds to the same serv
 const cors = require("cors");
 const bodyParser = require("body-parser");
 const app = express();
+const isProd = !["development", "test"].includes(process.env.NODE_ENV);
 app.set("trust proxy", require("./src/security/proxyPolicy").proxyPolicy(process.env.ACA_TRUSTED_PROXY_CIDRS || ""));
 // Global bounded ingress before parsers, authentication and expensive handlers.
 const { rateLimit: recognizedRateLimit } = require("express-rate-limit");
@@ -947,32 +949,23 @@ const wellKnownPath = path.join(__dirname, "public", "wellknown");
 app.use("/.well-known", express.static(wellKnownPath));
 console.log("✅ .well-known bound to:", wellKnownPath);
 
-// ✅ Story 12.8 — Origin allowlist guard (because app.use(cors()) appears permissive later)
-// Secure default: if production and origin is present, it MUST be in ALLOWED_ORIGINS (or RENDER_BASE_URL).
+// Public Marketplace and well-known discovery are mounted above this application guard.
+function isAllowedOrigin(origin) {
+  const allowed = (process.env.ALLOWED_ORIGINS || "").split(",").map(value => value.trim());
+  const service = (process.env.RENDER_BASE_URL || "").trim();
+  return !!origin && (allowed.includes(origin) || origin === service);
+}
+
 app.use((req, res, next) => {
-  try {
-    if (!isProd) return next();
-
-    const origin = String(req.headers.origin || "").trim();
-    if (!origin) return next(); // non-browser or same-origin fetch with no Origin
-
-    const raw = String(process.env.ALLOWED_ORIGINS || "").trim();
-    const allow = raw
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const renderBase = String(process.env.RENDER_BASE_URL || "").trim();
-    if (renderBase && !allow.includes(renderBase)) allow.push(renderBase);
-
-    if (allow.length && allow.includes(origin)) return next();
-
-    // Fail closed for browser cross-origin
-    return res.status(403).send("Forbidden");
-  } catch (e) {
-    // Fail-open to avoid prod crash due to guard bug
-    return next();
-  }
+  const origin = req.headers.origin;
+  if (!isProd || !origin || isAllowedOrigin(origin)) return next();
+  return res.status(403).send("Forbidden");
+});
+const applicationCors = cors({
+  origin: (origin, callback) => {
+    if (!isProd) return callback(null, "*");
+    return callback(null, isAllowedOrigin(origin) ? origin : false);
+  },
 });
 
 // ✅ Story 12.8 — protect monitoring/admin-only endpoints
@@ -1022,7 +1015,7 @@ try {
 }
 
 // ✅ Story 12.5 — Apply CORS early (SSE-friendly ordering; safe even if repeated later)
-app.use(cors());
+app.use(applicationCors);
 app.use("/api/demo", demoRateLimit);
 app.use("/api/chat", authRateLimit);
 app.use("/api/billing", authRateLimit);
@@ -1260,10 +1253,8 @@ console.log("✅ Static assets served from absolute path:", staticDir);
 // ---------------------------------------------------------------------------
 
 const { loadLanguages } = require("./src/brain/utils/langLoader");
-(async () => {
-  global.__LANG_REGISTRY__ = await loadLanguages();
-  console.log("🌐 Loaded", Object.keys(global.__LANG_REGISTRY__).length, "languages globally");
-})();
+global.__LANG_REGISTRY__ = loadLanguages();
+console.log("🌐 Loaded", Object.keys(global.__LANG_REGISTRY__).length, "configured languages");
 
 // ============================================================
 // === Static File Hosting for Dashboards (Story 10.3) ===
@@ -1438,7 +1429,6 @@ try {
 app.use("/api/billing", require("./src/routes/billing"));
 
 // Enable middleware globally
-app.use(cors());
 app.use(express.json({ limit: "10mb" }));
 app.use(bodyParser.urlencoded({ extended: true }));
 

@@ -1,13 +1,6 @@
 
-const { Pool } = require("pg");
 const OpenAI = require("openai");
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL?.includes("sslmode")
-    ? { rejectUnauthorized: false }
-    : undefined,
-});
+const pool = require("../../db/pool");
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,

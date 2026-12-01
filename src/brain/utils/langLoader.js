@@ -1,6 +1,5 @@
 const fs = require("fs");
 const path = require("path");
-const https = require("https");
 
 const REG_PATH = path.join(__dirname, "../../../config/languageRegistry.json");
 
@@ -14,32 +13,9 @@ function loadLocal() {
   }
 }
 
-function fetchGlobalRegistry() {
-  return new Promise((resolve) => {
-    const url = "https://datahub.io/core/language-codes/r/language-codes-full.json";
-    https.get(url, (res) => {
-      let data = "";
-      res.on("data", (chunk) => (data += chunk));
-      res.on("end", () => {
-        try {
-          const json = JSON.parse(data);
-          const map = {};
-          json.forEach((l) => {
-            if (l["alpha2"] && l["English"]) map[l["alpha2"]] = l["English"];
-          });
-          resolve(map);
-        } catch {
-          resolve({});
-        }
-      });
-    }).on("error", () => resolve({}));
-  });
-}
-
-async function loadLanguages() {
-  const local = loadLocal();
-  const global = await fetchGlobalRegistry();
-  return { ...global, ...local }; // local overrides global
+// Startup uses the versioned registry. Provider/network availability is independent.
+function loadLanguages() {
+  return loadLocal();
 }
 
 function registerLanguage(code, name) {

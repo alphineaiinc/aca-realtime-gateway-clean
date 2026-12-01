@@ -12,6 +12,7 @@ const path = require("path");
 
 
 const { Pool } = require("pg");
+const { connectionPolicy } = require("./src/db/connectionPolicy");
 const OpenAI = require("openai");
 
 // ------------------------------------------------------------------
@@ -57,13 +58,7 @@ if (!kbConn) {
   process.exit(1);
 }
 
-const pool = new Pool({
-  connectionString: kbConn,
-  ssl:
-    kbConn.includes("sslmode=require") || process.env.PGSSLMODE === "require"
-      ? { rejectUnauthorized: false }
-      : undefined,
-});
+const pool = new Pool(connectionPolicy(kbConn));
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
