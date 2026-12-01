@@ -1,0 +1,89 @@
+TAP version 13
+# Carrier durable admission concurrency, expiry and revocation passed
+# Persistent uncertain reservation and concurrent worker exclusion passed
+# Commercial database fencing and concurrent single delivery passed
+# Disposable restricted role: permitted read, four denied operations, rollback passed
+# All 12 industry and generic workflow assignments, tenant isolation, durable request idempotency and rollback passed
+# Authenticated HTTP acceptance: two identities, scoped profiles and requests, replay, mismatch and revocation passed
+# Subtest: isolated product migration chain and verified onboarding
+ok 1 - isolated product migration chain and verified onboarding
+  ---
+  duration_ms: 481.494649
+  type: 'test'
+  ...
+# Subtest: remote database TLS cannot be disabled by legacy URL modes
+ok 2 - remote database TLS cannot be disabled by legacy URL modes
+  ---
+  duration_ms: 1.601562
+  type: 'test'
+  ...
+# Subtest: loopback supports isolated local CI; remote overrides fail closed
+ok 3 - loopback supports isolated local CI; remote overrides fail closed
+  ---
+  duration_ms: 0.579282
+  type: 'test'
+  ...
+# Subtest: exact index.js startup, mounted boundaries and offline rollback
+    # Subtest: inactive Stripe releases boot without Stripe secrets, enabled gateway fails closed
+    ok 1 - inactive Stripe releases boot without Stripe secrets, enabled gateway fails closed
+      ---
+      duration_ms: 1073.571681
+      type: 'test'
+      ...
+    # Subtest: startup does not depend on language registry or provider egress
+    ok 2 - startup does not depend on language registry or provider egress
+      ---
+      duration_ms: 889.534962
+      type: 'test'
+      ...
+    # Subtest: production origin policy applies to mounted application routes
+    ok 3 - production origin policy applies to mounted application routes
+      ---
+      duration_ms: 895.746346
+      type: 'test'
+      ...
+    # Subtest: booted knowledge database pool enforces strict TLS and loopback primary stays usable
+    ok 4 - booted knowledge database pool enforces strict TLS and loopback primary stays usable
+      ---
+      duration_ms: 897.024642
+      type: 'test'
+      ...
+    # Subtest: mounted tenant, admin, Twilio, websocket and inactive financial paths respect isolation
+    ok 5 - mounted tenant, admin, Twilio, websocket and inactive financial paths respect isolation
+      ---
+      duration_ms: 855.559029
+      type: 'test'
+      ...
+    # Subtest: signed synthetic Twilio call reaches its mounted routing boundary and issues one reusable pending grant
+    ok 6 - signed synthetic Twilio call reaches its mounted routing boundary and issues one reusable pending grant
+      ---
+      duration_ms: 849.076696
+      type: 'test'
+      ...
+    # Subtest: existing native migration rollback and reapply preserve tenant, metering and auth rows
+    ok 7 - existing native migration rollback and reapply preserve tenant, metering and auth rows
+      ---
+      duration_ms: 935.951124
+      type: 'test'
+      ...
+    1..7
+ok 4 - exact index.js startup, mounted boundaries and offline rollback
+  ---
+  duration_ms: 6562.852313
+  type: 'test'
+  ...
+# Subtest: retrieval errors do not leak content through console or retry telemetry
+ok 5 - retrieval errors do not leak content through console or retry telemetry
+  ---
+  duration_ms: 8.045005
+  type: 'test'
+  ...
+1..5
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7435.43921

@@ -1,0 +1,145 @@
+TAP version 13
+# Subtest: exact index.js startup, mounted boundaries and offline rollback
+    # Subtest: inactive Stripe releases boot without Stripe secrets, enabled gateway fails closed
+    not ok 1 - inactive Stripe releases boot without Stripe secrets, enabled gateway fails closed
+      ---
+      duration_ms: 87.779817
+      type: 'test'
+      location: '/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:76:11'
+      failureType: 'testCodeFailure'
+      error: 'startup exited with code 1'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        ChildProcess.<anonymous> (/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:59:62)
+        Object.onceWrapper (node:events:633:26)
+        ChildProcess.emit (node:events:530:35)
+        ChildProcess._handle.onexit (node:internal/child_process:293:12)
+      ...
+    # Subtest: startup does not depend on language registry or provider egress
+    not ok 2 - startup does not depend on language registry or provider egress
+      ---
+      duration_ms: 965.099592
+      type: 'test'
+      location: '/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:91:11'
+      failureType: 'testCodeFailure'
+      error: 'fetch failed'
+      code: 'ERR_TEST_FAILURE'
+      name: 'TypeError'
+      stack: |-
+        node:internal/deps/undici/undici:13510:13
+        process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+        async TestContext.<anonymous> (/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:95:21)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async TestContext.<anonymous> (/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:91:3)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+      ...
+    # Subtest: production origin policy applies to mounted application routes
+    not ok 3 - production origin policy applies to mounted application routes
+      ---
+      duration_ms: 822.165782
+      type: 'test'
+      location: '/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:100:11'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly equal:
+        
+        200 !== 403
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: 403
+      actual: 200
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:106:14)
+        process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async TestContext.<anonymous> (/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:100:3)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+      ...
+    # Subtest: booted knowledge database pool enforces strict TLS and loopback primary stays usable
+    not ok 4 - booted knowledge database pool enforces strict TLS and loopback primary stays usable
+      ---
+      duration_ms: 796.32366
+      type: 'test'
+      location: '/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:113:11'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+        
+          [
+            {
+              plaintext: false,
+              pool: 'knowledge',
+        +     tls: false
+        -     tls: true
+            }
+          ]
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        0:
+          pool: 'knowledge'
+          tls: true
+          plaintext: false
+      actual:
+        0:
+          pool: 'knowledge'
+          tls: false
+          plaintext: false
+      operator: 'deepStrictEqual'
+      stack: |-
+        TestContext.<anonymous> (/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:118:14)
+        process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async TestContext.<anonymous> (/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:113:3)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+      ...
+    # Subtest: mounted tenant, admin, Twilio, websocket and inactive financial paths respect isolation
+    not ok 5 - mounted tenant, admin, Twilio, websocket and inactive financial paths respect isolation
+      ---
+      duration_ms: 826.121241
+      type: 'test'
+      location: '/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:123:11'
+      failureType: 'testCodeFailure'
+      error: 'fetch failed'
+      code: 'ERR_TEST_FAILURE'
+      name: 'TypeError'
+      stack: |-
+        node:internal/deps/undici/undici:13510:13
+        async TestContext.<anonymous> (/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:130:21)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async TestContext.<anonymous> (/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:123:3)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+      ...
+    # Subtest: existing native migration rollback and reapply preserve tenant, metering and auth rows
+    ok 6 - existing native migration rollback and reapply preserve tenant, metering and auth rows
+      ---
+      duration_ms: 832.480169
+      type: 'test'
+      ...
+    1..6
+not ok 1 - exact index.js startup, mounted boundaries and offline rollback
+  ---
+  duration_ms: 4477.396268
+  type: 'test'
+  location: '/workspace/scratch/aca-final-tech-baseline/test/aca-final-integrated-startup.test.js:19:1'
+  failureType: 'subtestsFailed'
+  error: '5 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 7
+# suites 0
+# pass 1
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4595.603203
