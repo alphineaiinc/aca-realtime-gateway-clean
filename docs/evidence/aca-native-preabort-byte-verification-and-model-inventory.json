@@ -1,0 +1,48 @@
+{
+  "checkout": "e26eeafeacefc492ea7a28d94fe2804249a6cb58",
+  "priorReceipt": "ce90464bda06698fb2fd2791e057ad68ff60f7a9",
+  "tap": {
+    "bytes": 838,
+    "sha256": "a25e3e906faa9bab4819dda517db2417469b73de4ef2759020f8e0e031b2cee7",
+    "ownerChecksumMatch": true,
+    "pass": 2,
+    "fail": 0,
+    "skipped": 0
+  },
+  "inventory": {
+    "bytes": 4060,
+    "sha256": "58fc8d482a18a4b45b15610eca595c9f93eb9448e1be94a3f13150afa8556a16",
+    "method": "Owner supplied git grep output at successor HEAD, selected extensions and patterns; not exhaustive frozen-tree inventory",
+    "textGeneration": [
+      [
+        "index.js",
+        1530
+      ],
+      [
+        "index.js",
+        1553
+      ],
+      [
+        "src/routes/brain.js",
+        220
+      ],
+      [
+        "src/voice/workflowExtractor.js",
+        192
+      ],
+      [
+        "src/voice/workflowReplyComposer.js",
+        141
+      ]
+    ],
+    "embeddingSites": 4,
+    "ttsSites": 2,
+    "replacementModelTestOnly": true
+  },
+  "limitations": [
+    "In-flight cancellation not executed",
+    "Native full-module PCM not established by uploaded TAP",
+    "Historical workflow and extracted PCM execution claims not independently substantiated by this receipt",
+    "Frozen tree comprehensive inventory not established"
+  ]
+}
