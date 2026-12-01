@@ -1,0 +1,21 @@
+{
+  "baseline": "fc5d8e24f2d207e0ea20c5d1fbbe34abde885edd",
+  "historicalFailed": "b93c3a0b5f89732a1d7cb766a782379f4220ace1",
+  "corrective": "4b77830fc4caf0f23f3ca70ecb403cdd266cca37",
+  "run": 46326726290,
+  "isolatedJob": 141547130305,
+  "securityJob": 141547130744,
+  "reportedFindings": 0,
+  "artifact": 15336228311,
+  "artifactStatus": "HTTP404; raw bytes unavailable",
+  "zipDigestFromLog": "14827aa75ef08280108d134628cba327b90eba1069928adaeb31abecec964883",
+  "commonAncestor": "88eb14ebda34958392f4d697e6b19b12c3aa8607",
+  "ahead": 160,
+  "behind": 172,
+  "classification": "R77 P2 H10 U0",
+  "operationalHolds": 89,
+  "recordedPasses": 127,
+  "newTests": 0,
+  "CAP001": "CAD0",
+  "scope": "Historical evidence only; no transfer of acceptance or merge"
+}
