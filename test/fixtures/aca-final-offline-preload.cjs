@@ -29,7 +29,7 @@ net.Socket.prototype.connect = function (...args) {
 
 const listen = net.Server.prototype.listen;
 net.Server.prototype.listen = function (...args) {
-  if (args[0] !== "0") throw Error("FIXTURE_MUST_USE_EPHEMERAL_PORT");
+  if (args[0] !== "0" && args[0] !== 0) throw Error("FIXTURE_MUST_USE_EPHEMERAL_PORT");
   this.once("listening", () => send({ port: this.address().port }));
   return listen.call(this, 0, "127.0.0.1", args[1]);
 };

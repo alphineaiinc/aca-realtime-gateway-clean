@@ -1,0 +1,119 @@
+{
+  "branch": "aca-cm-001-final-infrastructure-recovery",
+  "pr": 228,
+  "start": "9ac211e5e634b580462b0fc2f2d4026a13771842",
+  "tested": "3fd4c700cff57936988fbd1b6c2322162174325d",
+  "files": {
+    ".github/workflows/aca-candidate-codeql.yml": {
+      "startingBlob": "2a1c7681b13807a9ad6e38dba2f259ed142c048c",
+      "testedBlob": "35508dd80da5e62446fb75f27c7c34b88b1f5ae3",
+      "sha256": "56d35815e173536dce3047f8b9c90b0c515872d5082fcaf3313afdad3a41c74e"
+    },
+    "index.js": {
+      "startingBlob": "3daf98b6d9fd5369c80d9468386be92d0193039f",
+      "testedBlob": "bef3812f8d3f6521d7d1cf95a339338c49562ab1",
+      "sha256": "5cedf28733998a59363a46c7da5fe270116ab38a2521516475f706032135cd3f"
+    },
+    "src/config/startup.js": {
+      "startingBlob": null,
+      "testedBlob": "df74645e0aa0cd3ea0c3fbc585d3609464ad77be",
+      "sha256": "2bf40aab90cd49f6fc893e56ae155b017985c14ac2318a06d7feadf776d91792"
+    },
+    "test/fixtures/aca-final-offline-preload.cjs": {
+      "startingBlob": "34d0770bc4ce33d3014b523b6abad656245c09c4",
+      "testedBlob": "9583ccb5842e08a80ffdfd7d709bb71ba94cdb01",
+      "sha256": "1fec9e4821e5633f39943477d0591e3efc24ce6665fdbba17a0b11706787f57a"
+    },
+    "test/startup-configuration.test.js": {
+      "startingBlob": null,
+      "testedBlob": "eb4c8fa2a5fdaf11a82aa11cf24c2fc62abe098e",
+      "sha256": "aa2300830bad67f31d65acc2bde1b8b951bf94cd046a979a4c466fc694ef49c1"
+    }
+  },
+  "receipts": {
+    "mounted-liveness.tap": "2680919af716d6dda2d71f0dd62e495daa6d23cfc31d69fedf8b67398bc7da35",
+    "codeql-log-excerpt.txt": "aad9d4558bfe253407aa7fcaffc10b039ab975f62642e0a4d848e64c9932f860",
+    "codeql-artifact-15527684317.zip": "ecea76213b0a0a94ff7c60cb5f0763bf4099074b9720ea1cc4fd6e17ee5aa2eb",
+    "startup-configuration.tap": "a2841bd0e1de6175e57432918c54dea1131347a96bf7f62805defa9974f3e115",
+    "javascript.sarif": "1a15514166c20bca45bcf4e2bcba6de1af1551c2307cc2ca61276426348773aa",
+    "mounted-liveness-source.txt": "9714e041bbdbf15b5f95fda7a9bbe67a1dd2430f15df485ad9e13b3f4dd5f1db"
+  },
+  "codeql": {
+    "run": 46724904620,
+    "job": 142920071760,
+    "artifact": 15527684317,
+    "status": "completed",
+    "conclusion": "success",
+    "zipBytes": 96278,
+    "zipSHA256": "ecea76213b0a0a94ff7c60cb5f0763bf4099074b9720ea1cc4fd6e17ee5aa2eb",
+    "sarifBytes": 815915,
+    "sarifSHA256": "1a15514166c20bca45bcf4e2bcba6de1af1551c2307cc2ca61276426348773aa",
+    "version": "2.1.0",
+    "runs": 1,
+    "findings": 0,
+    "severityDisposition": {}
+  },
+  "executions": {
+    "historical": 237,
+    "new": 4,
+    "affected": 1,
+    "pass": 5,
+    "fail": 0,
+    "skip": 0,
+    "cumulative": 242
+  },
+  "stories": {
+    "ACA002": "P",
+    "ACA061": "P"
+  },
+  "holds": [
+    "RB08",
+    "RB09",
+    "RB10",
+    "RB12"
+  ],
+  "classification": {
+    "R": 80,
+    "P": 2,
+    "H": 7,
+    "U": 0
+  },
+  "groups": [
+    [
+      4,
+      5
+    ],
+    [
+      11,
+      13
+    ],
+    [
+      16,
+      16
+    ],
+    [
+      12,
+      14
+    ],
+    [
+      12,
+      12
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      11,
+      13
+    ]
+  ],
+  "historicalOverall": 85.67,
+  "restricted": 89.89,
+  "operationalHolds": 89,
+  "CAP001CAD": 0
+}
