@@ -1,0 +1,37 @@
+{
+  "parentEvidence": "dba7f6fb8c7c586572f240e56cdd9b53fd778b1e",
+  "archive": {
+    "name": "ACA-V5-CLEAN.zip",
+    "bytes": 8333,
+    "sha256": "b4f17ee7e9a010d2ddaa6811bd7763c9d54c99a0602f65c65e8444bfcb63fb3c",
+    "reconstructed": true,
+    "crcPass": true,
+    "entries": 11,
+    "expectedNamesAndSizesMatch": true,
+    "pemPrivateKeyMarkersDetected": 0
+  },
+  "script": {
+    "sha256": "f6bf8b0ecad516c01214cd8b9ef893eaf798a2a9022cdd221967a7c92e7a5e8d",
+    "historicalMatch": true
+  },
+  "results": {
+    "sha256": "60d03e96316f7587199414243272f92cd504545ef276708d3356cdd50fac8cbf",
+    "ownerHashMatch": true,
+    "recordedPasses": 6,
+    "recordedFailures": 0
+  },
+  "incident": {
+    "oldKeyDeleted": "owner confirmed, not independently verified",
+    "replacementGenerated": "owner confirmed",
+    "replacementCustody": "unverified"
+  },
+  "limitations": [
+    "Original archive trusted provenance not established",
+    "README states atomic versioned replacement contract hypothetical and not confirmed on Render",
+    "No new tests executed"
+  ],
+  "RB08": "HOLD",
+  "RB10": "HOLD",
+  "RB12": "HOLD",
+  "CAD": 0
+}
