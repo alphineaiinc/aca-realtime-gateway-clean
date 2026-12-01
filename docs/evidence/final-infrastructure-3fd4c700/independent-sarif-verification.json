@@ -1,0 +1,20 @@
+{
+  "source": "3fd4c700cff57936988fbd1b6c2322162174325d",
+  "frozenEvidenceHead": "0a208a2e85397b606f4d59ccdc5c001db81225b2",
+  "artifact": 15527684317,
+  "run": 46724904620,
+  "job": 142920071760,
+  "zipBytes": 96278,
+  "zipSHA256": "ecea76213b0a0a94ff7c60cb5f0763bf4099074b9720ea1cc4fd6e17ee5aa2eb",
+  "rawBytes": 815915,
+  "rawSHA256": "1a15514166c20bca45bcf4e2bcba6de1af1551c2307cc2ca61276426348773aa",
+  "sarifVersion": "2.1.0",
+  "runs": 1,
+  "findings": 0,
+  "method": "Downloaded ZIP independently hashed, extracted javascript.sarif independently hashed and parsed in container",
+  "recordedPasses": 242,
+  "classification": "R80 P2 H7 U0",
+  "operationalHolds": 89,
+  "CAP001": "CAD0",
+  "RB12": "HOLD"
+}
