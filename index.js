@@ -6,7 +6,6 @@ console.log("🧭 __dirname:", __dirname);
 const path = require("path");
 const fs = require("fs");
 const OpenAI = require("openai");
-const { safeRequire } = require("./src/brain/utils/safeRequire");
 const jwt = require("jsonwebtoken");
 
 // ✅ Force-load orchestrator-level .env (absolute path) — MUST BE FIRST
@@ -74,9 +73,7 @@ try {
 // ---------------------------------------------------------------------------
 // ✅ Story 12.x — Robust session memory wiring (prevents startup crashes)
 // ---------------------------------------------------------------------------
-const memA = safeRequire("./src/brain/memory/sessionMemory", "memory/sessionMemory") || {};
-const memB = safeRequire("./src/brain/utils/sessionMemory", "utils/sessionMemory") || {};
-const mem = Object.keys(memA).length ? memA : memB;
+const mem = require("./src/brain/memory/sessionMemory");
 
 // Normalize function names across variants (ONLY accept real functions to prevent TypeError)
 const loadSession =
@@ -105,11 +102,7 @@ const pruneExpired =
 const markRecovery = mem.markRecovery || global.markRecovery || null;
 // ---------------------------------------------------------------------------
 
-const rm = safeRequire("./src/monitor/resilienceMetrics", "resilienceMetrics") || {};
-const { observeHttpRetry } = rm;
-// Ensure /monitor/resilience never crashes if metrics module is absent
-const getMetricsText =
-  typeof rm.getMetricsText === "function" ? rm.getMetricsText : () => "";
+const { getMetricsText } = require("./src/monitor/resilienceMetrics");
 
 // ✅ Story 12.7 — Session memory store (tenant/session isolated) + TTL pruning
 let memory = null;
