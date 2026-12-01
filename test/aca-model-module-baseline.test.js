@@ -22,7 +22,11 @@ test("actual extractor structured response and abort options",async()=>{
 });
 test("actual composer structured response",async()=>assert.equal(await load("workflowReplyComposer",async()=>response('{"reply_text":"Which date?"}')).composeReply(fixture),"Which date?"));
 test("baseline extractor malformed response preserves intent",async()=>assert.equal((await load("workflowExtractor",async()=>response("invalid")).extractWorkflowTurn(fixture)).intent,"existing"));
-test("baseline composer malformed response exposes raw text",async()=>assert.equal(await load("workflowReplyComposer",async()=>response("invalid")).composeReply(fixture),"invalid"));
-test("baseline extractor accepts truncated response",async()=>assert.equal((await load("workflowExtractor",async()=>response('{"intent":"synthetic"}',"length")).extractWorkflowTurn(fixture)).intent,"synthetic"));
-test("baseline composer accepts refusal content",async()=>assert.equal(await load("workflowReplyComposer",async()=>response('{"reply_text":"synthetic"}',"stop","refused")).composeReply(fixture),"synthetic"));
+test("corrected composer malformed response uses safe fallback",async()=>assert.equal(await load("workflowReplyComposer",async()=>response("invalid")).composeReply(fixture),"Sorry — could you repeat that?"));
+test("corrected extractor rejects truncated response",async()=>assert.equal((await load("workflowExtractor",async()=>response('{"intent":"synthetic"}',"length")).extractWorkflowTurn(fixture)).intent,"existing"));
+test("corrected composer rejects refusal content",async()=>assert.equal(await load("workflowReplyComposer",async()=>response('{"reply_text":"synthetic"}',"stop","refused")).composeReply(fixture),"Sorry — could you repeat that?"));
 for(const [name,method] of [["workflowExtractor","extractWorkflowTurn"],["workflowReplyComposer","composeReply"]])test(name+" propagates synthetic abort",async()=>{const controller=new AbortController();controller.abort();await assert.rejects(load(name,async(req,opt)=>{assert.equal(opt.signal.aborted,true);throw Error("ABORT");})[method]({...fixture,signal:controller.signal}),/ABORT/);});
+
+test("corrected extractor rejects refusal",async()=>assert.equal((await load("workflowExtractor",async()=>response('{"intent":"synthetic"}',"stop","refused")).extractWorkflowTurn(fixture)).intent,"existing"));
+test("corrected composer rejects truncation",async()=>assert.equal(await load("workflowReplyComposer",async()=>response('{"reply_text":"synthetic"}',"length")).composeReply(fixture),"Sorry — could you repeat that?"));
+test("corrected composer rejects nonstring reply",async()=>assert.equal(await load("workflowReplyComposer",async()=>response('{"reply_text":42}')).composeReply(fixture),"Sorry — could you repeat that?"));
