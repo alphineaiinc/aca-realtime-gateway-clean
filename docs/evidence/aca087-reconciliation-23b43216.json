@@ -1,0 +1,24 @@
+{
+  "testedCandidate": "23b43216170dff45acd67f92d097acbb4575253d",
+  "sourceBlob": "d3b68ce951faf848ce90e7ef954033e5865cf344",
+  "testBlob": "b05c7916f6c8b05fd42e3d10b1ae31edb657b8a7",
+  "node": "22.16.0",
+  "tapCommit": "0dcff45a3cf764061136020fd53c9ca46d802709",
+  "tapSHA256": "74eefa7b551d94d1528e359b4c744f2aa0dee10b0f50c330cd7832ee3c8ffe78",
+  "pass": 3,
+  "fail": 0,
+  "skip": 0,
+  "scope": "Synthetic Ed25519 and simulated database adapter; exact local Git blob hashes matched; not native PostgreSQL",
+  "priorRecorded": 89,
+  "totalRecorded": 92,
+  "nativePostgres": "not executed",
+  "successorCodeQL": "not executed",
+  "classification": "R76 P3 H10 U0",
+  "CAP001": "CAD0",
+  "holds": [
+    "RB08",
+    "RB10",
+    "RB12",
+    "ACA087 operational"
+  ]
+}
