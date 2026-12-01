@@ -1,0 +1,29 @@
+{
+  "provenance": "Owner-supplied PowerShell terminal transcript; raw TAP bytes not independently received or hashed",
+  "checkout": "e26eeafeacefc492ea7a28d94fe2804249a6cb58",
+  "scriptChecks": {
+    "ttsBlob": "aabe89a2d78fd639a901ce8f1cbc8c29e277ace0",
+    "testBlob": "7de987568f40e49f4a21c9f926edc39547dced21",
+    "disposition": "Script inspected; transcript reached tests after fail-closed identity checks"
+  },
+  "node": "v22.19.0",
+  "results": [
+    {
+      "name": "openai pre-abort prevents request",
+      "pass": true,
+      "duration_ms": 14.8441
+    },
+    {
+      "name": "elevenlabs pre-abort prevents request",
+      "pass": true,
+      "duration_ms": 3.3156
+    }
+  ],
+  "tests": 2,
+  "pass": 2,
+  "fail": 0,
+  "skipped": 0,
+  "duration_ms": 580.0833,
+  "reportedTapSha256": "A25E3E906FAA9BAB4819DDA517DB2417469B73DE4EF2759020F8E0E031B2CEE7",
+  "inFlightCancellation": "pending"
+}
