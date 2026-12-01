@@ -600,6 +600,7 @@ async function synthesizeWithElevenLabs(text, langCode = "en-US", options = {}) 
 
     options.signal?.throwIfAborted();
     const finalBuffer = Buffer.from(response.data);
+    if (!finalBuffer.length) throw new Error("ElevenLabs TTS returned empty audio buffer");
 
     console.log("📦 [tts:elevenlabs] returning audio buffer", {
       bytes: finalBuffer.length,
