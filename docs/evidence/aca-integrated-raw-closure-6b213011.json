@@ -1,0 +1,46 @@
+{
+  "runtimeBaseline": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+  "testCommit": "6b213011b3eb1b69e56b120f3b66bb9ef7eba38a",
+  "testBlob": "9659c2d743b77b1cf058794edf1b7a359ff6be2d",
+  "previousReceipt": "f6bc2a67a40d4812419a234806af01fa212b7317",
+  "archive": {
+    "bytes": 5338,
+    "sha256": "7a78483013eab4beecea86ac8db241980556169fa709e5ed780140f9e7de09b5",
+    "entries": 12,
+    "crcValid": true
+  },
+  "startup": {
+    "bytes": 4422,
+    "sha256": "6d2c4bb57831d3b9ae8d7dffde86de88ef138055274c44193fe7c8bf3ffbf157",
+    "pass": 8,
+    "fail": 0,
+    "skip": 0,
+    "cancelled": 0,
+    "exit": 0
+  },
+  "modelVoice": {
+    "bytes": 38698,
+    "sha256": "8b51972f6dbca9cac8bd64e96a509d35d26a40f45ca6da125f4130ac5dfc23da",
+    "pass": 5,
+    "fail": 0,
+    "skip": 0,
+    "cancelled": 0,
+    "exit": 0
+  },
+  "rollback": "fc9de7b338678826d00e26cb091069c24124a3f8",
+  "sarifReceipt": "b2319f0a28a54320fc9e20600ad356d04d08825a",
+  "sarifHashReportedInArchive": "10324EF5A4D2B1D9777D316D36764035C5013029B61643E384ED16AF6E297390",
+  "limitations": [
+    "Raw ZIP contents independently inspected; execution itself owner-hosted",
+    "Scan provenance file reports clean checkout and five archive matches, not independently acquired original scanner database",
+    "No live providers, hosted rollback or global certification established"
+  ],
+  "nativePassesRetained": 27,
+  "custodyTestsRetained": 38,
+  "holds": [
+    "RB08",
+    "RB10",
+    "RB12"
+  ],
+  "CAP001": "CAD0"
+}
