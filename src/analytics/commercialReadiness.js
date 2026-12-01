@@ -27,6 +27,7 @@ async function getCommercialReadiness(pool, tenantId, month, rawConfig) {
   if (costs === undefined && subscription === undefined) throw Error("INVALID_COMMERCIAL_TERMS");
   const result = { month, currency: "USD", operatingCosts: null, subscription: null };
   if (subscription !== undefined) {
+    if (!subscription || typeof subscription !== "object" || Array.isArray(subscription)) throw Error("INVALID_COMMERCIAL_TERMS");
     const { monthlyCents, status, approvalRef } = subscription;
     if (!(status === "proposed" && approvalRef === undefined) &&
         !(status === "owner_approved" && typeof approvalRef === "string" && /^[a-zA-Z0-9/_-]{1,100}$/.test(approvalRef))) {
@@ -37,6 +38,7 @@ async function getCommercialReadiness(pool, tenantId, month, rawConfig) {
       status: status === "owner_approved" ? "approval_unverified" : status, ...(approvalRef ? { approvalRef } : {}) };
   }
   if (costs !== undefined) {
+    if (!costs || typeof costs !== "object" || Array.isArray(costs)) throw Error("INVALID_COMMERCIAL_TERMS");
     const units = [["voice_seconds", costs.voiceSecondMicros], ["ai_tokens", costs.aiTokenMicros]];
     const rates = units.map(([unit, rate]) => [unit, unsigned(rate)]);
     const usage = await summarizeUsage(pool, { tenantId, ...period });
@@ -54,4 +56,55 @@ async function getCommercialReadiness(pool, tenantId, month, rawConfig) {
   return result;
 }
 
-module.exports = { getCommercialReadiness, parseMonth };
+// Internal offline reporting only. Evidence comes from existing persisted interfaces.
+async function measureExpansionReadiness(pool, { tenantId, country, month, rawConfig, env = {} }) {
+  if (!Number.isSafeInteger(tenantId) || tenantId <= 0) throw Error("INVALID_TENANT");
+  if (typeof country !== "string" || !/^[A-Z]{2}$/.test(country)) throw Error("INVALID_COUNTRY");
+  if (!parseMonth(month)) throw Error("INVALID_PERIOD");
+
+  const { rows } = await pool.query("SELECT region, preferred_lang FROM public.master_tenants WHERE id=$1", [tenantId]);
+  if (rows.length !== 1 || rows[0].region !== country) return null;
+
+  const { classifyVoiceLocale } = require("../voice/voiceLocale");
+  const voice = classifyVoiceLocale(rows[0].preferred_lang);
+  let pilot;
+  try {
+    pilot = await require("../security/pilotReadiness").status(pool.query.bind(pool), tenantId, env);
+  } catch (error) {
+    if (error.readinessCode !== "pilot_storage_unavailable") throw error;
+  }
+  let costs;
+  try {
+    costs = (await getCommercialReadiness(pool, tenantId, month, rawConfig))?.operatingCosts;
+  } catch (error) {
+    if (!(error instanceof SyntaxError) && !/^INVALID_COMMERCIAL_|^INVALID_APPROVAL_STATUS$/.test(error.message)) throw error;
+  }
+
+  const hasMeteredUsage = costs?.lines.some(line => line.quantity !== "0");
+  return {
+    country, month,
+    evidence: {
+      marketEvaluation: "unknown",
+      providerEligibility: "unknown",
+      numberOwnership: "unknown",
+      carrierAuthentication: "unknown",
+      tenantIsolation: "unknown",
+      languageCapability: voice.recognition && voice.synthesis ? "configured" :
+        voice.evaluationOnly ? "evaluation_only" : "unknown",
+      workflowBehavior: pilot?.status === "verified" && !pilot.verificationStale ? "configuration_verified" : "unknown",
+      securityVerification: "unknown",
+      legalPrivacyApproval: "unknown",
+      operatingEconomics: hasMeteredUsage ? "metered_subtotal_only" : "unknown",
+      paymentSettlement: "unknown",
+      pilotPerformance: "unknown",
+      operationalSupport: "unknown",
+    },
+    pilotConfiguration: pilot?.status ?? "unknown",
+    meteredSubtotalMicros: hasMeteredUsage ? costs.totalMicros : null,
+    totalOperatingCostMicros: null,
+    dispatchAuthority: "not_authorized",
+    operationalAcceptance: "hold",
+  };
+}
+
+module.exports = { getCommercialReadiness, measureExpansionReadiness, parseMonth };

@@ -10,7 +10,8 @@ function createCarrierMediaAdmission({authenticate,lookupBinding,store}){
  async function verified(input){
   const identity=await authenticate(input);
   if(!identity)return null;
-  const key=carrierCallIdentity(identity);
+  let key;
+  try { key=carrierCallIdentity(identity); } catch { return null; }
   const binding=await lookupBinding({carrier:identity.carrier,accountId:identity.accountId,calledNumber:identity.calledNumber});
   if(binding?.active!==true||!Number.isSafeInteger(binding.tenantId)||binding.tenantId<=0)return null;
   return {key,tenantId:binding.tenantId,carrier:identity.carrier,accountId:identity.accountId,calledNumber:identity.calledNumber};
