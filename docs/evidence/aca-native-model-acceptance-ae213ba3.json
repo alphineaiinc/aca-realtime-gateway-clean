@@ -1,0 +1,32 @@
+{
+  "testedCommit": "ae213ba32e99fadbef36f0184a368fc7bce413ac",
+  "priorReconciliation": "10586a8dcf9cb9134de18a3099d673eb1d31ad24",
+  "evidence": [
+    {
+      "file": "model-provenance.tap",
+      "bytes": 5686,
+      "sha256": "28b9e567178d54e69853e198fbcac01a74e5ee1211417e2ab4078cecb6ee9e1b",
+      "matchesOwnerTerminal": true
+    },
+    {
+      "file": "node-version.txt",
+      "bytes": 22,
+      "sha256": "d0b7bbb83a0417fe1c42304d380a26bc33744af883fdd138be0a1bd482bdd5f1",
+      "version": "v22.19.0"
+    }
+  ],
+  "results": {
+    "workflow": 11,
+    "brain": 6,
+    "language": 4,
+    "pass": 21,
+    "fail": 0,
+    "skip": 0,
+    "cancelled": 0,
+    "durationMs": 434.8157,
+    "priorTts": 6,
+    "combined": 27
+  },
+  "method": "Owner Windows execution transcript and independently hashed uploaded TAP and version files; synthetic provider tests, not independent rerun. Historical baseline provenance remains separate.",
+  "disposition": "Planned native regression cases PASS; exhaustive semantic inventory, live provider compatibility, frozen runtime integration and operational acceptance not established. Original89 unchanged; RB08 HOLD; CAP001 CAD0."
+}
