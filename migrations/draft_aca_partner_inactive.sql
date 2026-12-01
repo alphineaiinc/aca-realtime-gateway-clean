@@ -22,4 +22,7 @@ CREATE TABLE public.aca_partner_inactive_registrations (
  status text NOT NULL DEFAULT 'inactive' CHECK (status = 'inactive')
 );
 REVOKE ALL ON public.aca_partner_owner_approvals, public.aca_partner_inactive_registrations FROM PUBLIC;
+-- No role creation or provisioning: deployment must explicitly bind a dedicated role.
+-- Column-level grants are intentionally not applied by this draft migration.
+REVOKE ALL ON SEQUENCE public.aca_partner_inactive_registrations_registration_id_seq FROM PUBLIC;
 COMMIT;
