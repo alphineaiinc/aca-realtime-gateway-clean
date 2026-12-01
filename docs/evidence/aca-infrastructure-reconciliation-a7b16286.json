@@ -1,0 +1,55 @@
+{
+  "nativeAcceptance": "a7b16286883fac8ea9769853b630e1b3ddf93bb2",
+  "frozen": "fc9de7b338678826d00e26cb091069c24124a3f8",
+  "comparison": {
+    "ahead": 24,
+    "behind": 0,
+    "runtimeChanges": [
+      "index.js",
+      "src/routes/brain.js",
+      "src/voice/workflowExtractor.js",
+      "src/voice/workflowReplyComposer.js",
+      "tts.js"
+    ],
+    "disposition": "successor evidence not transferable to frozen runtime"
+  },
+  "neon": {
+    "project": "orange-block-96711595",
+    "endpoint": "ep-cool-heart-bcycvy8e",
+    "state": "idle",
+    "poolerEnabled": false,
+    "passwordlessAccess": true,
+    "newRelevantGmailReplies": 0,
+    "discord": "not accessible",
+    "RB08": "HOLD"
+  },
+  "render": {
+    "service": "srv-dc2ffvm8bjmc73fhn8j0",
+    "autoDeploy": false,
+    "previews": false,
+    "build": "npm ci --ignore-scripts --no-audit --no-fund",
+    "healthCheckPath": "",
+    "startup": "regenerates JWT and Stripe secrets",
+    "live": {
+      "id": "dep-dc3r1dm1egvs73egdb9g",
+      "sha": "7b312775ac3436f00e116cb4eb21594da4c2d1de"
+    },
+    "historical": [
+      {
+        "id": "dep-dc3mhk6q1p3s73blq3s0",
+        "sha": "2813610fa4df452b46e0297542f32824b1a911e5"
+      },
+      {
+        "id": "dep-dc3m346q1p3s73bkfg7g",
+        "sha": "9a05efd3354475d17128b5d44fe4005c37993eff"
+      }
+    ],
+    "rollback": "references only; restoration not tested",
+    "RB09": "HOLD"
+  },
+  "custody": "DPAPI evidence retained; V5 archive provenance unresolved, no credential access",
+  "nativePasses": 27,
+  "spendCAD": 0,
+  "mutations": "evidence only",
+  "original89": "unchanged"
+}
