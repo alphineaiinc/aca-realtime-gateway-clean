@@ -1,0 +1,76 @@
+{
+  "runtime": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+  "testCommit": "6b213011b3eb1b69e56b120f3b66bb9ef7eba38a",
+  "provenance": "Owner terminal transcript independently inspected; evidence ZIP not supplied",
+  "transcriptSHA256": "0ddf0a77208d1fff037d2b044bfb0282b203acba0cb1dd7a4091eebc36bc5371",
+  "transcriptBytes": 21298,
+  "tests": {
+    "pass": 5,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "durationMs": 2699.208423
+  },
+  "priorStartup": {
+    "ownerScriptReportedFiveHashesMatch": true,
+    "pass": 8,
+    "rawBytesPending": true
+  },
+  "scan": {
+    "ownerReportedCleanCheckout": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+    "ownerReportedArchiveMatches": [
+      "index.js",
+      "tts.js",
+      "src/routes/brain.js",
+      "src/voice/workflowExtractor.js",
+      "src/voice/workflowReplyComposer.js"
+    ],
+    "independentlyReverifiedSarifSHA256": "10324ef5a4d2b1d9777d316d36764035c5013029b61643e384ed16af6e297390",
+    "bytes": 280081,
+    "results": 0
+  },
+  "comparison": {
+    "repository_full_name": "alphineaiinc/aca-realtime-gateway-clean",
+    "base": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+    "head": "6b213011b3eb1b69e56b120f3b66bb9ef7eba38a",
+    "status": "ahead",
+    "ahead_by": 1,
+    "behind_by": 0,
+    "total_commits": 1,
+    "too_large": null,
+    "base_commit": {
+      "sha": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+      "url": "https://api.github.com/repos/alphineaiinc/aca-realtime-gateway-clean/commits/83d5395b57343ca2dff0a74a911cda17069a81a0",
+      "html_url": "https://github.com/alphineaiinc/aca-realtime-gateway-clean/commit/83d5395b57343ca2dff0a74a911cda17069a81a0"
+    },
+    "merge_base_commit": {
+      "sha": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+      "url": "https://api.github.com/repos/alphineaiinc/aca-realtime-gateway-clean/commits/83d5395b57343ca2dff0a74a911cda17069a81a0",
+      "html_url": "https://github.com/alphineaiinc/aca-realtime-gateway-clean/commit/83d5395b57343ca2dff0a74a911cda17069a81a0"
+    },
+    "files": [
+      {
+        "filename": "test/aca-integrated-model-voice.test.js",
+        "status": "added",
+        "additions": 153,
+        "deletions": 0,
+        "changes": 153,
+        "previous_filename": null
+      }
+    ]
+  },
+  "retained": {
+    "native": 27,
+    "custody": 38
+  },
+  "limitations": [
+    "Raw startup and model voice TAP files and archive bytes not independently supplied",
+    "Synthetic providers and routing fixture, legacy callback extracted, no live carrier qualification"
+  ],
+  "holds": [
+    "RB08",
+    "RB10",
+    "RB12"
+  ],
+  "CAP001": "CAD0"
+}
