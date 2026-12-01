@@ -194,10 +194,12 @@ async function composeReply({
     ],
   }, signal ? { signal, maxRetries: 0 } : undefined);
 
-  const raw = response?.choices?.[0]?.message?.content || "";
-  const parsed = safeParseJSON(raw);
+  const choice = response?.choices?.[0];
+  const raw = choice?.finish_reason === "stop" && !choice.message?.refusal
+    ? choice.message?.content : null;
+  const parsed = typeof raw === "string" ? safeParseJSON(raw) : null;
 
-  let replyText = parsed?.reply_text || raw;
+  let replyText = typeof parsed?.reply_text === "string" ? parsed.reply_text : "";
   replyText = normalizeText(replyText);
 
   if (!replyText || typeof replyText !== "string") {
