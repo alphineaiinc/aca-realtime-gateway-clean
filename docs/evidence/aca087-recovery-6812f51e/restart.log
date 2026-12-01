@@ -1,0 +1,20 @@
+before: 2026-12-01 10:20:26.42743-05
+waiting for server to shut down.... done
+server stopped
+waiting for server to start.... done
+server started
+after: 2026-12-01 10:25:33.162053-05
+SET
+psql:../restart-check.sql:12: ERROR:  duplicate key value violates unique constraint "aca_partner_inactive_registrations_tenant_id_key"
+DETAIL:  Key (tenant_id)=(113) already exists.
+CONTEXT:  SQL statement "INSERT INTO public.aca_partner_inactive_registrations AS r
+  (tenant_id, subject_email, partner_kind, agreement_version, agreement_digest, grant_id, accepted_at)
+ VALUES (p_tenant, p_subject, p_kind, p_version, p_agreement_digest, p_grant, checked_at)
+ RETURNING r.*"
+PL/pgSQL function public.aca087_register_inactive(text,integer,text,text,text,text,text,bigint,bigint) line 37 at SQL statement
+RESET
+ duplicate_rejected | consumption_rolled_back | one_durable_registration 
+--------------------+-------------------------+--------------------------
+                  1 |                       1 |                        1
+(1 row)
+
