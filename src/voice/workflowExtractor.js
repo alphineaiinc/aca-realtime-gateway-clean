@@ -63,6 +63,7 @@ function buildConversationTranscript(recentTurns = []) {
 function buildExtractorPrompt({
   clusterId,
   clusterSchema,
+  locale,
   session,
   utterance,
   recentTurns,
@@ -99,6 +100,7 @@ function buildExtractorPrompt({
       content: JSON.stringify({
         task: "Extract cluster-aware intent and slot updates from the latest caller utterance using full conversation context.",
         cluster_id: clusterId,
+        locale,
         allowed_intents: buildIntentCatalog(clusterSchema),
         slot_definitions: safeObject(clusterSchema.slot_definitions),
         session: {
@@ -171,6 +173,7 @@ function normalizeExtractionResult(raw, session = {}) {
 async function extractWorkflowTurn({
   clusterId,
   clusterSchema,
+  locale,
   session,
   utterance,
   recentTurns = [],
@@ -184,6 +187,7 @@ async function extractWorkflowTurn({
   const messages = buildExtractorPrompt({
     clusterId,
     clusterSchema,
+    locale,
     session,
     utterance: String(utterance).trim(),
     recentTurns,

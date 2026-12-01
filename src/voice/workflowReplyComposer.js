@@ -120,6 +120,7 @@ function buildConfirmationText(confirmationSlots = {}) {
 
 async function composeReply({
   clusterSchema,
+  locale,
   session,
   workflowState,
   utterance,
@@ -173,6 +174,7 @@ async function composeReply({
         role: "user",
         content: JSON.stringify({
           cluster_id: clusterSchema.cluster_id,
+          locale,
           intent,
           workflow_status: workflowStatus,
           slots,

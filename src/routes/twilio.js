@@ -81,6 +81,7 @@ const PHONE_CAPTURE_STALL_MS = Number(process.env.PHONE_CAPTURE_STALL_MS || 2500
 const VOICE_PLAYBACK_PADDING_MS = Number(process.env.VOICE_PLAYBACK_PADDING_MS || 250);
 const TWILIO_MULAW_BYTES_PER_SEC = 8000;
 
+
 let getTenantVoiceProfile = async () => null;
 try {
   ({ getTenantVoiceProfile } = require("../brain/utils/voiceProfileLoader"));
@@ -1675,29 +1676,13 @@ if (!safeReply) {
         );
 
         try {
-          if (getTenantVoiceProfile) {
-            const profile = await getTenantVoiceProfile(tenantId, tenantLangCode);
-            if (profile && profile.lang_code) {
-              if (require("../voice/voiceLocale").isEvaluationOnlyVoiceLocale(profile.lang_code)) {
-                guard.fail(1008, "Voice locale unavailable");
-                return;
-              }
-              tenantLangCode = profile.lang_code;
-              console.log("🌍 [twilio] Using tenant voice language:", {
-                tenantId,
-                language_code: tenantLangCode,
-              });
-            } else {
-              console.log(
-                "🌍 [twilio] No tenant-specific language_code found, using default en-US."
-              );
-            }
+          const profile = await getTenantVoiceProfile(tenantId, tenantLangCode);
+          if (profile?.lang_code !== undefined && profile.lang_code !== tenantLangCode) {
+            guard.fail(1008, "Voice locale unavailable");
+            return;
           }
-        } catch (e) {
-          console.warn(
-            `⚠️ [twilio] Failed to load tenant voice profile for tenant=${tenantId}:`,
-            e.message
-          );
+        } catch {
+          console.warn("Voice profile lookup unavailable");
         }
 if (guard.closed || ws.readyState !== WebSocket.OPEN) return;
 if (ws.__sttStream) {

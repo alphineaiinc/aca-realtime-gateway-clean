@@ -80,9 +80,10 @@ try {
 // ------------------------------------------------------
 // Provider + OpenAI client
 // ------------------------------------------------------
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+let openai;
+function getOpenAIClient() {
+  return openai ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+}
 
 const DEFAULT_TTS_PROVIDER = String(process.env.TTS_PROVIDER || "openai")
   .trim()
@@ -454,7 +455,7 @@ async function synthesizeWithOpenAI(text, langCode = "en-US", options = {}) {
   });
 
   try {
-    const response = await openai.audio.speech.create(
+    const response = await getOpenAIClient().audio.speech.create(
       {
         model,
         voice,
@@ -622,9 +623,7 @@ async function synthesizeWithElevenLabs(text, langCode = "en-US", options = {}) 
  * Existing public interface preserved.
  */
 async function synthesizeSpeech(text, langCode = "en-US", options = {}) {
-  if (require("./src/voice/voiceLocale").isEvaluationOnlyVoiceLocale(langCode)) {
-    throw new Error("VOICE_LOCALE_UNVERIFIED");
-  }
+  langCode = require("./src/voice/voiceLocale").requireVoiceCapability(langCode, "synthesis");
   console.log("🎯 [tts] synthesizeSpeech ENTER", {
     file: __filename,
     provider: DEFAULT_TTS_PROVIDER,
