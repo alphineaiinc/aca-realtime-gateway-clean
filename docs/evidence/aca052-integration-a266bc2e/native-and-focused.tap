@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: durable multi-turn confirmation and tenant-bound replies
+    # Subtest: malformed, unsupported, oversized and unauthorized signed ingress
+    ok 1 - malformed, unsupported, oversized and unauthorized signed ingress
+      ---
+      duration_ms: 7.041723
+      type: 'test'
+      ...
+    # Subtest: vector dimension or database failure rolls back pending evaluation
+    ok 2 - vector dimension or database failure rolls back pending evaluation
+      ---
+      duration_ms: 11.004697
+      type: 'test'
+      ...
+    # Subtest: confirmation belongs to the persisted workflow revision
+    ok 3 - confirmation belongs to the persisted workflow revision
+      ---
+      duration_ms: 15.059545
+      type: 'test'
+      ...
+    # Subtest: evaluation records cannot enqueue notification or booking work
+    ok 4 - evaluation records cannot enqueue notification or booking work
+      ---
+      duration_ms: 1.393499
+      type: 'test'
+      ...
+    1..4
+ok 1 - durable multi-turn confirmation and tenant-bound replies
+  ---
+  duration_ms: 424.22782
+  type: 'test'
+  ...
+# {"postgres":"17.12 (Debian 17.12-0+deb13u1)","pgvector":"0.8.0","node":"v24.22.3"}
+# Independent conversation sessions: 3479, 3480
+# Subtest: actual mounted staff routes authenticate and rate limit before database work
+    # Subtest: new middleware rejects expired, wrong-purpose and mismatched identities
+    ok 1 - new middleware rejects expired, wrong-purpose and mismatched identities
+      ---
+      duration_ms: 7.901812
+      type: 'test'
+      ...
+    # Subtest: same-tenant overview and caller override rejection
+    ok 2 - same-tenant overview and caller override rejection
+      ---
+      duration_ms: 19.475648
+      type: 'test'
+      ...
+    # Subtest: role privileges and foreign keys preserve ACA087 and tenant authority
+    ok 3 - role privileges and foreign keys preserve ACA087 and tenant authority
+      ---
+      duration_ms: 34.051427
+      type: 'test'
+      ...
+    1..3
+ok 2 - actual mounted staff routes authenticate and rate limit before database work
+  ---
+  duration_ms: 481.504808
+  type: 'test'
+  ...
+# {"postgres":"17.12 (Debian 17.12-0+deb13u1)","pgvector":"0.8.0","node":"v24.22.3"}
+# {"acl":{"leaked":0},"privileges":{"unrelated":false,"staff_inbound_write":false,"unrelated_execute":false,"inherited":false}}
+# Subtest: shared retrieval binds verified tenant, finite vector and bounded limit
+ok 3 - shared retrieval binds verified tenant, finite vector and bounded limit
+  ---
+  duration_ms: 1.6686
+  type: 'test'
+  ...
+1..3
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1296.381704
