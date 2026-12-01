@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-01",
+  "source": "6812f51e1a8dab7b6043bc2df502035fc291b01d",
+  "priorEvidence": "8da2bfa89e03f2873a9c675bbd028cbde9dc4b98",
+  "render": {
+    "service": "srv-dc2ffvm8bjmc73fhn8j0",
+    "deployment": "dep-dc3r1dm1egvs73egdb9g",
+    "deployedSHA": "7b312775ac3436f00e116cb4eb21594da4c2d1de",
+    "status": "live (management API only)",
+    "plan": "free",
+    "autoDeploy": "off",
+    "previews": "off",
+    "healthCheckPath": "",
+    "startupSigningSecrets": "random at startup",
+    "applicationReachability": "not tested",
+    "ACA002": "P"
+  },
+  "neon": {
+    "project": "orange-block-96711595",
+    "branch": "br-shy-star-bc8xtsh6",
+    "endpoint": "ep-cool-heart-bcycvy8e",
+    "state": "idle",
+    "database": "aca_product_staging",
+    "owner": "aca_staging_owner",
+    "passwordlessAccessSetting": true,
+    "nonLoginRoles": 8,
+    "passwordAuthenticatedRoles": 1,
+    "systemDatabaseEffectiveConnect": "unverified",
+    "providerResponse": "no substantive response located in bounded Gmail search",
+    "RB08": "HOLD"
+  },
+  "custody": {
+    "ACA061": "P",
+    "RB10": "HOLD",
+    "windows": "deferred",
+    "secretValues": "not recorded",
+    "protectedReplacementCustody": "unverified"
+  },
+  "RB12": "HOLD",
+  "classification": "R77 P2 H10 U0",
+  "operationalHolds": 89,
+  "recordedPasses": 127,
+  "newTests": 0,
+  "CAP001": "CAD0",
+  "actions": "management metadata reads only; no SQL, no application calls, no provisioning, no credential changes"
+}

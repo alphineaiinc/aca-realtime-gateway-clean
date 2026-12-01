@@ -1,0 +1,5 @@
+analyze	Record exact candidate	2026-12-01T15:24:03.4921227Z 6812f51e1a8dab7b6043bc2df502035fc291b01d
+analyze	Run github/codeql-action/init@v4	2026-12-01T15:24:20.7149760Z Using CodeQL CLI version 2.27.6 sourced from https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.6/codeql-bundle-javascript-linux64.tar.zst .
+analyze	Summarize findings without source snippets	2026-12-01T15:25:17.2612769Z Total findings: 0
+analyze	Run actions/upload-artifact@v4	2026-12-01T15:25:17.9614939Z SHA256 digest of uploaded artifact zip is 267a88a8e38d1c667a8dd19b910f29b87de7975b176c08ba4539b8e3fd61d103
+analyze	Run actions/upload-artifact@v4	2026-12-01T15:25:18.3407644Z Artifact aca-candidate-codeql-sarif.zip successfully finalized. Artifact ID 15505690413

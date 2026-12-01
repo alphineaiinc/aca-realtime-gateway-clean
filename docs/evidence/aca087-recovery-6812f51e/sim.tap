@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: ambiguous commit: confirmed
+ok 1 - ambiguous commit: confirmed
+  ---
+  duration_ms: 5.80558
+  type: 'test'
+  ...
+# Subtest: ambiguous commit: absent
+ok 2 - ambiguous commit: absent
+  ---
+  duration_ms: 1.141995
+  type: 'test'
+  ...
+# Subtest: ambiguous commit: unavailable
+ok 3 - ambiguous commit: unavailable
+  ---
+  duration_ms: 0.783404
+  type: 'test'
+  ...
+# Subtest: ambiguous commit: mismatch
+ok 4 - ambiguous commit: mismatch
+  ---
+  duration_ms: 0.661088
+  type: 'test'
+  ...
+# Subtest: ambiguous commit: timeout
+ok 5 - ambiguous commit: timeout
+  ---
+  duration_ms: 2003.136648
+  type: 'test'
+  ...
+# Subtest: signed owner approval plus explicit digest acceptance creates inactive record atomically
+ok 6 - signed owner approval plus explicit digest acceptance creates inactive record atomically
+  ---
+  duration_ms: 8.487972
+  type: 'test'
+  ...
+# Subtest: foreign tenant denied before DB
+ok 7 - foreign tenant denied before DB
+  ---
+  duration_ms: 1.06624
+  type: 'test'
+  ...
+# Subtest: foreign identity denied before DB
+ok 8 - foreign identity denied before DB
+  ---
+  duration_ms: 1.276068
+  type: 'test'
+  ...
+# Subtest: tampered grant denied before DB
+ok 9 - tampered grant denied before DB
+  ---
+  duration_ms: 1.199762
+  type: 'test'
+  ...
+# Subtest: invalid signature denied before DB
+ok 10 - invalid signature denied before DB
+  ---
+  duration_ms: 0.696111
+  type: 'test'
+  ...
+# Subtest: wrong agreement denied before DB
+ok 11 - wrong agreement denied before DB
+  ---
+  duration_ms: 4.357251
+  type: 'test'
+  ...
+# Subtest: no explicit consent denied before DB
+ok 12 - no explicit consent denied before DB
+  ---
+  duration_ms: 0.506756
+  type: 'test'
+  ...
+# Subtest: inactive identity rolls back
+ok 13 - inactive identity rolls back
+  ---
+  duration_ms: 2.396991
+  type: 'test'
+  ...
+# Subtest: revoked or consumed approval rolls back
+ok 14 - revoked or consumed approval rolls back
+  ---
+  duration_ms: 1.870726
+  type: 'test'
+  ...
+# Subtest: expired authority rolls back
+ok 15 - expired authority rolls back
+  ---
+  duration_ms: 1.15231
+  type: 'test'
+  ...
+# Subtest: duplicate registration rolls back
+ok 16 - duplicate registration rolls back
+  ---
+  duration_ms: 0.948883
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2187.44599
