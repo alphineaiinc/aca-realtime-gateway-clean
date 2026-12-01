@@ -1,0 +1,47 @@
+{
+  "baseline": "daa7b8a2c6f8556c6a01d1add9e77416fa4cb29e",
+  "corrected": "3016d27ba7b6af0be44f120f49586cc519f82ec3",
+  "method": "Direct isolated JavaScript execution with synthetic provider dependencies and minimal Uint8Array buffer adapter; MP3 baseline only, no native PCM acceptance",
+  "baselineResults": [
+    [
+      "default",
+      "openai",
+      3
+    ],
+    [
+      "explicit",
+      "elevenlabs",
+      3
+    ],
+    [
+      "empty",
+      "elevenlabs",
+      0
+    ],
+    [
+      "empty",
+      "openai",
+      "TTS_PROVIDER_ERROR"
+    ],
+    [
+      "failure",
+      "elevenlabs",
+      "TTS_PROVIDER_ERROR",
+      429
+    ],
+    [
+      "failure",
+      "openai",
+      "TTS_PROVIDER_ERROR",
+      429
+    ]
+  ],
+  "correctiveResult": {
+    "provider": "elevenlabs",
+    "emptyRejected": true,
+    "calls": 1,
+    "message": "Speech synthesis unavailable"
+  },
+  "nodeTestExecuted": false,
+  "pcmAndAbortPending": true
+}
