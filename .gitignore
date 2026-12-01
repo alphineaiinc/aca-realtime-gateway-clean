@@ -28,3 +28,6 @@ brain_test*.json
 _backup_aca-orchestrator_*.js
 _backup_root_brain.js
 chat_test.json
+
+# Installed dependencies; tracked historical files require separate disposition
+node_modules/
