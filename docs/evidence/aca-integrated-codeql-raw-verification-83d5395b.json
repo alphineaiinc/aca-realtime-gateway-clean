@@ -1,0 +1,38 @@
+{
+  "candidateReported": "83d5395b57343ca2dff0a74a911cda17069a81a0",
+  "priorReceipt": "48f9046de118e269f3c9c60568172900d9227100",
+  "verification": "Uploaded raw SARIF independently parsed and SHA256 calculated",
+  "bytes": 280081,
+  "sha256": "10324ef5a4d2b1d9777d316d36764035c5013029b61643e384ed16af6e297390",
+  "matchesOwnerChecksum": true,
+  "sarifVersion": "2.1.0",
+  "runs": 1,
+  "driver": "CodeQL",
+  "semanticVersion": "2.27.6",
+  "results": 0,
+  "rules": 103,
+  "executionSuccessful": true,
+  "artifacts": 300,
+  "successfulExtractionNotifications": 299,
+  "extractionErrorNotifications": 0,
+  "reportedQueryEvaluations": 105,
+  "reportedCoverage": {
+    "javascriptTypescript": "281/281",
+    "githubActions": "10/10"
+  },
+  "limitations": [
+    "SARIF has no embedded versionControlProvenance; candidate identity remains owner-reported",
+    "GitHub Actions coverage in JS invocation not equivalent to dedicated Actions query analysis",
+    "Raw TAP bytes remain pending",
+    "Zero findings is not comprehensive security clearance"
+  ],
+  "nativePassesRetained": 27,
+  "integratedPassesReported": 8,
+  "custodyTestsRetained": 38,
+  "holds": [
+    "RB08",
+    "RB10",
+    "RB12"
+  ],
+  "CAP001": "CAD0"
+}
