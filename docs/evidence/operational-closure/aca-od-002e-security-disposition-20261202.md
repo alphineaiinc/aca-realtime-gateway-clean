@@ -1,0 +1,11 @@
+# ACA-OD-002E — Operational security disposition
+
+2026-12-02. Parent 6f9b6fb6791fda78d3ac461445f298bd15390e5d. Reviewed existing RB08 owner escalation blob 657b34971d45e54eb6059d92e83948886a8e7227, provider limitation blob 1258b0246f25579b6f0092f55a529a91af8d00d5 and ACA-GOV-002 blob 1db79886a13d87c47cb6f805cf09689bcc73a0a2.
+
+RB08: Owner-supplied Discord support screenshot (not independently authenticated) reports PUBLIC CONNECT revocation unsupported on provider-managed postgres and template1 regardless of plan. Equivalent direct/pooled denial remains unverified. Recommend owner consideration of effective privilege and data isolation criteria rather than absolute provider-managed CONNECT denial; no requirement changed or waived. Certificate-verified transport, explicit identity and bounded teardown remain mandatory. No compute wake or SQL.
+
+RB10: Owner reports no credentials shared outside controlled laptop; some passwords stored in Google Password Manager. Legitimate password manager storage is not itself a compromise. No confirmed compromise; blanket rotation or discretionary external review not justified solely by this report. Archive-specific exposure, unexpected V5 apparent private-key member identity/validity and protected operational custody remain unresolved. Do not retrieve, publish or inspect private material here. Reconcile locally using non-secret public-key fingerprint or provider key metadata where supported; targeted remediation requires authority if indicated. Owner report is not independent verification. No credentials accessed or modified.
+
+RB12: exact-candidate automated security scan remains outstanding; use existing Codex execution route if scanner not locally available. Historical evidence and 99 integrated results retained; no scan or new acceptance claimed. RB09, live calls and pilot clearance remain outstanding.
+
+ACA-GOV-003 aggregate CAD50 through December31; no new expenditure or commitments in this batch. 396 recorded passes, 99 integrated results, 38 custody passes, 10 acoustic evaluations, 117 locales, Original89 R81 P2 H6 U0, frozen candidates, Dec5/12/20/31 targets and Development Automation separation preserved. No operational promotion.
