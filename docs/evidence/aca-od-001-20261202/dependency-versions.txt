@@ -1,0 +1,26 @@
+aca-orchestrator@1.0.0
+├── @electric-sql/pglite@0.5.16
+├── @google-cloud/speech@8.2.1
+├── @modelcontextprotocol/sdk@1.32.2
+├── axios@1.21.1
+├── body-parser@2.4.0
+├── compression@1.8.2
+├── cors@2.8.5
+├── date-fns@4.1.0
+├── dotenv@17.2.3
+├── express-rate-limit@8.7.5
+├── express-ws@5.0.2
+├── express@5.2.1
+├── jsonwebtoken@9.0.3
+├── multer@2.5.0
+├── nodemailer@10.6.1
+├── openai@6.16.0
+├── pdf-lib@1.17.1
+├── pdf-parse@2.4.5
+├── pdfkit@0.17.2
+├── pg@8.17.1
+├── stripe@20.2.0
+├── twilio@5.11.2
+├── winston-daily-rotate-file@5.0.0
+├── winston@3.19.0
+└── ws@8.23.0

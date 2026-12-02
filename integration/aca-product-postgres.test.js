@@ -175,6 +175,8 @@ test("isolated product migration chain and verified onboarding",async()=>{
  try {
  await permissionClient.query("BEGIN");
  await permissionClient.query("CREATE ROLE aca_ci_acceptance_fixture NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE");
+ // PostgreSQL 17 does not grant SET permission to a non-superuser role creator by default.
+ await permissionClient.query("GRANT aca_ci_acceptance_fixture TO CURRENT_USER WITH SET TRUE");
  await permissionClient.query("GRANT USAGE ON SCHEMA public TO aca_ci_acceptance_fixture");
  await permissionClient.query("GRANT SELECT ON public.master_tenants TO aca_ci_acceptance_fixture");
  await permissionClient.query("SET LOCAL ROLE aca_ci_acceptance_fixture");

@@ -32,10 +32,10 @@ test("exact index.js startup, mounted boundaries and offline rollback", { skip: 
   const apply = file => pool.query(readFileSync(resolve("migrations", file), "utf8"));
   await pool.query(`CREATE TABLE public.master_tenants
     (id integer PRIMARY KEY,business_name text,preferred_lang text,region text);
-    INSERT INTO public.master_tenants VALUES (7,'Fixture Seven','en','CA'),(8,'Fixture Eight','en','CA');`);
+    INSERT INTO public.master_tenants VALUES (7,'Fixture Seven','en-US','CA'),(8,'Fixture Eight','en-US','CA');`);
   for (const file of [
     "006_create_analytics_events.sql", "007_secure_voice_routing.sql", "008_voice_webhook_retries.sql", "009_customer_requests.sql",
-    "011_verified_business_login.sql", "draft_aca_rate_limit_buckets.sql",
+    "011_verified_business_login.sql", "016_billable_usage_keys.sql", "draft_aca_rate_limit_buckets.sql",
   ]) await apply(file);
   await pool.query(`INSERT INTO public.aca_business_identities VALUES
     ('seven@example.test',7,NOW(),true),('eight@example.test',8,NOW(),true);
@@ -189,6 +189,68 @@ test("exact index.js startup, mounted boundaries and offline rollback", { skip: 
       assert.equal(running.messages.filter(message => message.providerAttempt).length, 0);
       assert.doesNotMatch(running.logs(), /synthetic-test-voice-only|routingToken/);
     } finally { assert.deepEqual(await running.stop(), [0, null]); }
+  });
+
+  await t.test("mounted synthetic media consumes one grant, meters one tenant and rejects replay", async () => {
+    const running = launch({ ...twilioFixture, ACA_FIXTURE_SYNTHETIC_MEDIA: "1", ACA_USAGE_METERING_ENABLED: "true" });
+    const sockets = [];
+    try {
+      const base = await running.ready;
+      const { TWILIO_AUTH_TOKEN, TWILIO_VOICE_WEBHOOK_URL, TWILIO_ACCOUNT_SID } = twilioFixture;
+      const body = { AccountSid: TWILIO_ACCOUNT_SID, CallSid: "CA" + "c".repeat(32), To: "+14165550107" };
+      const signed = twilio.getExpectedTwilioSignature(TWILIO_AUTH_TOKEN, TWILIO_VOICE_WEBHOOK_URL, body);
+      const postVoice = () => fetch(base + "/twilio/voice", { method: "POST",
+        headers: { "x-twilio-signature": signed }, body: new URLSearchParams(body) });
+      const response = await postVoice();
+      assert.equal(response.status, 200);
+      const routingToken = (await response.text()).match(/name="routingToken" value="([A-Za-z0-9_-]{43})"/)?.[1];
+      assert.ok(routingToken, "expected a synthetic stream grant");
+      const streamSid = "MZ" + "d".repeat(32);
+      const start = { event: "start", streamSid, start: { streamSid, callSid: body.CallSid,
+        accountSid: body.AccountSid, mediaFormat: { encoding: "audio/x-mulaw", sampleRate: 8000, channels: 1 },
+        customParameters: { routingToken } } };
+      async function socket() {
+        const ws = new WebSocket(base.replace("http:", "ws:") + "/ws/twilio-stream");
+        sockets.push(ws);
+        await once(ws, "open");
+        return ws;
+      }
+      async function until(check) {
+        for (let tries = 0; tries < 100; tries++) {
+          const result = await check();
+          if (result) return result;
+          await new Promise(resolve => setTimeout(resolve, 25));
+        }
+        assert.fail("expected local stream observation");
+      }
+      const ws = await socket();
+      ws.send(JSON.stringify({ event: "connected" }));
+      ws.send(JSON.stringify(start));
+      ws.send(JSON.stringify({ event: "media", streamSid, media: { payload: Buffer.alloc(160, 0xff).toString("base64") } }));
+      await until(() => running.messages.some(message => message.fixtureAudio === true));
+      const stopped = once(ws, "close");
+      ws.send(JSON.stringify({ event: "stop", streamSid }));
+      assert.equal((await stopped)[0], 1000);
+      await until(() => running.messages.some(message => message.fixtureTranscriberClosed));
+      const recorded = await until(async () => {
+        const { rows } = await pool.query("SELECT tenant_id, quantity FROM public.analytics_events WHERE meta->>'event_id'=$1", [body.CallSid]);
+        return rows.length && rows;
+      });
+      assert.deepEqual(recorded.map(row => [row.tenant_id, Number(row.quantity)]), [[7, 1]]);
+      const retry = await postVoice();
+      assert.equal(retry.status, 200);
+      assert.doesNotMatch(await retry.text(), /<Stream/);
+      const replay = await socket();
+      const rejected = once(replay, "close");
+      replay.send(JSON.stringify(start));
+      assert.equal((await rejected)[0], 1008);
+      assert.equal(running.messages.filter(message => message.fixtureAudio === true).length, 1);
+      assert.equal(running.messages.filter(message => message.providerAttempt).length, 0);
+      assert.ok(!running.logs().includes(routingToken), "stream grant appeared in logs");
+    } finally {
+      for (const ws of sockets) ws.terminate();
+      assert.deepEqual(await running.stop(), [0, null]);
+    }
   });
 
   await t.test("existing native migration rollback and reapply preserve tenant, metering and auth rows", async () => {

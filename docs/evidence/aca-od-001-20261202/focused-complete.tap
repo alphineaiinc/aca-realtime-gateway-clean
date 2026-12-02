@@ -1,0 +1,541 @@
+TAP version 13
+# ACA042 observed call rows: 2
+# ACA042 observed statuses: [ 'no_recorded_request', 'request_recorded' ]
+# Subtest: ACA042 duplicate metering must not inflate call attribution
+ok 1 - ACA042 duplicate metering must not inflate call attribution
+  ---
+  duration_ms: 6761.137113
+  type: 'test'
+  ...
+# Subtest: ACA042 conflicting durations remain unknown
+ok 2 - ACA042 conflicting durations remain unknown
+  ---
+  duration_ms: 2557.86471
+  type: 'test'
+  ...
+# Subtest: ACA042 identical identifiers preserve tenant isolation
+ok 3 - ACA042 identical identifiers preserve tenant isolation
+  ---
+  duration_ms: 2128.0849
+  type: 'test'
+  ...
+# Subtest: ACA042 recorded request is not a confirmed business outcome
+ok 4 - ACA042 recorded request is not a confirmed business outcome
+  ---
+  duration_ms: 2392.727406
+  type: 'test'
+  ...
+# Subtest: ACA042 reporting limit applies to distinct calls
+ok 5 - ACA042 reporting limit applies to distinct calls
+  ---
+  duration_ms: 2063.356035
+  type: 'test'
+  ...
+# Subtest: ACA077/078 reads verified tenant usage, exact costs and separately approved or proposed terms without enabling billing
+ok 6 - ACA077/078 reads verified tenant usage, exact costs and separately approved or proposed terms without enabling billing
+  ---
+  duration_ms: 4155.322193
+  type: 'test'
+  ...
+# Subtest: ACA082 requires a separately signed synthetic token and runs a fixture without tenant or provider access
+ok 7 - ACA082 requires a separately signed synthetic token and runs a fixture without tenant or provider access
+  ---
+  duration_ms: 17.926413
+  type: 'test'
+  ...
+# Subtest: ACA083 persists authorized support once in the existing tenant request and staff outbox
+ok 8 - ACA083 persists authorized support once in the existing tenant request and staff outbox
+  ---
+  duration_ms: 36.866141
+  type: 'test'
+  ...
+# Subtest: duplicate token parameter is rejected before exchange
+ok 9 - duplicate token parameter is rejected before exchange
+  ---
+  duration_ms: 12.546933
+  type: 'test'
+  ...
+# Subtest: consent requires form media type before processing
+ok 10 - consent requires form media type before processing
+  ---
+  duration_ms: 1.428699
+  type: 'test'
+  ...
+# Subtest: combines bounded batches without changing admission
+ok 11 - combines bounded batches without changing admission
+  ---
+  duration_ms: 5.363439
+  type: 'test'
+  ...
+# Subtest: rejects duplicate observation across batches and oversized batches
+ok 12 - rejects duplicate observation across batches and oversized batches
+  ---
+  duration_ms: 5.062884
+  type: 'test'
+  ...
+# Subtest: malformed Stripe enablement cannot silently become inactive
+ok 13 - malformed Stripe enablement cannot silently become inactive
+  ---
+  duration_ms: 1.850368
+  type: 'test'
+  ...
+# Subtest: malformed supplied hosted revision is rejected
+ok 14 - malformed supplied hosted revision is rejected
+  ---
+  duration_ms: 0.36041
+  type: 'test'
+  ...
+# Subtest: an explicit expected revision requires exact observed revision
+ok 15 - an explicit expected revision requires exact observed revision
+  ---
+  duration_ms: 0.275869
+  type: 'test'
+  ...
+# Subtest: candidate and rollback startup each accept only their own explicit pin
+ok 16 - candidate and rollback startup each accept only their own explicit pin
+  ---
+  duration_ms: 2.067845
+  type: 'test'
+  ...
+# Subtest: existing unpinned inactive configuration remains compatible
+ok 17 - existing unpinned inactive configuration remains compatible
+  ---
+  duration_ms: 2.144469
+  type: 'test'
+  ...
+# Subtest: invalid hosted marker cannot silently bypass hosted checks
+ok 18 - invalid hosted marker cannot silently bypass hosted checks
+  ---
+  duration_ms: 2.383711
+  type: 'test'
+  ...
+# Subtest: both knowledge aliases are validated even when first is present
+ok 19 - both knowledge aliases are validated even when first is present
+  ---
+  duration_ms: 1.176791
+  type: 'test'
+  ...
+# Subtest: conflicting valid knowledge aliases are rejected without exposing values
+ok 20 - conflicting valid knowledge aliases are rejected without exposing values
+  ---
+  duration_ms: 0.795696
+  type: 'test'
+  ...
+# Subtest: hosted database connections cannot use plaintext loopback
+ok 21 - hosted database connections cannot use plaintext loopback
+  ---
+  duration_ms: 0.378576
+  type: 'test'
+  ...
+# Subtest: enabled Stripe API and JWT secrets cannot be identical
+ok 22 - enabled Stripe API and JWT secrets cannot be identical
+  ---
+  duration_ms: 1.697936
+  type: 'test'
+  ...
+# Subtest: local fixtures, identical aliases and strict TLS hosted configurations remain valid
+ok 23 - local fixtures, identical aliases and strict TLS hosted configurations remain valid
+  ---
+  duration_ms: 1.69184
+  type: 'test'
+  ...
+# Subtest: marketplace profile uses only signed tenant claim and rejects cross-scope requests
+ok 24 - marketplace profile uses only signed tenant claim and rejects cross-scope requests
+  ---
+  duration_ms: 57.868485
+  type: 'test'
+  ...
+# Subtest: untrusted signing key cannot select a tenant
+ok 25 - untrusted signing key cannot select a tenant
+  ---
+  duration_ms: 104.443511
+  type: 'test'
+  ...
+# Subtest: unused archiver dependency stays out of the marketplace runtime
+ok 26 - unused archiver dependency stays out of the marketplace runtime
+  ---
+  duration_ms: 1.80973
+  type: 'test'
+  ...
+# Subtest: Google Speech-To-Text v8 remains explicitly installed and API-compatible
+ok 27 - Google Speech-To-Text v8 remains explicitly installed and API-compatible
+  ---
+  duration_ms: 0.680634
+  type: 'test'
+  ...
+# Subtest: marketplace archive inputs include the source and tests used by acceptance checks
+ok 28 - marketplace archive inputs include the source and tests used by acceptance checks
+  ---
+  duration_ms: 0.444125
+  type: 'test'
+  ...
+# Subtest: ElevenLabs request destination is fixed and redirects disabled
+ok 29 - ElevenLabs request destination is fixed and redirects disabled
+  ---
+  duration_ms: 4.056927
+  type: 'test'
+  ...
+# Subtest: reported operational diagnostic sinks do not emit supplied request values
+ok 30 - reported operational diagnostic sinks do not emit supplied request values
+  ---
+  duration_ms: 8.798283
+  type: 'test'
+  ...
+# Subtest: notification MIME serialization preserves recipient and text without network
+ok 31 - notification MIME serialization preserves recipient and text without network
+  ---
+  duration_ms: 16.840993
+  type: 'test'
+  ...
+# Subtest: authenticated MCP exposes only schema-backed profile reads and isolates tenants
+ok 32 - authenticated MCP exposes only schema-backed profile reads and isolates tenants
+  ---
+  duration_ms: 494.757514
+  type: 'test'
+  ...
+# Subtest: profile lookup fails closed when a tenant has no matching master record
+ok 33 - profile lookup fails closed when a tenant has no matching master record
+  ---
+  duration_ms: 44.516235
+  type: 'test'
+  ...
+# Subtest: marketplace MCP ingress uses maintained Express rate limiting
+ok 34 - marketplace MCP ingress uses maintained Express rate limiting
+  ---
+  duration_ms: 21.180526
+  type: 'test'
+  ...
+# Subtest: MCP HTTP denies disabled and unauthenticated requests without SDK or DB
+ok 35 - MCP HTTP denies disabled and unauthenticated requests without SDK or DB
+  ---
+  duration_ms: 81.823399
+  type: 'test'
+  ...
+# Subtest: default mount denies MCP and discovery
+ok 36 - default mount denies MCP and discovery
+  ---
+  duration_ms: 72.421646
+  type: 'test'
+  ...
+# Subtest: enabled mount fails closed without configuration
+ok 37 - enabled mount fails closed without configuration
+  ---
+  duration_ms: 0.940662
+  type: 'test'
+  ...
+# Subtest: configured mount advertises exact resource and rejects anonymous calls
+ok 38 - configured mount advertises exact resource and rejects anonymous calls
+  ---
+  duration_ms: 106.140909
+  type: 'test'
+  ...
+# Subtest: signed marketplace tokens require exact active verified membership before MCP
+ok 39 - signed marketplace tokens require exact active verified membership before MCP
+  ---
+  duration_ms: 326.424461
+  type: 'test'
+  ...
+# Subtest: authorization code lifecycle uses actual SQL and verified login identity
+ok 40 - authorization code lifecycle uses actual SQL and verified login identity
+  ---
+  duration_ms: 3554.226859
+  type: 'test'
+  ...
+# Subtest: local issuer is opt-in and rejects mismatched keys
+ok 41 - local issuer is opt-in and rejects mismatched keys
+  ---
+  duration_ms: 77.815459
+  type: 'test'
+  ...
+# Subtest: issuer HTTP rejects cross-origin and missing CSRF before consuming login
+ok 42 - issuer HTTP rejects cross-origin and missing CSRF before consuming login
+  ---
+  duration_ms: 110.515113
+  type: 'test'
+  ...
+# Subtest: verified consent issues a single-use PKCE token for tenant-scoped MCP
+ok 43 - verified consent issues a single-use PKCE token for tenant-scoped MCP
+  ---
+  duration_ms: 6327.18103
+  type: 'test'
+  ...
+# Subtest: marketplace rejects shared or absent issuer pools before mounting
+ok 44 - marketplace rejects shared or absent issuer pools before mounting
+  ---
+  duration_ms: 26.640569
+  type: 'test'
+  ...
+# Subtest: public marketplace tool exposes only static capability information
+ok 45 - public marketplace tool exposes only static capability information
+  ---
+  duration_ms: 1.908395
+  type: 'test'
+  ...
+# Subtest: protected resource metadata is disabled by default and HTTPS-only
+ok 46 - protected resource metadata is disabled by default and HTTPS-only
+  ---
+  duration_ms: 64.932796
+  type: 'test'
+  ...
+# Subtest: marketplace disabled creates no pools and exposes idempotent no-op cleanup
+ok 47 - marketplace disabled creates no pools and exposes idempotent no-op cleanup
+  ---
+  duration_ms: 1.07925
+  type: 'test'
+  ...
+# Subtest: both owned marketplace pools drain pending operations before successful bounded shutdown
+ok 48 - both owned marketplace pools drain pending operations before successful bounded shutdown
+  ---
+  duration_ms: 26.155913
+  type: 'test'
+  ...
+# Subtest: external issuer creates and drains resource pool only
+ok 49 - external issuer creates and drains resource pool only
+  ---
+  duration_ms: 1.239908
+  type: 'test'
+  ...
+# Subtest: hung marketplace pool enforces existing shutdown deadline
+ok 50 - hung marketplace pool enforces existing shutdown deadline
+  ---
+  duration_ms: 32.316613
+  type: 'test'
+  ...
+# Subtest: pool cleanup failure still attempts both owned pools and rejects
+ok 51 - pool cleanup failure still attempts both owned pools and rejects
+  ---
+  duration_ms: 3.424337
+  type: 'test'
+  ...
+# Subtest: application wires marketplace cleanup into the actual bounded shutdown end callback
+ok 52 - application wires marketplace cleanup into the actual bounded shutdown end callback
+  ---
+  duration_ms: 0.813094
+  type: 'test'
+  ...
+# Subtest: portable plugin manifest has five complete positive and three complete negative cases
+ok 53 - portable plugin manifest has five complete positive and three complete negative cases
+  ---
+  duration_ms: 0.950196
+  type: 'test'
+  ...
+# Subtest: draft manifest contains no fabricated endpoint, legal URL, or reviewer credentials
+ok 54 - draft manifest contains no fabricated endpoint, legal URL, or reviewer credentials
+  ---
+  duration_ms: 0.603135
+  type: 'test'
+  ...
+# Subtest: durable recovery reopens persisted booking, cancellation and rescheduling without replaying mutations
+ok 55 - durable recovery reopens persisted booking, cancellation and rescheduling without replaying mutations
+  ---
+  duration_ms: 6984.480543
+  type: 'test'
+  ...
+# Subtest: durable recovery admits a single mutation and atomically queues only a review after ambiguity
+ok 56 - durable recovery admits a single mutation and atomically queues only a review after ambiguity
+  ---
+  duration_ms: 125.456815
+  type: 'test'
+  ...
+# Subtest: durable recovery fails closed on database outages and lost database acknowledgements
+ok 57 - durable recovery fails closed on database outages and lost database acknowledgements
+  ---
+  duration_ms: 55.504381
+  type: 'test'
+  ...
+# Subtest: voice confirmation uses durable lookup and explicit escalation, with recovery inactive by default
+ok 58 - voice confirmation uses durable lookup and explicit escalation, with recovery inactive by default
+  ---
+  duration_ms: 40.094665
+  type: 'test'
+  ...
+# Subtest: verified staff route isolates transactions and fails closed when recovery is unavailable
+ok 59 - verified staff route isolates transactions and fails closed when recovery is unavailable
+  ---
+  duration_ms: 149.575475
+  type: 'test'
+  ...
+# Subtest: pending and total connection caps release capacity exactly once
+ok 60 - pending and total connection caps release capacity exactly once
+  ---
+  duration_ms: 1.4124
+  type: 'test'
+  ...
+# Subtest: connection timeout cannot be prolonged by unauthenticated traffic
+ok 61 - connection timeout cannot be prolonged by unauthenticated traffic
+  ---
+  duration_ms: 0.303512
+  type: 'test'
+  ...
+# Subtest: authorized idle connections time out and activity refreshes only the idle timer
+ok 62 - authorized idle connections time out and activity refreshes only the idle timer
+  ---
+  duration_ms: 0.202899
+  type: 'test'
+  ...
+# Subtest: socket errors trigger failure cleanup and force-close nonresponsive peers
+ok 63 - socket errors trigger failure cleanup and force-close nonresponsive peers
+  ---
+  duration_ms: 0.470659
+  type: 'test'
+  ...
+# Subtest: terminal outcomes use isolated PostgreSQL cohorts and validated receipts
+    # Subtest: missing journal and pre-claim schema report unavailable
+    ok 1 - missing journal and pre-claim schema report unavailable
+      ---
+      duration_ms: 35.889685
+      type: 'test'
+      ...
+    # Subtest: same call SID stays tenant scoped; invalid and unclaimed receipts stay unknown
+    ok 2 - same call SID stays tenant scoped; invalid and unclaimed receipts stay unknown
+      ---
+      duration_ms: 27.707767
+      type: 'test'
+      ...
+    # Subtest: microsecond order and exclusive cohort end govern terminal counts
+    ok 3 - microsecond order and exclusive cohort end govern terminal counts
+      ---
+      duration_ms: 7.941481
+      type: 'test'
+      ...
+    # Subtest: book and reschedule require matching quote and schedule evidence
+    ok 4 - book and reschedule require matching quote and schedule evidence
+      ---
+      duration_ms: 32.054577
+      type: 'test'
+      ...
+    # Subtest: a database role without journal access sees unavailable outcomes
+    ok 5 - a database role without journal access sees unavailable outcomes
+      ---
+      duration_ms: 3.465184
+      type: 'test'
+      ...
+    1..5
+ok 64 - terminal outcomes use isolated PostgreSQL cohorts and validated receipts
+  ---
+  duration_ms: 3330.186694
+  type: 'test'
+  ...
+# Subtest: native Date timestamps preserve subsecond dispatch ordering
+ok 65 - native Date timestamps preserve subsecond dispatch ordering
+  ---
+  duration_ms: 7.379175
+  type: 'test'
+  ...
+# Subtest: Twilio diagnostics only reads transcripts for authenticated admins
+    # Subtest: missing credentials
+    ok 1 - missing credentials
+      ---
+      duration_ms: 62.259965
+      type: 'test'
+      ...
+    # Subtest: wrong authorization scheme
+    ok 2 - wrong authorization scheme
+      ---
+      duration_ms: 7.257237
+      type: 'test'
+      ...
+    # Subtest: malformed token
+    ok 3 - malformed token
+      ---
+      duration_ms: 5.273523
+      type: 'test'
+      ...
+    # Subtest: forged admin token
+    ok 4 - forged admin token
+      ---
+      duration_ms: 11.884535
+      type: 'test'
+      ...
+    # Subtest: expired admin token
+    ok 5 - expired admin token
+      ---
+      duration_ms: 6.829785
+      type: 'test'
+      ...
+    # Subtest: valid non-admin token
+    ok 6 - valid non-admin token
+      ---
+      duration_ms: 7.33078
+      type: 'test'
+      ...
+    # Subtest: valid token without role
+    ok 7 - valid token without role
+      ---
+      duration_ms: 4.710363
+      type: 'test'
+      ...
+    # Subtest: valid admin retains diagnostics
+    ok 8 - valid admin retains diagnostics
+      ---
+      duration_ms: 5.177527
+      type: 'test'
+      ...
+    # Subtest: pre-auth budget denies further requests without reading diagnostics
+    ok 9 - pre-auth budget denies further requests without reading diagnostics
+      ---
+      duration_ms: 35.707851
+      type: 'test'
+      ...
+    1..9
+ok 66 - Twilio diagnostics only reads transcripts for authenticated admins
+  ---
+  duration_ms: 169.724397
+  type: 'test'
+  ...
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# Subtest: both status endpoints verify form POST signatures before sanitized diagnostics
+ok 67 - both status endpoints verify form POST signatures before sanitized diagnostics
+  ---
+  duration_ms: 83.87997
+  type: 'test'
+  ...
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# Subtest: unsigned, tampered, wrong-account and wrong-URL callbacks cannot enter logs
+ok 68 - unsigned, tampered, wrong-account and wrong-URL callbacks cannot enter logs
+  ---
+  duration_ms: 46.649144
+  type: 'test'
+  ...
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# Subtest: GET callbacks are rejected even with signatures until a GET contract is approved
+ok 69 - GET callbacks are rejected even with signatures until a GET contract is approved
+  ---
+  duration_ms: 10.883217
+  type: 'test'
+  ...
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# Subtest: callback parsers reject unsupported media, oversized bodies and excessive fields
+ok 70 - callback parsers reject unsupported media, oversized bodies and excessive fields
+  ---
+  duration_ms: 15.508714
+  type: 'test'
+  ...
+# {
+#   event: 'STATUS_CALLBACK',
+#   status: 'completed',
+#   streamEvent: 'stream-stopped'
+# }
+# { event: 'VOICE_DIAGNOSTIC' }
+# { event: 'VOICE_DIAGNOSTIC' }
+# Subtest: explicit callback URL overrides are validated and used for signature verification
+ok 71 - explicit callback URL overrides are validated and used for signature verification
+  ---
+  duration_ms: 12.627389
+  type: 'test'
+  ...
+1..71
+# tests 85
+# suites 0
+# pass 85
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 47166.38593

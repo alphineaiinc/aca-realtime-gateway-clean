@@ -1,0 +1,22 @@
+TAP version 13
+# Carrier durable admission concurrency, expiry and revocation passed
+# Persistent uncertain reservation and concurrent worker exclusion passed
+# Commercial database fencing and concurrent single delivery passed
+# Disposable restricted role: permitted read, four denied operations, rollback passed
+# All 12 industry and generic workflow assignments, tenant isolation, durable request idempotency and rollback passed
+# Authenticated HTTP acceptance: two identities, scoped profiles and requests, replay, mismatch and revocation passed
+# Subtest: isolated product migration chain and verified onboarding
+ok 1 - isolated product migration chain and verified onboarding
+  ---
+  duration_ms: 919.394317
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1094.554763

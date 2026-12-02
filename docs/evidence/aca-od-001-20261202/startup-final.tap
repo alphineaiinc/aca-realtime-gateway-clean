@@ -1,0 +1,65 @@
+TAP version 13
+# Subtest: exact index.js startup, mounted boundaries and offline rollback
+    # Subtest: inactive Stripe releases boot without Stripe secrets, enabled gateway fails closed
+    ok 1 - inactive Stripe releases boot without Stripe secrets, enabled gateway fails closed
+      ---
+      duration_ms: 1572.246171
+      type: 'test'
+      ...
+    # Subtest: startup does not depend on language registry or provider egress
+    ok 2 - startup does not depend on language registry or provider egress
+      ---
+      duration_ms: 1452.171787
+      type: 'test'
+      ...
+    # Subtest: production origin policy applies to mounted application routes
+    ok 3 - production origin policy applies to mounted application routes
+      ---
+      duration_ms: 1071.775641
+      type: 'test'
+      ...
+    # Subtest: booted knowledge database pool enforces strict TLS and loopback primary stays usable
+    ok 4 - booted knowledge database pool enforces strict TLS and loopback primary stays usable
+      ---
+      duration_ms: 1233.069951
+      type: 'test'
+      ...
+    # Subtest: mounted tenant, admin, Twilio, websocket and inactive financial paths respect isolation
+    ok 5 - mounted tenant, admin, Twilio, websocket and inactive financial paths respect isolation
+      ---
+      duration_ms: 1352.25824
+      type: 'test'
+      ...
+    # Subtest: signed synthetic Twilio call reaches its mounted routing boundary and issues one reusable pending grant
+    ok 6 - signed synthetic Twilio call reaches its mounted routing boundary and issues one reusable pending grant
+      ---
+      duration_ms: 1410.250596
+      type: 'test'
+      ...
+    # Subtest: mounted synthetic media consumes one grant, meters one tenant and rejects replay
+    ok 7 - mounted synthetic media consumes one grant, meters one tenant and rejects replay
+      ---
+      duration_ms: 1479.160355
+      type: 'test'
+      ...
+    # Subtest: existing native migration rollback and reapply preserve tenant, metering and auth rows
+    ok 8 - existing native migration rollback and reapply preserve tenant, metering and auth rows
+      ---
+      duration_ms: 1971.946334
+      type: 'test'
+      ...
+    1..8
+ok 1 - exact index.js startup, mounted boundaries and offline rollback
+  ---
+  duration_ms: 11706.615483
+  type: 'test'
+  ...
+1..1
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11995.298916

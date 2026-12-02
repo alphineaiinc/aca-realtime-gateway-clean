@@ -55,5 +55,14 @@ class SyntheticOpenAI {
 }
 const load = Module._load;
 Module._load = function (name, ...args) {
+  if (process.env.ACA_FIXTURE_SYNTHETIC_MEDIA === "1" && args[0]?.filename.endsWith("/src/routes/twilio.js")) {
+    if (name === "../brain/utils/sttGoogle") {
+      return { createStreamingTranscriber: () => ({
+        writeAudio: audio => send({ fixtureAudio: audio.equals(Buffer.alloc(160, 0xff)) }),
+        destroy: () => send({ fixtureTranscriberClosed: true }),
+      }) };
+    }
+    if (name === "../../tts") return { synthesizeSpeech: async () => null };
+  }
   return name === "openai" ? SyntheticOpenAI : load.call(this, name, ...args);
 };

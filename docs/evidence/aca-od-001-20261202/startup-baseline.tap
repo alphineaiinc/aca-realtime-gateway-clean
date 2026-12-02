@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: exact index.js startup, mounted boundaries and offline rollback
+    # Subtest: inactive Stripe releases boot without Stripe secrets, enabled gateway fails closed
+    ok 1 - inactive Stripe releases boot without Stripe secrets, enabled gateway fails closed
+      ---
+      duration_ms: 1770.843957
+      type: 'test'
+      ...
+    # Subtest: startup does not depend on language registry or provider egress
+    ok 2 - startup does not depend on language registry or provider egress
+      ---
+      duration_ms: 1351.928056
+      type: 'test'
+      ...
+    # Subtest: production origin policy applies to mounted application routes
+    ok 3 - production origin policy applies to mounted application routes
+      ---
+      duration_ms: 1264.102197
+      type: 'test'
+      ...
+    # Subtest: booted knowledge database pool enforces strict TLS and loopback primary stays usable
+    ok 4 - booted knowledge database pool enforces strict TLS and loopback primary stays usable
+      ---
+      duration_ms: 1223.315106
+      type: 'test'
+      ...
+    # Subtest: mounted tenant, admin, Twilio, websocket and inactive financial paths respect isolation
+    ok 5 - mounted tenant, admin, Twilio, websocket and inactive financial paths respect isolation
+      ---
+      duration_ms: 1325.761471
+      type: 'test'
+      ...
+    # Subtest: signed synthetic Twilio call reaches its mounted routing boundary and issues one reusable pending grant
+    not ok 6 - signed synthetic Twilio call reaches its mounted routing boundary and issues one reusable pending grant
+      ---
+      duration_ms: 1276.792667
+      type: 'test'
+      location: './test/aca-final-integrated-startup.test.js:172:11'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly equal:
+
+        403 !== 200
+
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: 200
+      actual: 403
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (./test/aca-final-integrated-startup.test.js:183:14)
+        process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        async Test.run (node:internal/test_runner/test:1409:7)
+        async TestContext.<anonymous> (./test/aca-final-integrated-startup.test.js:172:3)
+        async Test.run (node:internal/test_runner/test:1409:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+      ...
+    # Subtest: existing native migration rollback and reapply preserve tenant, metering and auth rows
+    ok 7 - existing native migration rollback and reapply preserve tenant, metering and auth rows
+      ---
+      duration_ms: 1277.368479
+      type: 'test'
+      ...
+    1..7
+not ok 1 - exact index.js startup, mounted boundaries and offline rollback
+  ---
+  duration_ms: 9622.803627
+  type: 'test'
+  location: './test/aca-final-integrated-startup.test.js:23:1'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 8
+# suites 0
+# pass 6
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9901.146137
