@@ -1,0 +1,11 @@
+const test=require('node:test'),a=require('node:assert/strict'),{target,roles,admit,assess,boundedCleanup}=require('./qualification.cjs');
+const plan={...target,sslmode:'verify-full',sslrootcert:'system',readOnly:true,watchdogVerified:true,ownerAuthorized:true,windowMs:600000};
+const report={database:target.database,sessionUser:target.owner,currentUser:target.owner,readOnly:true,ssl:true,clientVerified:true,roles:roles.map(name=>({name,login:false,super:false,createRole:false,createDb:false,replication:false,bypassRls:false}))};
+test('exact plan admitted',()=>a.doesNotThrow(()=>admit(plan)));
+for(const [k,v] of [['project','other'],['branch','other'],['endpoint','other'],['host','other'],['database','other'],['owner','other'],['sslmode','require'],['sslrootcert','other'],['readOnly',false],['watchdogVerified',false],['ownerAuthorized',false],['windowMs',600001]])test('deny '+k,()=>a.throws(()=>admit({...plan,[k]:v})));
+test('valid evidence never grants clearance',()=>a.deepEqual(assess(report),{status:'PARTIAL',reasons:[],operationalClearance:false}));
+for(const [k,v] of [['sessionUser','other'],['ssl',false],['clientVerified',false],['readOnly',false],['roles',[]]])test('reject evidence '+k,()=>a.equal(assess({...report,[k]:v}).status,'FAIL'));
+test('reject elevated role',()=>a.equal(assess({...report,roles:report.roles.map((x,i)=>i?x:{...x,bypassRls:true})}).status,'FAIL'));
+test('reject duplicate role',()=>a.equal(assess({...report,roles:report.roles.map((x,i)=>i?x:report.roles[1])}).status,'FAIL'));
+test('cleanup retries and confirms idle',async()=>{let t=0,n=0;const r=await boundedCleanup({suspend:async()=>{if(++n===1)throw Error('synthetic')},state:async()=> 'idle'},{now:()=>t,sleep:async x=>t+=x,deadline:3000});a.deepEqual(r,{status:'IDLE_CONFIRMED',attempts:2})});
+test('cleanup does not claim success on timeout',async()=>{let t=0;const r=await boundedCleanup({suspend:async()=>{},state:async()=> 'active'},{now:()=>t,sleep:async x=>t+=x,deadline:3000});a.deepEqual(r,{status:'TEARDOWN_UNCONFIRMED',attempts:3})});

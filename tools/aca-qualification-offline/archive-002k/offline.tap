@@ -1,0 +1,148 @@
+TAP version 13
+# Subtest: exact plan admitted
+ok 1 - exact plan admitted
+  ---
+  duration_ms: 2.2446
+  type: 'test'
+  ...
+# Subtest: deny project
+ok 2 - deny project
+  ---
+  duration_ms: 6.831589
+  type: 'test'
+  ...
+# Subtest: deny branch
+ok 3 - deny branch
+  ---
+  duration_ms: 2.843183
+  type: 'test'
+  ...
+# Subtest: deny endpoint
+ok 4 - deny endpoint
+  ---
+  duration_ms: 0.595769
+  type: 'test'
+  ...
+# Subtest: deny host
+ok 5 - deny host
+  ---
+  duration_ms: 0.285073
+  type: 'test'
+  ...
+# Subtest: deny database
+ok 6 - deny database
+  ---
+  duration_ms: 0.384524
+  type: 'test'
+  ...
+# Subtest: deny owner
+ok 7 - deny owner
+  ---
+  duration_ms: 0.304888
+  type: 'test'
+  ...
+# Subtest: deny sslmode
+ok 8 - deny sslmode
+  ---
+  duration_ms: 0.393428
+  type: 'test'
+  ...
+# Subtest: deny sslrootcert
+ok 9 - deny sslrootcert
+  ---
+  duration_ms: 3.650108
+  type: 'test'
+  ...
+# Subtest: deny readOnly
+ok 10 - deny readOnly
+  ---
+  duration_ms: 1.466901
+  type: 'test'
+  ...
+# Subtest: deny watchdogVerified
+ok 11 - deny watchdogVerified
+  ---
+  duration_ms: 0.396433
+  type: 'test'
+  ...
+# Subtest: deny ownerAuthorized
+ok 12 - deny ownerAuthorized
+  ---
+  duration_ms: 0.257719
+  type: 'test'
+  ...
+# Subtest: deny windowMs
+ok 13 - deny windowMs
+  ---
+  duration_ms: 26.047981
+  type: 'test'
+  ...
+# Subtest: valid evidence never grants clearance
+ok 14 - valid evidence never grants clearance
+  ---
+  duration_ms: 1.860271
+  type: 'test'
+  ...
+# Subtest: reject evidence sessionUser
+ok 15 - reject evidence sessionUser
+  ---
+  duration_ms: 0.564882
+  type: 'test'
+  ...
+# Subtest: reject evidence ssl
+ok 16 - reject evidence ssl
+  ---
+  duration_ms: 0.071693
+  type: 'test'
+  ...
+# Subtest: reject evidence clientVerified
+ok 17 - reject evidence clientVerified
+  ---
+  duration_ms: 0.095401
+  type: 'test'
+  ...
+# Subtest: reject evidence readOnly
+ok 18 - reject evidence readOnly
+  ---
+  duration_ms: 0.045964
+  type: 'test'
+  ...
+# Subtest: reject evidence roles
+ok 19 - reject evidence roles
+  ---
+  duration_ms: 0.035207
+  type: 'test'
+  ...
+# Subtest: reject elevated role
+ok 20 - reject elevated role
+  ---
+  duration_ms: 0.104437
+  type: 'test'
+  ...
+# Subtest: reject duplicate role
+ok 21 - reject duplicate role
+  ---
+  duration_ms: 0.192532
+  type: 'test'
+  ...
+# Subtest: cleanup retries and confirms idle
+ok 22 - cleanup retries and confirms idle
+  ---
+  duration_ms: 2.87141
+  type: 'test'
+  ...
+# Subtest: cleanup does not claim success on timeout
+ok 23 - cleanup does not claim success on timeout
+  ---
+  duration_ms: 0.263419
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 348.098821
