@@ -37,14 +37,32 @@ function createOfflineLanguageEvaluation({ tenantId, sessionId, locale, schema }
       reset();
       return outcome("staff_review");
     }
-    if (input.uncertain === true) return outcome("clarify");
+    if (input.uncertain === true) {
+      // Uncertain changes must not leave an older review available for affirmation.
+      if (awaitingConfirmation && extraction != null && (!plain(extraction) ||
+          (extraction.intent != null && extraction.intent !== session.active_intent) ||
+          !emptyMap(extraction.slot_corrections) || !emptyMap(extraction.slot_updates) || !emptyMap(extraction.slots))) reset();
+      return outcome("clarify");
+    }
     const advance = data => {
       const state = computeWorkflowState({ clusterSchema, session, extraction: data });
       if (!state.intent) return outcome("clarify");
       session = { active_intent: state.intent, slots: structuredClone(state.slots) };
-      awaitingConfirmation = state.confirmationPending;
+      // The shared engine also uses slot names for temporal completeness. Apply
+      // the declared types here so differently named required fields cannot pass
+      // the offline review on an impossible date or invalid numeric value.
+      const intent = clusterSchema.intents.find(i => i.intent === state.intent);
+      const typedMissing = intent?.required_slots.find(key => {
+        const type = clusterSchema.slot_definitions?.[key]?.type, value = state.slots[key];
+        if (type === "date" || type === "time") return !require("./temporalSlotPolicy").temporalSlotValid(type, value);
+        if (type === "integer") return !Number.isSafeInteger(value);
+        if (type === "number") return !Number.isFinite(value);
+        return false;
+      });
+      const missing = state.nextMissingSlot || typedMissing || null;
+      awaitingConfirmation = state.confirmationPending && !missing;
       return outcome(awaitingConfirmation ? "review_details" : "collect_details", {
-        intent: state.intent, missing: state.nextMissingSlot || null, slots: structuredClone(state.slots),
+        intent: state.intent, missing, slots: structuredClone(state.slots),
       });
     };
     if (awaitingConfirmation) {
