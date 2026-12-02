@@ -4,6 +4,7 @@ const { DatabaseSync } = require("node:sqlite");
 const { createHash } = require("node:crypto");
 const { createTerms, quote } = require("./subscriptionPricingEvaluation");
 const { installFinalization } = require("./offlineCommercialFinalization");
+const { installFinancialReconciliation } = require("./offlineFinancialReconciliation");
 const fail = code => { throw Error(code); };
 function exact(obj, keys) {
   if (!obj || Object.getPrototypeOf(obj) !== Object.prototype || Reflect.ownKeys(obj).length !== keys.length ||
@@ -20,7 +21,7 @@ function canonical(t) { const {digest,...body}=t; return JSON.stringify(body); }
 const hash = body => createHash("sha256").update(body).digest("hex");
 const validDigest = d => typeof d==="string" && /^[a-f0-9]{64}$/.test(d);
 const order = (a,b) => a.eventId<b.eventId?-1:a.eventId>b.eventId?1:0;
-function openOfflineStore({filename,fixtureOnly,readVerifiedSyntheticUsage,readVerifiedSyntheticFinalization,readVerifiedSyntheticAdjudication}) {
+function openOfflineStore({filename,fixtureOnly,readVerifiedSyntheticUsage,readVerifiedSyntheticFinalization,readVerifiedSyntheticAdjudication,readVerifiedSyntheticInvoice}) {
   if (fixtureOnly !== true || typeof filename !== "string" || !filename || typeof readVerifiedSyntheticUsage !== "function") fail("FIXTURE_ONLY");
   const db=new DatabaseSync(filename);
   try {
@@ -160,9 +161,10 @@ function openOfflineStore({filename,fixtureOnly,readVerifiedSyntheticUsage,readV
       return Object.freeze({receiptDigest:ev.digest,body:ev.body,quote:ev.quote,syntheticOnly:true});
     });
   }
-  let finalization;
-  try { finalization=installFinalization(db,{scope,transaction,load,closure,closedEvaluation,rows,readReceipt,reconcileLocked,readVerifiedSyntheticFinalization,readVerifiedSyntheticAdjudication}); }
+  let finalization, financial;
+  try { finalization=installFinalization(db,{scope,transaction,load,closure,closedEvaluation,rows,readReceipt,reconcileLocked,readVerifiedSyntheticFinalization,readVerifiedSyntheticAdjudication});
+    financial=installFinancialReconciliation(db,{scope,transaction,load,closure,closedEvaluation,finalization,readVerifiedSyntheticInvoice}); }
   catch(e) { db.close(); throw e; }
-  return Object.freeze({register,reconcile,closePeriod,getReceipt,finalizePeriod:finalization.finalizePeriod,adjudicateLateUsage:finalization.adjudicateLateUsage,close:()=>db.close()});
+  return Object.freeze({register,reconcile,closePeriod,getReceipt,finalizePeriod:finalization.finalizePeriod,adjudicateLateUsage:finalization.adjudicateLateUsage,reconcileInvoice:financial.reconcileInvoice,recordAdjustmentReviews:financial.recordAdjustmentReviews,close:()=>db.close()});
 }
 module.exports={openOfflineStore};

@@ -80,6 +80,16 @@ function installFinalization(db,{scope,transaction,load,closure,closedEvaluation
       return Object.freeze({inserted:true,adjudicationDigest:d,adjustmentPosted:false,paymentAuthorized:false});
     });
   }
-  return {finalizePeriod,adjudicateLateUsage,verifyStored};
+  function verifyAdjudication(s,f,eventId){
+    const e=rows("offline_late_usage",s).find(r=>r.eventId===eventId);
+    const row=db.prepare("SELECT period,currency,decision,digest,body FROM offline_adjudications WHERE tenant=? AND event=?").get(s.tenantId,eventId);
+    if(!e||!row)fail("ADJUDICATION_NOT_FOUND");
+    try{
+      const p=JSON.parse(row.body),body=decisionBody(s,f,e,{...s,eventId,routeId:p.routeId,seconds:p.seconds,occurredAt:p.occurredAt,decisionId:p.decisionId,disposition:p.disposition,finalizationDigest:p.finalizationDigest});
+      if(row.period!==s.period||row.currency!==s.currency||row.decision!==p.decisionId||row.body!==body||row.digest!==hash(body))fail("ADJUDICATION_INTEGRITY");
+      return {digest:row.digest,disposition:p.disposition};
+    }catch{fail("ADJUDICATION_INTEGRITY")}
+  }
+  return {finalizePeriod,adjudicateLateUsage,verifyStored,verifyAdjudication};
 }
 module.exports={installFinalization};
