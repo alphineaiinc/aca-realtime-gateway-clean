@@ -1,0 +1,23 @@
+{
+  "recordedDate": "2026-12-02",
+  "gate": "RB08",
+  "project": "orange-block-96711595",
+  "source": "Owner-supplied Discord screenshot, not independently authenticated",
+  "supportResponse": "The postgres and template1 databases are managed by Neon, so you can't revoke their PUBLIC CONNECT, regardless of plan",
+  "limitation": "Revocation of PUBLIC CONNECT unsupported regardless of plan",
+  "equivalentConnectionDenial": "Unverified",
+  "followUp": "Owner confirms submitting clarification about alternative effective per-database denial through direct and pooled connections",
+  "status": "HOLD",
+  "baseline": {
+    "recordedPasses": 242,
+    "classification": "R80 P2 H7 U0",
+    "operationalHolds": 89
+  },
+  "otherGates": {
+    "RB09": "HOLD",
+    "RB10": "HOLD",
+    "RB12": "HOLD"
+  },
+  "CAP001": "CAD0",
+  "hostedChanges": false
+}
