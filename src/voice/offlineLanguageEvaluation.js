@@ -23,6 +23,21 @@ function createOfflineLanguageEvaluation({ tenantId, sessionId, locale, schema }
     Reflect.ownKeys(v).every(k => typeof k === "string" && Object.hasOwn(Object.getOwnPropertyDescriptor(v, k), "value"));
   const emptyMap = v => v === undefined || v === null || (plain(v) && Object.keys(v).length === 0);
 
+  // Offline review requires explicit values, not the shared engine's permissive
+  // free-text completeness policy. No relative date or timezone is inferred.
+  const explicitTemporal = (type, value, raw = false) => {
+    if (typeof value !== "string") return false;
+    const v = value.trim();
+    const valid = require("./temporalSlotPolicy").temporalSlotValid;
+    if (type === "date") return /^\d{4}-\d{1,2}-\d{1,2}$/.test(v) && valid(type, v);
+    if (/^(?:\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm))$/i.test(v)) return valid(type, v);
+    // Preserve the existing complete daypart phrase, never a substring of
+    // ambiguous prose that the shared normalizer might silently truncate.
+    const part = raw && /^(\d{1,2})(?::(\d{2}))?\s+(?:in the )?(?:morning|afternoon|evening|night)$/i.exec(v);
+    return !!part && !(Number(part[1]) === 12 && /(?:evening|night)$/i.test(v)) &&
+      valid("time", `${part[1]}:${part[2] || "00"} AM`);
+  };
+
   // Accept synthetic extraction data only. This evaluator has no inference, storage or dispatch adapter.
   return function evaluate(input = {}) {
     if (input.tenantId !== tenantId || input.sessionId !== sessionId) return { status: "denied" };
@@ -47,19 +62,38 @@ function createOfflineLanguageEvaluation({ tenantId, sessionId, locale, schema }
     const advance = data => {
       const state = computeWorkflowState({ clusterSchema, session, extraction: data });
       if (!state.intent) return outcome("clarify");
-      session = { active_intent: state.intent, slots: structuredClone(state.slots) };
       // The shared engine also uses slot names for temporal completeness. Apply
       // the declared types here so differently named required fields cannot pass
       // the offline review on an impossible date or invalid numeric value.
       const intent = clusterSchema.intents.find(i => i.intent === state.intent);
+      const reviewKeys = new Set([...(intent?.required_slots || []), ...(intent?.confirmation_slots || [])]);
+      const incoming = { ...(data.slot_updates || data.slots || {}), ...data.slot_corrections };
+      // The shared normalizer can discard ambiguity or prefer an older value.
+      // Clear invalid explicit temporal input before accepting the new review.
+      for (const key of reviewKeys) {
+        const type = clusterSchema.slot_definitions?.[key]?.type;
+        if ((type === "date" || type === "time") && Object.hasOwn(incoming, key) && !explicitTemporal(type, incoming[key], true)) {
+          state.slots[key] = null;
+        }
+      }
+      const temporalMissing = [...reviewKeys].find(key => {
+        const type = clusterSchema.slot_definitions?.[key]?.type;
+        return (type === "date" || type === "time") &&
+          (intent.required_slots.includes(key) || Object.hasOwn(state.slots, key)) && !explicitTemporal(type, state.slots[key]);
+      });
       const typedMissing = intent?.required_slots.find(key => {
         const type = clusterSchema.slot_definitions?.[key]?.type, value = state.slots[key];
-        if (type === "date" || type === "time") return !require("./temporalSlotPolicy").temporalSlotValid(type, value);
         if (type === "integer") return !Number.isSafeInteger(value);
         if (type === "number") return !Number.isFinite(value);
         return false;
       });
-      const missing = state.nextMissingSlot || typedMissing || null;
+      const zone = clusterSchema.scheduling?.timeZone;
+      const pairInvalid = !temporalMissing && zone && reviewKeys.has("date") && reviewKeys.has("time") &&
+        clusterSchema.slot_definitions?.date?.type === "date" && clusterSchema.slot_definitions?.time?.type === "time" &&
+        explicitTemporal("date", state.slots.date) && explicitTemporal("time", state.slots.time) &&
+        !require("./scheduleTimePolicy").resolveSchedule({date:state.slots.date,time:state.slots.time,timeZone:zone});
+      const missing = state.nextMissingSlot || temporalMissing || typedMissing || (pairInvalid ? "time" : null);
+      session = { active_intent: state.intent, slots: structuredClone(state.slots) };
       awaitingConfirmation = state.confirmationPending && !missing;
       return outcome(awaitingConfirmation ? "review_details" : "collect_details", {
         intent: state.intent, missing, slots: structuredClone(state.slots),
