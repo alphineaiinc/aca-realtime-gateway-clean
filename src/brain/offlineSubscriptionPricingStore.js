@@ -3,6 +3,7 @@
 const { DatabaseSync } = require("node:sqlite");
 const { createHash } = require("node:crypto");
 const { createTerms, quote } = require("./subscriptionPricingEvaluation");
+const { installFinalization } = require("./offlineCommercialFinalization");
 const fail = code => { throw Error(code); };
 function exact(obj, keys) {
   if (!obj || Object.getPrototypeOf(obj) !== Object.prototype || Reflect.ownKeys(obj).length !== keys.length ||
@@ -19,7 +20,7 @@ function canonical(t) { const {digest,...body}=t; return JSON.stringify(body); }
 const hash = body => createHash("sha256").update(body).digest("hex");
 const validDigest = d => typeof d==="string" && /^[a-f0-9]{64}$/.test(d);
 const order = (a,b) => a.eventId<b.eventId?-1:a.eventId>b.eventId?1:0;
-function openOfflineStore({filename,fixtureOnly,readVerifiedSyntheticUsage}) {
+function openOfflineStore({filename,fixtureOnly,readVerifiedSyntheticUsage,readVerifiedSyntheticFinalization,readVerifiedSyntheticAdjudication}) {
   if (fixtureOnly !== true || typeof filename !== "string" || !filename || typeof readVerifiedSyntheticUsage !== "function") fail("FIXTURE_ONLY");
   const db=new DatabaseSync(filename);
   try {
@@ -99,8 +100,10 @@ function openOfflineStore({filename,fixtureOnly,readVerifiedSyntheticUsage}) {
     if(stored.body!==current.body) fail("CLOSURE_INTEGRITY");
     return stored;
   }
-  function reconcileLocked(s,t) {
-    const c=closure(s), frozen=c?closedEvaluation(s,t,c):null, snapshot=readVerifiedSyntheticUsage(s);
+  function reconcileLocked(s,t,authoritativeSnapshot) {
+    const c=closure(s), frozen=c?closedEvaluation(s,t,c):null;
+    finalization.verifyStored(s,t,c);
+    const snapshot=authoritativeSnapshot===undefined?readVerifiedSyntheticUsage(s):authoritativeSnapshot;
     exact(snapshot,["tenantId","period","currency","complete","events"]);
     if (!sameScope(snapshot,s) || snapshot.complete!==true || !Array.isArray(snapshot.events) || snapshot.events.length>10000) fail("INVALID_SYNTHETIC_SNAPSHOT");
     const routes=new Set(t.routes.map(r=>r.routeId)), seen=new Set();
@@ -133,6 +136,7 @@ function openOfflineStore({filename,fixtureOnly,readVerifiedSyntheticUsage}) {
   }
   function reconcile(input) { const s=scope(input); return transaction(()=>reconcileLocked(s,load(s))); }
   function closePeriod(input,expectedDigest) {
+    if(readVerifiedSyntheticFinalization!==undefined) fail("USE_AUTHORITATIVE_FINALIZATION");
     const s=scope(input);
     if(!validDigest(expectedDigest)) fail("INVALID_RECEIPT_DIGEST");
     return transaction(()=>{
@@ -156,6 +160,9 @@ function openOfflineStore({filename,fixtureOnly,readVerifiedSyntheticUsage}) {
       return Object.freeze({receiptDigest:ev.digest,body:ev.body,quote:ev.quote,syntheticOnly:true});
     });
   }
-  return Object.freeze({register,reconcile,closePeriod,getReceipt,close:()=>db.close()});
+  let finalization;
+  try { finalization=installFinalization(db,{scope,transaction,load,closure,closedEvaluation,rows,readReceipt,reconcileLocked,readVerifiedSyntheticFinalization,readVerifiedSyntheticAdjudication}); }
+  catch(e) { db.close(); throw e; }
+  return Object.freeze({register,reconcile,closePeriod,getReceipt,finalizePeriod:finalization.finalizePeriod,adjudicateLateUsage:finalization.adjudicateLateUsage,close:()=>db.close()});
 }
 module.exports={openOfflineStore};
