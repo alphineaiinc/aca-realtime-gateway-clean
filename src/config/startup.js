@@ -7,6 +7,15 @@ function validateStartup(env) {
   if (env.RENDER !== undefined && !["true", "false"].includes(env.RENDER)) invalid("RENDER");
   if (env.RENDER === "false" && env.RENDER_SERVICE_ID) invalid("RENDER");
   const hosted = env.RENDER === "true" || Boolean(env.RENDER_SERVICE_ID);
+  // Optional deployment pin: compares supplied metadata, not an attestation of code bytes.
+  const revision = /^[0-9a-f]{40}$/;
+  if (hosted && env.RENDER_GIT_COMMIT !== undefined &&
+      (typeof env.RENDER_GIT_COMMIT !== "string" || !revision.test(env.RENDER_GIT_COMMIT))) invalid("RENDER_GIT_COMMIT");
+  if (env.ACA_EXPECTED_RUNTIME_COMMIT !== undefined) {
+    if (typeof env.ACA_EXPECTED_RUNTIME_COMMIT !== "string" || !revision.test(env.ACA_EXPECTED_RUNTIME_COMMIT)) invalid("ACA_EXPECTED_RUNTIME_COMMIT");
+    if (!hosted || env.RENDER_GIT_COMMIT !== env.ACA_EXPECTED_RUNTIME_COMMIT) invalid("RENDER_GIT_COMMIT");
+  }
+  if (env.ACA_STRIPE_WEBHOOK_ENABLED !== undefined && !["true", "false"].includes(env.ACA_STRIPE_WEBHOOK_ENABLED)) invalid("ACA_STRIPE_WEBHOOK_ENABLED");
   const required = name => {
     const value = env[name];
     if (typeof value !== "string" || !value.trim() || value !== value.trim() || /[\r\n]/.test(value)) invalid(name);
