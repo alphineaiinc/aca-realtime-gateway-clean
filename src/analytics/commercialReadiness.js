@@ -60,7 +60,8 @@ async function getCommercialReadiness(pool, tenantId, month, rawConfig) {
 async function measureExpansionReadiness(pool, { tenantId, country, month, rawConfig, env = {} }) {
   if (!Number.isSafeInteger(tenantId) || tenantId <= 0) throw Error("INVALID_TENANT");
   if (typeof country !== "string" || !/^[A-Z]{2}$/.test(country)) throw Error("INVALID_COUNTRY");
-  if (!parseMonth(month)) throw Error("INVALID_PERIOD");
+  const period = parseMonth(month);
+  if (!period) throw Error("INVALID_PERIOD");
 
   const { rows } = await pool.query("SELECT region, preferred_lang FROM public.master_tenants WHERE id=$1", [tenantId]);
   if (rows.length !== 1 || rows[0].region !== country) return null;
@@ -80,6 +81,8 @@ async function measureExpansionReadiness(pool, { tenantId, country, month, rawCo
     if (!(error instanceof SyntaxError) && !/^INVALID_COMMERCIAL_|^INVALID_APPROVAL_STATUS$/.test(error.message)) throw error;
   }
 
+  // Stored transaction outcomes are not proof of successful calls or live pilot performance.
+  const terminalSchedulingOutcomes = await require("./terminalOutcomes").measureTerminalOutcomes(pool, { tenantId, ...period });
   const hasMeteredUsage = costs?.lines.some(line => line.quantity !== "0");
   return {
     country, month,
@@ -99,6 +102,7 @@ async function measureExpansionReadiness(pool, { tenantId, country, month, rawCo
       pilotPerformance: "unknown",
       operationalSupport: "unknown",
     },
+    terminalSchedulingOutcomes,
     pilotConfiguration: pilot?.status ?? "unknown",
     meteredSubtotalMicros: hasMeteredUsage ? costs.totalMicros : null,
     totalOperatingCostMicros: null,
