@@ -4,6 +4,7 @@ const {rateLimit}=require("express-rate-limit");
 const {randomBytes,createHmac,timingSafeEqual}=require("node:crypto");
 const {redeemLogin}=require("../security/verifiedBusinessLogin");
 const fields=["client_id","redirect_uri","resource","scope","response_type","code_challenge_method","code_challenge","state"];
+const scalarFields=body=>body && typeof body==="object" && !Array.isArray(body) && Object.values(body).every(v=>typeof v==="string");
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function createOAuthHttp({oauth,pool,issuer,loginSecret}){
  const url=new URL(issuer);
@@ -17,6 +18,7 @@ function createOAuthHttp({oauth,pool,issuer,loginSecret}){
  router.get("/.well-known/oauth-authorization-server",secure,(_req,res)=>res.json({issuer,authorization_endpoint:issuer+"/oauth/authorize",token_endpoint:issuer+"/oauth/token",response_types_supported:["code"],grant_types_supported:["authorization_code"],code_challenge_methods_supported:["S256"],token_endpoint_auth_methods_supported:["none"],scopes_supported:["aca:profile:read"]}));
  router.get("/oauth/authorize",limiter,secure,(req,res)=>{
   try{
+   if(!scalarFields(req.query))return res.status(400).end();
    const input=request(req.query);oauth.validateRequest(input);
    const nonce=randomBytes(32).toString("hex"),expires=Date.now()+300000;
    res.cookie("__Host-aca-oauth",nonce,{secure:true,httpOnly:true,sameSite:"strict",path:"/",maxAge:300000});
@@ -26,6 +28,8 @@ function createOAuthHttp({oauth,pool,issuer,loginSecret}){
  });
  router.post("/oauth/authorize",limiter,secure,parse,async(req,res)=>{
   try{
+   if(!req.is("application/x-www-form-urlencoded"))return res.status(415).end();
+   if(!scalarFields(req.body))return res.status(400).end();
    if(req.get("origin")!==issuer||req.body?.consent!=="approve")return res.status(403).end();
    const input=request(req.body);oauth.validateRequest(input);
    const cookies=(req.get("cookie")||"").split(";").map(v=>v.trim()).filter(v=>v.startsWith("__Host-aca-oauth="));
@@ -42,6 +46,7 @@ function createOAuthHttp({oauth,pool,issuer,loginSecret}){
  });
  router.post("/oauth/token",limiter,secure,parse,async(req,res)=>{
   if(!req.is("application/x-www-form-urlencoded"))return res.status(415).json({error:"invalid_request"});
+  if(!scalarFields(req.body))return res.status(400).json({error:"invalid_request"});
   try{return res.json(await oauth.exchange(req.body));}catch{return res.status(400).json({error:"invalid_grant"});}
  });
  return router;

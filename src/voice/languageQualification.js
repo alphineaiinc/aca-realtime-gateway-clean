@@ -34,4 +34,14 @@ function evaluateLanguageQualification(observations){
   }
   return {basis:'unverified_offline_fixture_comparison',observations:seen.size,locales:plan};
 }
-module.exports={planLanguageQualification,evaluateLanguageQualification};
+// Combine offline fixture batches with a global duplicate and size boundary.
+function evaluateLanguageBatches(batches){
+  if (!Array.isArray(batches) || batches.length>100) throw Error('INVALID_LANGUAGE_BATCHES');
+  const observations=[];
+  for (const batch of batches){
+    if (!Array.isArray(batch) || batch.length>10000-observations.length) throw Error('INVALID_LANGUAGE_BATCHES');
+    for (const item of batch) observations.push(item);
+  }
+  return evaluateLanguageQualification(observations);
+}
+module.exports={planLanguageQualification,evaluateLanguageQualification,evaluateLanguageBatches};

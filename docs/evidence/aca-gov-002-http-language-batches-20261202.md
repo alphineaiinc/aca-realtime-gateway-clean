@@ -1,0 +1,3 @@
+# ACA-GOV-002 HTTP and language batch acceptance
+
+Parent ae45db057527518ce3330ed7f45a8e6f8a5b69de. Node 22.16.0. Baseline HTTP handler tests 0/2, corrected HTTP tests 2/2 and new language batch tests 2/2; combined 4/4, 0 failed, 0 skipped, 100.888108 ms. Express/router and OAuth core doubles: not integrated HTTP, authorization, or database acceptance. Existing language loader and registry used. No acoustic evidence, provider activation or operational promotion. Original89 R81 P2 H6 U0; 375 prior recorded passes plus 4 new, 38 custody and 10 acoustic evaluations separate. CAP001 CAD0; all existing operational gates, frozen candidates, deadlines and Development Automation separation preserved.
