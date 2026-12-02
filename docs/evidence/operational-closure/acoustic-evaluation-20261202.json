@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-02",
+  "base": "37965dd52b9fa7dca4c1cac291d82204fde5d9cf",
+  "scope": "Restricted offline evaluation; no production admission",
+  "dataset": {
+    "name": "DOVEXAI/XIMA-2122",
+    "url": "https://huggingface.co/datasets/DOVEXAI/XIMA-2122",
+    "license": "CC BY 4.0 (previously reviewed publisher declaration)",
+    "group": "DVX-XIMA-2122-003",
+    "audioIntegrity": "10/10 publisher checksums matched in owner terminal"
+  },
+  "model": {
+    "name": "OpenAI Whisper tiny.en",
+    "license": "MIT",
+    "version": "20250625",
+    "python": "3.13.7",
+    "torch": "2.15.0+cpu",
+    "sha256": "d3dd57d32accea0b295c96e26691aa14d8822fac7d9d27d5dc00b4ca2826dd03",
+    "integrity": "owner certutil matched publisher; CPU load succeeded"
+  },
+  "evidence": {
+    "zipSha256": "66ee826318ed351e381a19db8bba894c4cc3ba4027802c7f78df28c704f58217",
+    "files": {
+      "sft.jsonl": "f72ae96e067704517f0c7b0cf8be218a60c651faa68cd69344f6fca9d18dd42a",
+      "recognition-results.json": "9160fb8ea0aea5ab3e89ebd38c86ff45a5af377a999c3c73cc0f71a287c8a58c",
+      "pidgin-recognition-results.json": "2c297f353d9ed48fec83fce68580c6ec8efbeb6a6a62a29f5c4e71ddf2fa71f6"
+    },
+    "custody": "Owner supplied Windows output and uploaded ZIP; prior reconciliation reported independent hash and WER verification; current session opened ZIP and read recognition outputs without repeating hash or scoring. Raw archive retained outside public repository; no audio or credential material published."
+  },
+  "metrics": {
+    "english": {
+      "recordings": 5,
+      "errors": 9,
+      "referenceWords": 69,
+      "werPercent": 13.04
+    },
+    "mixed": {
+      "recordings": 5,
+      "errors": 42,
+      "referenceWords": 150,
+      "werPercent": 28
+    },
+    "combined": {
+      "recordings": 10,
+      "errors": 51,
+      "referenceWords": 219,
+      "werPercent": 23.29
+    },
+    "method": "Previously reported lowercase word tokenization, punctuation exclusion, check-up normalization, word-level Levenshtein; mixed references concatenate English and local text and retain both alternative spellings in 008. Mixed score is exploratory, not standalone Pidgin WER.",
+    "limitations": "One recording group, 16 kHz clean audio, no telephony path, no actual ACA workflow extraction, no critical-slot or production accuracy qualification."
+  },
+  "disposition": {
+    "ACA045": "R restricted test evidence only",
+    "ACA046": "R retained, supplemented",
+    "ACA086": "H",
+    "historicalPassingExecutions": 242,
+    "uniqueAcousticEvaluations": 10,
+    "newPassingAcceptanceTests": 0,
+    "all89Operational": "HOLD",
+    "historicalEstimatePercent": 85.67
+  },
+  "RB10": "Clean archive identity matched; second archive contains unexpected PEM; replacement public fingerprint matched registered key per owner terminal and screenshots; restricted ACL reported; BitLocker protection OFF, no protectors, TPM ready. Original provenance, old-key fingerprint reconciliation, protected permanent storage and hosted binding remain HOLD. No key data published.",
+  "RB08": "Owner confirmed formal technical support request submitted; response pending; no infrastructure changes.",
+  "commercial": "ACA077/078 retain conditional CAD444.40 monthly planning baseline, USD0.08777/min modeled delivery cost, future overhead, unit economics, growth profitability and cash flow; no prices or spending approved.",
+  "governance": "CAP001 CAD0; original89; frozen candidates; Dec5/12/20/31 deadlines; Development Automation and Stage2 separate; RB08/RB09/RB10/RB12 and all operational gates HOLD; no dispatch, merge, deployment or activation.",
+  "workflowSafety": "All ten exact-base workflow definitions and five main definitions reviewed (three additional/different definitions read, two identical). New branch excluded from push allowlists; no create trigger, no PR or issue mutation, skip ci defense in depth."
+}
