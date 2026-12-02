@@ -4,6 +4,8 @@ const { connectionPolicy } = require("../db/connectionPolicy");
 
 function validateStartup(env) {
   const invalid = name => { throw Error(name); };
+  if (env.RENDER !== undefined && !["true", "false"].includes(env.RENDER)) invalid("RENDER");
+  if (env.RENDER === "false" && env.RENDER_SERVICE_ID) invalid("RENDER");
   const hosted = env.RENDER === "true" || Boolean(env.RENDER_SERVICE_ID);
   const required = name => {
     const value = env[name];
@@ -18,16 +20,22 @@ function validateStartup(env) {
     return value;
   };
   const database = name => {
-    try { connectionPolicy(required(name)); } catch { invalid(name); }
+    try {
+      const policy = connectionPolicy(required(name));
+      if (hosted && policy.ssl === false) invalid(name);
+    } catch { invalid(name); }
   };
 
   required("OPENAI_API_KEY");
   database("DATABASE_URL");
   if (env.KB_DB_URL) database("KB_DB_URL");
-  else if (env.KB_DATABASE_URL) database("KB_DATABASE_URL");
+  if (env.KB_DATABASE_URL) database("KB_DATABASE_URL");
+  // Require exact agreement rather than silently selecting one conflicting credential.
+  if (env.KB_DB_URL && env.KB_DATABASE_URL && env.KB_DB_URL !== env.KB_DATABASE_URL) invalid("KB_DATABASE_URL");
   const jwt = signingSecret("JWT_SECRET", 32);
   if (env.ACA_STRIPE_WEBHOOK_ENABLED === "true") {
     const apiKey = required("STRIPE_SECRET_KEY");
+    if (apiKey === jwt) invalid("STRIPE_SECRET_KEY");
     const mode = env.ACA_STRIPE_WEBHOOK_MODE;
     if (!["test", "live"].includes(mode)) invalid("ACA_STRIPE_WEBHOOK_MODE");
     if (!new RegExp(`^(?:sk|rk)_${mode}_[A-Za-z0-9][A-Za-z0-9_]*$`).test(apiKey)) invalid("STRIPE_SECRET_KEY");
