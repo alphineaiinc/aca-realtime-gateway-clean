@@ -1,0 +1,10 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');const {clientPlan,runFixture,localDeadline,admitHosted}=require('./offline-runner.cjs');
+test('fixed client plan cannot enable hosted execution',()=>{const p=clientPlan();assert.equal(p.hostedEnabled,false);assert.match(p.args.join(' '),/sslmode=verify-full sslrootcert=system/);assert.throws(admitHosted,/disabled/);});
+test('actual child process yields only sanitized partial evidence',async()=>{assert.deepEqual(await runFixture('valid'),{kind:'SYNTHETIC_ONLY',roleCount:8,status:'PARTIAL',operationalClearance:false});});
+test('unexpected secret-like field rejected',async()=>{await assert.rejects(runFixture('extra'),/unexpected evidence fields/);});
+test('hung child is terminated',async()=>{await assert.rejects(runFixture('hang',150),/local deadline/);});
+test('oversized child output rejected',async()=>{await assert.rejects(runFixture('oversize'),/evidence limit/);});
+test('failed child cannot produce acceptance',async()=>{await assert.rejects(runFixture('fail'),/failed/);});
+test('arbitrary child mode prohibited',()=>{assert.throws(()=>runFixture('hosted'),/unknown/);});
+test('never-settling operation cannot block local deadline',async()=>{await assert.rejects(localDeadline(()=>new Promise(()=>{}),25),/local deadline/);});

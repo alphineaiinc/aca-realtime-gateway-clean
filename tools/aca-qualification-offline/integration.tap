@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: fixed client plan cannot enable hosted execution
+ok 1 - fixed client plan cannot enable hosted execution
+  ---
+  duration_ms: 1.610092
+  type: 'test'
+  ...
+# Subtest: actual child process yields only sanitized partial evidence
+ok 2 - actual child process yields only sanitized partial evidence
+  ---
+  duration_ms: 145.973516
+  type: 'test'
+  ...
+# Subtest: unexpected secret-like field rejected
+ok 3 - unexpected secret-like field rejected
+  ---
+  duration_ms: 114.566443
+  type: 'test'
+  ...
+# Subtest: hung child is terminated
+ok 4 - hung child is terminated
+  ---
+  duration_ms: 155.304201
+  type: 'test'
+  ...
+# Subtest: oversized child output rejected
+ok 5 - oversized child output rejected
+  ---
+  duration_ms: 161.913282
+  type: 'test'
+  ...
+# Subtest: failed child cannot produce acceptance
+ok 6 - failed child cannot produce acceptance
+  ---
+  duration_ms: 48.73252
+  type: 'test'
+  ...
+# Subtest: arbitrary child mode prohibited
+ok 7 - arbitrary child mode prohibited
+  ---
+  duration_ms: 0.266103
+  type: 'test'
+  ...
+# Subtest: never-settling operation cannot block local deadline
+ok 8 - never-settling operation cannot block local deadline
+  ---
+  duration_ms: 25.546127
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 747.731643
