@@ -1,0 +1,107 @@
+TAP version 13
+# {"source":"native_postgresql_fixture","expectedChecks":312,"checked":312,"mismatches":0,"status":"PASS","operationalClearance":false}
+# Subtest: native catalog verifies all eight restricted roles and all 312 effective privilege observations
+ok 1 - native catalog verifies all eight restricted roles and all 312 effective privilege observations
+  ---
+  duration_ms: 3.769087
+  type: 'test'
+  ...
+# Subtest: catalog refuses SQL outside the fixture database and outside a read-only transaction
+ok 2 - catalog refuses SQL outside the fixture database and outside a read-only transaction
+  ---
+  duration_ms: 230.906143
+  type: 'test'
+  ...
+# Subtest: actual inherited column SELECT is row fenced and cannot read the confidential column
+ok 3 - actual inherited column SELECT is row fenced and cannot read the confidential column
+  ---
+  duration_ms: 351.525271
+  type: 'test'
+  ...
+# Subtest: actual function EXECUTE is restricted and reader membership cannot be assumed
+ok 4 - actual function EXECUTE is restricted and reader membership cannot be assumed
+  ---
+  duration_ms: 350.447674
+  type: 'test'
+  ...
+# Subtest: actual metering INSERT is row fenced and unapproved mutation and creation are denied
+ok 5 - actual metering INSERT is row fenced and unapproved mutation and creation are denied
+  ---
+  duration_ms: 459.462355
+  type: 'test'
+  ...
+# Subtest: catalog identifies unapproved database grants
+ok 6 - catalog identifies unapproved database grants
+  ---
+  duration_ms: 259.102974
+  type: 'test'
+  ...
+# Subtest: catalog identifies unapproved schema creation
+ok 7 - catalog identifies unapproved schema creation
+  ---
+  duration_ms: 241.939963
+  type: 'test'
+  ...
+# Subtest: catalog identifies unapproved whole-table read and its column implications
+ok 8 - catalog identifies unapproved whole-table read and its column implications
+  ---
+  duration_ms: 246.822877
+  type: 'test'
+  ...
+# Subtest: catalog identifies unapproved confidential column read
+ok 9 - catalog identifies unapproved confidential column read
+  ---
+  duration_ms: 349.84096
+  type: 'test'
+  ...
+# Subtest: catalog identifies unapproved PUBLIC function EXECUTE
+ok 10 - catalog identifies unapproved PUBLIC function EXECUTE
+  ---
+  duration_ms: 276.146177
+  type: 'test'
+  ...
+# Subtest: catalog identifies NOLOGIN role attribute drift
+ok 11 - catalog identifies NOLOGIN role attribute drift
+  ---
+  duration_ms: 263.513987
+  type: 'test'
+  ...
+# Subtest: catalog identifies change in assumable role membership
+ok 12 - catalog identifies change in assumable role membership
+  ---
+  duration_ms: 231.619928
+  type: 'test'
+  ...
+# Subtest: catalog identifies unexpected transitive role membership
+ok 13 - catalog identifies unexpected transitive role membership
+  ---
+  duration_ms: 257.748231
+  type: 'test'
+  ...
+# Subtest: catalog identifies unapproved membership ADMIN
+ok 14 - catalog identifies unapproved membership ADMIN
+  ---
+  duration_ms: 245.781452
+  type: 'test'
+  ...
+# Subtest: sanitizer rejects truncated, duplicate, unknown, malformed and extraneous native output
+ok 15 - sanitizer rejects truncated, duplicate, unknown, malformed and extraneous native output
+  ---
+  duration_ms: 6.120425
+  type: 'test'
+  ...
+# Subtest: final native report is unchanged after privilege probes and contains only aggregate evidence
+ok 16 - final native report is unchanged after privilege probes and contains only aggregate evidence
+  ---
+  duration_ms: 136.788201
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4325.362807
