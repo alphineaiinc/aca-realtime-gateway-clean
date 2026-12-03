@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: verified membership binds fixture status
+ok 1 - verified membership binds fixture status
+  ---
+  duration_ms: 4.37698
+  type: 'test'
+  ...
+# Subtest: inactive or mismatched membership denies before store
+ok 2 - inactive or mismatched membership denies before store
+  ---
+  duration_ms: 1.602474
+  type: 'test'
+  ...
+# Subtest: wrong purpose and foreign scope deny
+ok 3 - wrong purpose and foreign scope deny
+  ---
+  duration_ms: 0.638135
+  type: 'test'
+  ...
+# Subtest: revocation during evidence read denies release
+ok 4 - revocation during evidence read denies release
+  ---
+  duration_ms: 4.739979
+  type: 'test'
+  ...
+# Subtest: subject change during evidence read denies release
+ok 5 - subject change during evidence read denies release
+  ---
+  duration_ms: 0.514212
+  type: 'test'
+  ...
+# Subtest: stable authorization permits evaluation only
+ok 6 - stable authorization permits evaluation only
+  ---
+  duration_ms: 0.331489
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 107.736946
