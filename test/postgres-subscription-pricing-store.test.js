@@ -62,3 +62,16 @@ check("status returns validated closure digest rather than usage snapshot digest
  f.set([event("digest"),event("late")]);await f.store.reconcile(s);
  assert.equal((await f.store.status(s)).closureDigest,closed.closure.closureDigest);
 });
+
+check("persisted evidence binds terms closure and receipt without usage callback",async t=>{
+ const f=await fixture(t);
+ const {validateEvidence}=require("../src/brain/commercialEvidence");
+ assert.equal(validateEvidence(s,await f.store.readEvidence(s)).closed,false);
+ f.set([event("evidence")]);const closed=await f.store.closePeriod({...s,closedAt});
+ f.set(null);
+ const evidence=await f.store.readEvidence(s);
+ assert.deepEqual(evidence.closure,closed.closure);
+ assert.deepEqual(evidence.receipt,closed.receipt);
+ assert.equal(validateEvidence(s,evidence).closureDigest,closed.closure.closureDigest);
+ await assert.rejects(f.store.readEvidence({...s,currency:"USD"}),/TERMS_NOT_FOUND/);
+});
