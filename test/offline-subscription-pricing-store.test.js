@@ -9,7 +9,7 @@ const event=(eventId,seconds,scope=s,changes={})=>({...scope,eventId,kind:"voice
 function fixture(t) {
   const dir=mkdtempSync(join(tmpdir(),"aca-price-")), filename=join(dir,"synthetic.sqlite");
   let events=[], override={}, store;
-  const open=()=>openOfflineStore({filename,fixtureOnly:true,readVerifiedSyntheticUsage:scope=>({...scope,complete:true,events,...override})});
+  const open=()=>openOfflineStore({filename,fixtureOnly:true,readVerifiedSyntheticUsage:scope=>({...scope,complete:true,events,observedAt:"2026-12-31T23:59:59.000Z",...override})});
   store=open();t.after(()=>{try{store.close()}catch{}rmSync(dir,{recursive:true,force:true})});
   return {filename,get store(){return store},set:(e,o={})=>{events=e;override=o},restart:()=>{store.close();store=open()}};
 }
@@ -68,3 +68,38 @@ test("explicit fixture-only admission required and no raw usage input accepted",
   assert.throws(()=>openOfflineStore({filename:":memory:",fixtureOnly:false,readVerifiedSyntheticUsage:()=>{}}),/FIXTURE_ONLY/);
   const f=fixture(t);f.store.register(terms());assert.throws(()=>f.store.reconcile({...s,events:[event("a",60)]}),/INVALID_SHAPE/);
 });
+test("period closure persists an immutable receipt and quarantines late usage without repricing",t=>{
+  const f=fixture(t);f.store.register(terms());f.set([event("a",60)]);
+  const closed=f.store.closePeriod({...s,closedAt:"2027-01-01T00:00:00.000Z"});
+  assert.equal(closed.inserted,true);assert.equal(closed.receipt.payload.sequence,1);
+  assert.equal(f.store.status(s).closed,true);assert.equal(f.store.status(s).receiptCount,1);
+  f.restart();f.set([event("a",60),event("late",120)],{observedAt:"2027-01-02T00:00:00.000Z"});
+  const late=f.store.reconcile(s);assert.equal(late.closed,true);assert.equal(late.quarantined,1);assert.equal(late.quote,null);
+  assert.equal(f.store.reconcile(s).quarantined,0);
+  assert.deepEqual(f.store.status(s),{closed:true,closedAt:"2027-01-01T00:00:00.000Z",closureDigest:closed.closure.payload.snapshotDigest,eventCount:1,receiptCount:1,quarantineCount:1});
+  f.set([event("a",61),event("late",120)],{observedAt:"2027-01-02T00:00:00.000Z"});
+  assert.throws(()=>f.store.reconcile(s),/USAGE_IDENTITY_CONFLICT/);
+});
+test("period closure retries are idempotent and later changed snapshots do not replace the closure",t=>{
+  const f=fixture(t);f.store.register(terms());f.set([event("a",60)]);
+  const first=f.store.closePeriod({...s,closedAt:"2027-01-01T00:00:00.000Z"});
+  assert.equal(f.store.closePeriod({...s,closedAt:"2027-01-01T00:00:00.000Z"}).inserted,false);
+  f.set([event("a",60),event("b",60)],{observedAt:"2027-01-02T00:00:00.000Z"});
+  assert.deepEqual(f.store.closePeriod({...s,closedAt:"2027-01-02T00:00:00.000Z"}),{closed:true,quarantined:1,eventCount:2,quote:null,entitlementsGranted:false,paymentAuthorized:false});
+  assert.equal(f.store.status(s).closureDigest,first.closure.payload.snapshotDigest);
+  assert.equal(f.store.status(s).receiptCount,1);
+});
+test("receipt, closure and quarantine rows reject mutation",t=>{
+  const f=fixture(t);f.store.register(terms());f.set([event("a",60)]);f.store.closePeriod({...s,closedAt:"2027-01-01T00:00:00.000Z"});
+  f.set([event("a",60),event("late",60)],{observedAt:"2027-01-02T00:00:00.000Z"});f.store.reconcile(s);
+  const db=new DatabaseSync(f.filename);try{db.exec("PRAGMA recursive_triggers=ON");for(const sql of ["UPDATE offline_evaluation_receipts SET body='{}'","DELETE FROM offline_evaluation_receipts","UPDATE offline_period_closures SET body='{}'","DELETE FROM offline_period_closures","UPDATE offline_late_usage_quarantine SET seconds=1","DELETE FROM offline_late_usage_quarantine"])assert.throws(()=>db.exec(sql),/IMMUTABLE_/)}finally{db.close()}
+});
+test("independent connections serialize concurrent reconciliation into one usage insert and one receipt",async t=>{
+  const {Worker}=require("node:worker_threads"), f=fixture(t);f.store.register(terms());
+  const source=`const {parentPort,workerData}=require('node:worker_threads');const {openOfflineStore}=require(workerData.module);const gate=new Int32Array(workerData.gate);Atomics.add(gate,0,1);Atomics.notify(gate,0);while(Atomics.load(gate,0)<2)Atomics.wait(gate,0,0,1000);const store=openOfflineStore({filename:workerData.filename,fixtureOnly:true,readVerifiedSyntheticUsage:scope=>({...scope,complete:true,observedAt:'2026-12-31T23:59:59.000Z',events:workerData.events})});try{parentPort.postMessage(store.reconcile(workerData.scope).inserted)}catch(e){parentPort.postMessage({error:e.message})}finally{store.close()}`;
+  const gate=new SharedArrayBuffer(4), events=[event("race",60)];
+  const run=()=>new Promise((resolve,reject)=>{const w=new Worker(source,{eval:true,workerData:{module:require.resolve("../src/brain/offlineSubscriptionPricingStore"),filename:f.filename,gate,events,scope:s}});w.once("message",resolve);w.once("error",reject);w.once("exit",code=>{if(code!==0)reject(Error(`worker exited ${code}`))})});
+  const results=await Promise.all([run(),run()]);assert.deepEqual(results.sort(),[0,1]);assert.equal(f.store.status(s).receiptCount,1);
+  const db=new DatabaseSync(f.filename);try{assert.equal(db.prepare("SELECT COUNT(*) AS n FROM offline_usage WHERE tenant=? AND period=?").get(s.tenantId,s.period).n,1)}finally{db.close()}
+});
+
