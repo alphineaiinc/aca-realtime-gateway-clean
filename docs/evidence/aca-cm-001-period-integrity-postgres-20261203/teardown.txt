@@ -1,0 +1,1 @@
+Fixture container removed and absent from Docker inventory. Its data directory was tmpfs.

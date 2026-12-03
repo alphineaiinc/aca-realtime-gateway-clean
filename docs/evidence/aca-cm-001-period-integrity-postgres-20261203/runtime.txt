@@ -1,0 +1,10 @@
+743bc34cc87e24a8898c464dae728ea345c5bf43
+87ce621608a6581f8be6d743d94344a526a90130
+v22.16.0
+dc29fbc2bb673045b8f8efda54fb115720a5438d7361ffc2bbd77bb13086d8c4  package-lock.json
+postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+127.0.0.1:55439
+         server_version
+---------------------------------
+ 17.12 (Debian 17.12-1.pgdg13+1)
+(1 row)

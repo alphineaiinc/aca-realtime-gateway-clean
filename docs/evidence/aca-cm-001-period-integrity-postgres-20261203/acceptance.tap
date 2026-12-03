@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: closure and receipt survive independent pool reconnect; late usage never reprices
+ok 1 - closure and receipt survive independent pool reconnect; late usage never reprices
+  ---
+  duration_ms: 98.511071
+  type: 'test'
+  ...
+# Subtest: immutable receipt closure and quarantine reject update delete truncate
+ok 2 - immutable receipt closure and quarantine reject update delete truncate
+  ---
+  duration_ms: 99.351004
+  type: 'test'
+  ...
+# Subtest: concurrent independent transactions produce one insert and receipt
+ok 3 - concurrent independent transactions produce one insert and receipt
+  ---
+  duration_ms: 38.679317
+  type: 'test'
+  ...
+# Subtest: identity conflict rolls back earlier sorted insertion
+ok 4 - identity conflict rolls back earlier sorted insertion
+  ---
+  duration_ms: 42.453485
+  type: 'test'
+  ...
+# Subtest: quarantined identity cannot be priced in another period
+ok 5 - quarantined identity cannot be priced in another period
+  ---
+  duration_ms: 60.656405
+  type: 'test'
+  ...
+# Subtest: corrupt closure binding denies status and late quarantine
+ok 6 - corrupt closure binding denies status and late quarantine
+  ---
+  duration_ms: 52.436977
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 436.888435
