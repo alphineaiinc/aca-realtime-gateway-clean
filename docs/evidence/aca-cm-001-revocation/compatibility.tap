@@ -1,0 +1,28 @@
+TAP version 13
+# Subtest: verified membership binds fixture status
+ok 1 - verified membership binds fixture status
+  ---
+  duration_ms: 4.95934
+  type: 'test'
+  ...
+# Subtest: inactive or mismatched membership denies before store
+ok 2 - inactive or mismatched membership denies before store
+  ---
+  duration_ms: 1.340592
+  type: 'test'
+  ...
+# Subtest: wrong purpose and foreign scope deny
+ok 3 - wrong purpose and foreign scope deny
+  ---
+  duration_ms: 0.502854
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 122.888416
