@@ -51,3 +51,14 @@ check("corrupt closure binding denies status and late quarantine",async t=>{
  const rows=await f.pool.query('SELECT count(*) AS n FROM "'+f.schema+'".offline_late_usage_quarantine');
  assert.equal(rows.rows[0].n,"0");
 });
+
+check("status returns validated closure digest rather than usage snapshot digest",async t=>{
+ const f=await fixture(t);assert.equal((await f.store.status(s)).closureDigest,null);
+ f.set([event("digest")]);const closed=await f.store.closePeriod({...s,closedAt});
+ assert.notEqual(closed.closure.closureDigest,closed.closure.payload.snapshotDigest);
+ assert.equal((await f.store.status(s)).closureDigest,closed.closure.closureDigest);
+ const {Pool}=require("pg"),second=new Pool(f.config);t.after(()=>second.end());
+ assert.equal((await f.open(second).status(s)).closureDigest,closed.closure.closureDigest);
+ f.set([event("digest"),event("late")]);await f.store.reconcile(s);
+ assert.equal((await f.store.status(s)).closureDigest,closed.closure.closureDigest);
+});
