@@ -122,7 +122,7 @@ function openPostgresStore({pool, schema, fixtureOnly, readVerifiedSyntheticUsag
         if (old.currency!==s.currency || (await load(db, s)).digest!==t.digest) fail("PERIOD_TERMS_CONFLICT");
         return Object.freeze({inserted:false,digest:t.digest});
       }
-      (await db.prepare("INSERT INTO offline_terms VALUES(?,?,?,?,?)").run(s.tenantId,s.period,s.currency,canonical(t)),t.digest);
+      (await db.prepare("INSERT INTO offline_terms VALUES(?,?,?,?,?)").run(s.tenantId,s.period,s.currency,canonical(t),t.digest));
       return Object.freeze({inserted:true,digest:t.digest});
     });
   }
