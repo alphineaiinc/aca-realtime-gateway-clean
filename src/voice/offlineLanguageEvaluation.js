@@ -121,9 +121,10 @@ function createOfflineLanguageEvaluation({ tenantId, sessionId, locale, schema }
             return advance({ intent: session.active_intent, intent_confidence: extraction.intent_confidence, slot_corrections: structuredClone(changes) });
           } catch (error) { reset(); throw error; }
         }
-        // Ordinary extraction during an ambiguous response is not a correction. An affirmative
-        // turn carrying unreviewed updates or low confidence cannot consume the prior review.
-        if (affirm && (!confident(extraction) || !emptyMap(extraction.slot_updates) || !emptyMap(extraction.slots))) return invalidate();
+        // Unreviewed ordinary updates invalidate the old review even on a
+        // nonaffirmative turn. A subsequent yes must not confirm stale details.
+        if (!emptyMap(extraction.slot_updates) || !emptyMap(extraction.slots) ||
+            (affirm && !confident(extraction))) return invalidate();
       }
       if (!affirm) return outcome("clarify_confirmation");
       reset();
