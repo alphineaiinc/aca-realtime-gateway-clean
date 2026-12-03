@@ -39,3 +39,15 @@ check("identity conflict rolls back earlier sorted insertion",async t=>{
 check("quarantined identity cannot be priced in another period",async t=>{
  const f=await fixture(t);await f.store.closePeriod({...s,closedAt});f.set([event("late")]);await f.store.reconcile(s);const next={...s,period:"2027-01"};await f.store.register(terms(next));f.set([event("late",60,next)]);await assert.rejects(f.store.reconcile(next),/QUARANTINE_IDENTITY_CONFLICT/);assert.equal((await f.store.status(next)).receiptCount,0);
 });
+
+check("corrupt closure binding denies status and late quarantine",async t=>{
+ const f=await fixture(t);f.set([event("a")]);await f.store.closePeriod({...s,closedAt});
+ const q='"'+f.schema+'".offline_period_closures';
+ await f.pool.query("ALTER TABLE "+q+" DISABLE TRIGGER immutable_row");
+ await f.pool.query("UPDATE "+q+" SET event_count=2");
+ await f.pool.query("ALTER TABLE "+q+" ENABLE TRIGGER immutable_row");
+ await assert.rejects(f.store.status(s),/CLOSURE_INTEGRITY/);
+ f.set([event("late")]);await assert.rejects(f.store.reconcile(s),/CLOSURE_INTEGRITY/);
+ const rows=await f.pool.query('SELECT count(*) AS n FROM "'+f.schema+'".offline_late_usage_quarantine');
+ assert.equal(rows.rows[0].n,"0");
+});
