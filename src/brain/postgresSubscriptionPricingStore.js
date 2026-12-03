@@ -177,10 +177,10 @@ function openPostgresStore({pool, schema, fixtureOnly, readVerifiedSyntheticUsag
   }
   function status(input) {
     const s=scope(input); return transaction(s,async db=>{ const terms=await load(db,s); const closure=(await db.prepare("SELECT currency,terms_digest,body,closed_at,snapshot_digest,event_count FROM offline_period_closures WHERE tenant=? AND period=? AND currency=?").get(s.tenantId,s.period,s.currency));
-    if(closure) await validateClosure(db,s,closure,terms.digest);
+    const validated=closure ? await validateClosure(db,s,closure,terms.digest) : null;
     const receiptCount=(await db.prepare("SELECT COUNT(*) AS n FROM offline_evaluation_receipts WHERE tenant=? AND period=?").get(s.tenantId,s.period)).n;
     const quarantineCount=(await db.prepare("SELECT COUNT(*) AS n FROM offline_late_usage_quarantine WHERE tenant=? AND period=?").get(s.tenantId,s.period)).n;
-    return Object.freeze({closed:Boolean(closure),closedAt:closure?.closed_at||null,closureDigest:closure?.snapshot_digest||null,eventCount:closure?.event_count??null,receiptCount,quarantineCount}); });
+    return Object.freeze({closed:Boolean(closure),closedAt:closure?.closed_at||null,closureDigest:validated?.body.closureDigest||null,eventCount:closure?.event_count??null,receiptCount,quarantineCount}); });
   }
   return Object.freeze({register,reconcile,closePeriod,status,});
 }
