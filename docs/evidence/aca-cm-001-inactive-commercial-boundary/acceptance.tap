@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: authorized evaluation never grants payment or entitlement
+ok 1 - authorized evaluation never grants payment or entitlement
+  ---
+  duration_ms: 1.568946
+  type: 'test'
+  ...
+# Subtest: foreign principal denied before evidence read
+ok 2 - foreign principal denied before evidence read
+  ---
+  duration_ms: 0.850744
+  type: 'test'
+  ...
+# Subtest: missing permission denied
+ok 3 - missing permission denied
+  ---
+  duration_ms: 0.909029
+  type: 'test'
+  ...
+# Subtest: foreign or malformed evidence denied
+ok 4 - foreign or malformed evidence denied
+  ---
+  duration_ms: 0.702085
+  type: 'test'
+  ...
+# Subtest: scope captured before asynchronous authorization
+ok 5 - scope captured before asynchronous authorization
+  ---
+  duration_ms: 1.093732
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 111.82681
