@@ -14,7 +14,7 @@ const invoiceContract={
  aca_stripe_event_inbox:{SELECT:['event_id','payload','provider_account','reconciled_at','created_at'],UPDATE:['reconciled_at','reconciliation_outcome']},
  aca_stripe_invoice_bindings:{SELECT:['stripe_invoice_id','stripe_customer_id','amount_cents','livemode','provider_account','currency','invoice_id','tenant_id']},
  billing_invoices:{SELECT:['id','tenant_id','amount_usd','status'],UPDATE:['status','paid_at','payment_method','payment_reference']},
- aca_billing_notification_outbox:{INSERT:['event_id','invoice_id','tenant_id']}
+ aca_billing_notification_outbox:{SELECT:['event_id'],INSERT:['event_id','invoice_id','tenant_id']}
 };
 const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
 function invoiceCompatibility(rows){

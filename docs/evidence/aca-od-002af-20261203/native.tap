@@ -1,0 +1,83 @@
+TAP version 13
+# Subtest: ACA-OD-002AF native settlement authority and restricted worker
+    # Subtest: existing authority migration rolls back its DDL on late failure and adds exactly the missing schema
+    ok 1 - existing authority migration rolls back its DDL on late failure and adds exactly the missing schema
+      ---
+      duration_ms: 33.571088
+      type: 'test'
+      ...
+    # Subtest: settlement role cannot mutate authority, provenance, invoice ownership or unrelated columns
+    ok 2 - settlement role cannot mutate authority, provenance, invoice ownership or unrelated columns
+      ---
+      duration_ms: 14.91242
+      type: 'test'
+      ...
+    # Subtest: native column ACLs match the corrected 27-check invoice contract
+    ok 3 - native column ACLs match the corrected 27-check invoice contract
+      ---
+      duration_ms: 5.135219
+      type: 'test'
+      ...
+    # Subtest: legitimate restricted invoice settlement creates exactly one tenant notification
+    ok 4 - legitimate restricted invoice settlement creates exactly one tenant notification
+      ---
+      duration_ms: 52.416578
+      type: 'test'
+      ...
+    # Subtest: mixed-tenant account and customer evidence cannot settle or forge an authority tuple
+    ok 5 - mixed-tenant account and customer evidence cannot settle or forge an authority tuple
+      ---
+      duration_ms: 17.12495
+      type: 'test'
+      ...
+    # Subtest: restricted subscription projection scopes identical subscription IDs by account and customer
+    ok 6 - restricted subscription projection scopes identical subscription IDs by account and customer
+      ---
+      duration_ms: 27.235456
+      type: 'test'
+      ...
+    # Subtest: late inbox failure rolls back invoice and outbox and permits retry
+    ok 7 - late inbox failure rolls back invoice and outbox and permits retry
+      ---
+      duration_ms: 29.149457
+      type: 'test'
+      ...
+    1..7
+ok 1 - ACA-OD-002AF native settlement authority and restricted worker
+  ---
+  duration_ms: 239.127843
+  type: 'test'
+  ...
+# Subtest: candidate invoice contract rejects the observed legacy schema omissions
+ok 2 - candidate invoice contract rejects the observed legacy schema omissions
+  ---
+  duration_ms: 3.106835
+  type: 'test'
+  ...
+# Subtest: column existence without effective SELECT does not pass
+ok 3 - column existence without effective SELECT does not pass
+  ---
+  duration_ms: 0.829416
+  type: 'test'
+  ...
+# Subtest: complete narrow invoice contract matches only that contract
+ok 4 - complete narrow invoice contract matches only that contract
+  ---
+  duration_ms: 1.312211
+  type: 'test'
+  ...
+# Subtest: duplicated or incomplete role-domain evidence is rejected
+ok 5 - duplicated or incomplete role-domain evidence is rejected
+  ---
+  duration_ms: 1.809334
+  type: 'test'
+  ...
+1..5
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 481.928721
