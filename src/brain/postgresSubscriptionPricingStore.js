@@ -28,7 +28,7 @@ function openPostgresStore({pool, schema, fixtureOnly, readVerifiedSyntheticUsag
       await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
       await client.query("SET LOCAL statement_timeout = '5s'");
       await client.query("SET LOCAL lock_timeout = '3s'");
-      await client.query('SET LOCAL search_path TO "'+schema+'", pg_catalog');
+      await client.query('SET LOCAL search_path TO pg_catalog, "'+schema+'", pg_temp');
       await client.query("SELECT pg_advisory_xact_lock($1::bigint)",[s.tenantId]);
       const db={prepare(sql){let i=0;const q=sql.replace(/\?/g,()=>"$"+(++i));async function rows(args){const r=await client.query(q,args);return r.rows.map(row=>Object.fromEntries(Object.entries(row).map(([k,v])=>{if(["seconds","sequence","event_count","n"].includes(k)){const n=Number(v);if(!Number.isSafeInteger(n))fail("UNSAFE_DB_INTEGER");return [k,n]}return [k,v]})))}return {get:async(...args)=>(await rows(args))[0],all:async(...args)=>rows(args),run:async(...args)=>{await client.query(q,args)}}}};
       const result=await fn(db);
@@ -45,10 +45,11 @@ function openPostgresStore({pool, schema, fixtureOnly, readVerifiedSyntheticUsag
     return t;
   }
   async function snapshot(db, s) {
+    const terms=await load(db,s);
     const value=readVerifiedSyntheticUsage(s);
     exact(value,["tenantId","period","currency","complete","events","observedAt"]);
     if (!sameScope(value,s) || value.complete!==true || !Array.isArray(value.events) || value.events.length>10000 || !validInstant(value.observedAt)) fail("INVALID_SYNTHETIC_SNAPSHOT");
-    const terms=await load(db, s), routes=new Set(terms.routes.map(r=>r.routeId)), seen=new Set();
+    const routes=new Set(terms.routes.map(r=>r.routeId)), seen=new Set();
     const events=value.events.map(e=>{
       exact(e,["tenantId","period","currency","eventId","kind","routeId","seconds"]);
       if (!sameScope(e,s) || e.kind!=="voice_seconds" || typeof e.eventId!=="string" || !/^[A-Za-z0-9:_-]{1,128}$/.test(e.eventId) ||
@@ -59,9 +60,9 @@ function openPostgresStore({pool, schema, fixtureOnly, readVerifiedSyntheticUsag
     return {terms,events,observedAt:value.observedAt,snapshotDigest:digest({tenantId:s.tenantId,period:s.period,currency:s.currency,events})};
   }
   async function findReceipt(db, s, hash) {
-    const row=(await db.prepare("SELECT body FROM offline_evaluation_receipts WHERE tenant=? AND period=? AND snapshot_digest=?").get(s.tenantId,s.period,hash));
+    const row=(await db.prepare("SELECT body,sequence,terms_digest FROM offline_evaluation_receipts WHERE tenant=? AND period=? AND snapshot_digest=?").get(s.tenantId,s.period,hash));
     if (!row) return null;
-    try { const parsed=JSON.parse(row.body); if (digest(parsed.payload)!==parsed.receiptDigest) fail("RECEIPT_INTEGRITY"); return Object.freeze(parsed); }
+    try { const parsed=JSON.parse(row.body); const p=parsed.payload; if (digest(p)!==parsed.receiptDigest || !sameScope(p,s) || p.sequence!==row.sequence || p.termsDigest!==row.terms_digest || p.snapshotDigest!==hash || p.evaluationOnly!==true || !Array.isArray(p.events) || digest({tenantId:s.tenantId,period:s.period,currency:s.currency,events:p.events})!==hash) fail("RECEIPT_INTEGRITY"); return Object.freeze(parsed); }
     catch(e) { if (e.message==="RECEIPT_INTEGRITY") throw e; fail("RECEIPT_INTEGRITY"); }
   }
   async function recordReceipt(db, s, t, snap, quoteResult) {
@@ -126,17 +127,28 @@ function openPostgresStore({pool, schema, fixtureOnly, readVerifiedSyntheticUsag
       return Object.freeze({inserted:true,digest:t.digest});
     });
   }
+  async function validateClosure(db,s,row,termsDigest) {
+    try {
+      const body=JSON.parse(row.body), p=body.payload;
+      const receipt=await findReceipt(db,s,row.snapshot_digest);
+      if (!sameScope(p,s) || row.currency!==s.currency || row.terms_digest!==termsDigest ||
+          p.termsDigest!==termsDigest || p.snapshotDigest!==row.snapshot_digest ||
+          p.eventCount!==row.event_count || p.closedAt!==row.closed_at ||
+          p.evaluationOnly!==true || digest(p)!==body.closureDigest || !receipt ||
+          receipt.receiptDigest!==p.receiptDigest || receipt.payload.termsDigest!==termsDigest ||
+          receipt.payload.events.length!==p.eventCount) fail("CLOSURE_INTEGRITY");
+      return {body,receipt};
+    } catch(e) { fail("CLOSURE_INTEGRITY"); }
+  }
   function reconcile(input) {
     const s=scope(input);
     return transaction(s,async db=>{
       const snap=await snapshot(db, s);
       const closure=(await db.prepare("SELECT currency,snapshot_digest,terms_digest,event_count,closed_at,body FROM offline_period_closures WHERE tenant=? AND period=?").get(s.tenantId,s.period));
       if (closure) {
-        if (closure.currency!==s.currency || closure.terms_digest!==snap.terms.digest) fail("CLOSURE_INTEGRITY");
+        const {body,receipt}=await validateClosure(db,s,closure,snap.terms.digest);
         if (closure.snapshot_digest===snap.snapshotDigest) {
-          let body; try { body=JSON.parse(closure.body); } catch { fail("CLOSURE_INTEGRITY"); }
-          if (digest(body.payload)!==body.closureDigest) fail("CLOSURE_INTEGRITY");
-          return Object.freeze({closed:true,quarantined:0,eventCount:closure.event_count,closedAt:closure.closed_at,closure:body,receipt:await findReceipt(db, s,snap.snapshotDigest),quote:null});
+          return Object.freeze({closed:true,quarantined:0,eventCount:closure.event_count,closedAt:closure.closed_at,closure:body,receipt,quote:null});
         }
         return await quarantine(db, s,snap);
       }
@@ -150,11 +162,9 @@ function openPostgresStore({pool, schema, fixtureOnly, readVerifiedSyntheticUsag
     return transaction(s,async db=>{
       const snap=await snapshot(db, s), old=(await db.prepare("SELECT currency,snapshot_digest,terms_digest,event_count,closed_at,body FROM offline_period_closures WHERE tenant=? AND period=?").get(s.tenantId,s.period));
       if (old) {
-        if (old.currency!==s.currency || old.terms_digest!==snap.terms.digest) fail("CLOSURE_INTEGRITY");
+        const {body,receipt}=await validateClosure(db,s,old,snap.terms.digest);
         if (old.snapshot_digest===snap.snapshotDigest) {
-          let body; try { body=JSON.parse(old.body); } catch { fail("CLOSURE_INTEGRITY"); }
-          if (digest(body.payload)!==body.closureDigest) fail("CLOSURE_INTEGRITY");
-          return Object.freeze({inserted:false,closed:true,closure:body,receipt:await findReceipt(db, s,snap.snapshotDigest)});
+          return Object.freeze({inserted:false,closed:true,closure:body,receipt});
         }
         return await quarantine(db, s,snap);
       }
@@ -166,7 +176,8 @@ function openPostgresStore({pool, schema, fixtureOnly, readVerifiedSyntheticUsag
     });
   }
   function status(input) {
-    const s=scope(input); return transaction(s,async db=>{ await load(db,s); const closure=(await db.prepare("SELECT closed_at,snapshot_digest,event_count FROM offline_period_closures WHERE tenant=? AND period=? AND currency=?").get(s.tenantId,s.period,s.currency));
+    const s=scope(input); return transaction(s,async db=>{ const terms=await load(db,s); const closure=(await db.prepare("SELECT currency,terms_digest,body,closed_at,snapshot_digest,event_count FROM offline_period_closures WHERE tenant=? AND period=? AND currency=?").get(s.tenantId,s.period,s.currency));
+    if(closure) await validateClosure(db,s,closure,terms.digest);
     const receiptCount=(await db.prepare("SELECT COUNT(*) AS n FROM offline_evaluation_receipts WHERE tenant=? AND period=?").get(s.tenantId,s.period)).n;
     const quarantineCount=(await db.prepare("SELECT COUNT(*) AS n FROM offline_late_usage_quarantine WHERE tenant=? AND period=?").get(s.tenantId,s.period)).n;
     return Object.freeze({closed:Boolean(closure),closedAt:closure?.closed_at||null,closureDigest:closure?.snapshot_digest||null,eventCount:closure?.event_count??null,receiptCount,quarantineCount}); });
