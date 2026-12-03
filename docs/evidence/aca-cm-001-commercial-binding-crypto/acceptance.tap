@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: signed synthetic JWT permits scoped open evidence only
+ok 1 - signed synthetic JWT permits scoped open evidence only
+  ---
+  duration_ms: 4.047816
+  type: 'test'
+  ...
+# Subtest: forged signature denied before evidence access
+ok 2 - forged signature denied before evidence access
+  ---
+  duration_ms: 0.869594
+  type: 'test'
+  ...
+# Subtest: expired signature-valid token denied
+ok 3 - expired signature-valid token denied
+  ---
+  duration_ms: 0.522357
+  type: 'test'
+  ...
+# Subtest: revoked membership denies subsequent request
+ok 4 - revoked membership denies subsequent request
+  ---
+  duration_ms: 0.485831
+  type: 'test'
+  ...
+# Subtest: foreign persisted scope denied rather than relabelled
+ok 5 - foreign persisted scope denied rather than relabelled
+  ---
+  duration_ms: 0.307595
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 77.328227
