@@ -1,0 +1,87 @@
+name: ACA-OD-005A exact candidate CodeQL (inactive)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Authorized diagnostic only; type ACA-OD-005A'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: aca-od-005a-rb12
+  cancel-in-progress: false
+jobs:
+  scan:
+    if: >-
+      github.repository == 'alphineaiinc/aca-realtime-gateway-clean' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/aca-od-005a-rb12-inactive' &&
+      github.run_attempt == 1 &&
+      inputs.confirmation == 'ACA-OD-005A'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact authorized source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          ref: a1c609ffa855e8f86e04c2eb7478acdaa674c468
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+      - name: Verify source and acquire pinned official scanner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = a1c609ffa855e8f86e04c2eb7478acdaa674c468
+          test "$(git rev-parse HEAD^{tree})" = 2ce975fbffb982a468ebbefa630d2eb252603e1f
+          test -z "$(git status --porcelain)"
+          root="$RUNNER_TEMP/aca-od-005a"
+          mkdir -m 700 "$root"
+          mkdir -m 700 "$root/source" "$root/scanner"
+          git archive HEAD | tar -xf - -C "$root/source"
+          find "$root/source" -type d -name node_modules -prune -exec rm -rf -- {} +
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 240 \
+            https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.6/codeql-bundle-linux64.tar.gz \
+            -o "$root/bundle.tar.gz"
+          printf '%s  %s\n' 89824352b54c92eaff54dfcd27cfada6cb579a4c09d6668eba01a32d5a63745d "$root/bundle.tar.gz" | sha256sum --check
+          tar -xzf "$root/bundle.tar.gz" -C "$root/scanner"
+          "$root/scanner/codeql/codeql" version --format=json > "$root/version.json"
+          python3 - "$root/version.json" <<'PY'
+          import json, sys
+          version = json.load(open(sys.argv[1]))
+          if version.get('version') != '2.27.6':
+              raise SystemExit('Unexpected scanner version')
+          print('CodeQL version:', version['version'])
+          PY
+      - name: Analyze exact exported candidate without uploads
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$RUNNER_TEMP/aca-od-005a"
+          cli="$root/scanner/codeql/codeql"
+          mapfile -t suites < <(find "$root/scanner" -type f -name javascript-security-extended.qls)
+          test "${#suites[@]}" -eq 1
+          "$cli" database create "$root/db" --language=javascript-typescript --build-mode=none --source-root="$root/source" --threads=2 >"$root/create.log" 2>&1 || { echo 'CodeQL extraction failed; raw log not published'; exit 1; }
+          "$cli" database analyze "$root/db" "${suites[0]}" --format=sarifv2.1.0 --output="$root/result.sarif" --threads=2 >"$root/analyze.log" 2>&1 || { echo 'CodeQL analysis failed; raw log not published'; exit 1; }
+          python3 - "$root/result.sarif" <<'PY'
+          import hashlib, json, pathlib, sys
+          raw = pathlib.Path(sys.argv[1]).read_bytes()
+          sarif = json.loads(raw)
+          runs = sarif.get('runs')
+          if sarif.get('version') != '2.1.0' or not isinstance(runs, list) or not runs:
+              raise SystemExit('Missing valid SARIF')
+          count = 0
+          for run in runs:
+              results = run.get('results')
+              if not isinstance(results, list):
+                  raise SystemExit('Missing result inventory')
+              count += len(results)
+          print(json.dumps({'candidate':'a1c609ffa855e8f86e04c2eb7478acdaa674c468','tree':'2ce975fbffb982a468ebbefa630d2eb252603e1f','sarif_sha256':hashlib.sha256(raw).hexdigest(),'result_count':count,'raw_sarif_custody':'NOT_ESTABLISHED','operational_clearance':False}))
+          PY
+      - name: Remove temporary scan material
+        if: always()
+        shell: bash
+        run: rm -rf -- "$RUNNER_TEMP/aca-od-005a"
