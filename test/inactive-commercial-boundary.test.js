@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createInactiveCommercialBoundary}=require('../src/brain/inactiveCommercialBoundary');
+const scope={tenantId:7,period:'2026-12',currency:'CAD'};
+const evidence={...scope,evaluationOnly:true,closed:true,closureDigest:'a'.repeat(64),paymentAuthorized:true};
+const make=(identity={tenantId:7,commercialEvaluationRead:true},result=evidence)=>createInactiveCommercialBoundary({verifyPrincipal:async()=>identity,readEvaluationStatus:async()=>result});
+test('authorized evaluation never grants payment or entitlement',async()=>{const r=await make().status({},scope);assert.equal(r.closureDigest,evidence.closureDigest);assert.equal(r.paymentAuthorized,false);assert.equal(r.entitlementsGranted,false);assert.equal(r.operationalAcceptance,'hold');});
+test('foreign principal denied before evidence read',async()=>{let reads=0;const b=createInactiveCommercialBoundary({verifyPrincipal:async()=>({tenantId:8,commercialEvaluationRead:true}),readEvaluationStatus:async()=>{reads++;}});await assert.rejects(b.status({},scope),/DENIED/);assert.equal(reads,0);});
+test('missing permission denied',async()=>{await assert.rejects(make({tenantId:7}).status({},scope),/DENIED/);});
+test('foreign or malformed evidence denied',async()=>{for(const r of [{...evidence,tenantId:8},{...evidence,closureDigest:'bad'},{...evidence,evaluationOnly:false}])await assert.rejects(make(undefined,r).status({},scope),/INVALID_EVIDENCE/);});
+test('scope captured before asynchronous authorization',async()=>{const input={...scope};const b=createInactiveCommercialBoundary({verifyPrincipal:async()=>{input.tenantId=8;return {tenantId:7,commercialEvaluationRead:true}},readEvaluationStatus:async s=>{assert.deepEqual(s,scope);return evidence}});assert.equal((await b.status({},input)).tenantId,7);});
