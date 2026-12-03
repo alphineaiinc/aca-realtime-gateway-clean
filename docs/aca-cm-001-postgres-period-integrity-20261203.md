@@ -1,0 +1,5 @@
+# PostgreSQL period integrity candidate
+
+Base: dfd7791764e857f8e10420bb76c57c6b3e6d63f5. Source: 399b7766cd539dfcad33c6b9f97a7fa3553b9a70. Tests: 0f68d4ffeac707b0bf2d2caa2d944c7d28c91fba.
+
+Five opt-in behavioral tests authored, zero executed. Local Node v22.16.0 observed; PostgreSQL binaries, Docker and Podman unavailable; direct Git DNS failed. Existing SQLite 15/15 evidence retained, not PostgreSQL evidence. No hosted database contacted. No runtime wiring, CI or CodeQL acceptance established. Fixture-only candidate; schema owner can bypass triggers. Advisory locks protect cooperating adapter transactions, not arbitrary writers. Before execution, provision an independently verified disposable local PostgreSQL server at the test's fixed loopback endpoint using synthetic fixture settings only. Run ACA_LOCAL_POSTGRES_FIXTURE=1 node --test test/postgres-subscription-pricing-store.test.js. Record engine version, runtime, actual results and teardown. No operational clearance or coverage increase. CAP-001 CAD0; all HOLD gates retained.
