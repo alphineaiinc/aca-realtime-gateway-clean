@@ -84,6 +84,11 @@ async function measureExpansionReadiness(pool, { tenantId, country, month, rawCo
   // Stored transaction outcomes are not proof of successful calls or live pilot performance.
   const terminalSchedulingOutcomes = await require("./terminalOutcomes").measureTerminalOutcomes(pool, { tenantId, ...period });
   const hasMeteredUsage = costs?.lines.some(line => line.quantity !== "0");
+  // The pilot status is read separately from the initial tenant profile.
+  // A verified newer profile must not be attributed to the earlier country/language.
+  const matchingPilot = pilot?.status === "verified" && pilot.verificationStale === false &&
+    pilot.requirements?.region === country &&
+    pilot.requirements?.language === rows[0].preferred_lang;
   return {
     country, month,
     evidence: {
@@ -94,7 +99,7 @@ async function measureExpansionReadiness(pool, { tenantId, country, month, rawCo
       tenantIsolation: "unknown",
       languageCapability: voice.recognition && voice.synthesis ? "configured" :
         voice.evaluationOnly ? "evaluation_only" : "unknown",
-      workflowBehavior: pilot?.status === "verified" && !pilot.verificationStale ? "configuration_verified" : "unknown",
+      workflowBehavior: matchingPilot ? "configuration_verified" : "unknown",
       securityVerification: "unknown",
       legalPrivacyApproval: "unknown",
       operatingEconomics: hasMeteredUsage ? "metered_subtotal_only" : "unknown",
@@ -103,7 +108,7 @@ async function measureExpansionReadiness(pool, { tenantId, country, month, rawCo
       operationalSupport: "unknown",
     },
     terminalSchedulingOutcomes,
-    pilotConfiguration: pilot?.status ?? "unknown",
+    pilotConfiguration: pilot?.status === "verified" && !matchingPilot ? "unknown" : pilot?.status ?? "unknown",
     meteredSubtotalMicros: hasMeteredUsage ? costs.totalMicros : null,
     totalOperatingCostMicros: null,
     dispatchAuthority: "not_authorized",
