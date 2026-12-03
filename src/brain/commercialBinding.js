@@ -1,8 +1,9 @@
 "use strict";
 const {createInactiveCommercialBoundary}=require('./inactiveCommercialBoundary');
+const {validateEvidence}=require('./commercialEvidence');
 // Unmounted composition. Trusted verifier and fixture store supplied by host.
 function bindCommercialEvaluation({verifyBusinessToken,query,fixtureStore}) {
- if(typeof verifyBusinessToken!== 'function'||typeof query!=='function'||typeof fixtureStore?.status!=='function') throw Error('INVALID_DEPENDENCIES');
+ if(typeof verifyBusinessToken!== 'function'||typeof query!=='function'||typeof fixtureStore?.readEvidence!=='function') throw Error('INVALID_DEPENDENCIES');
  return createInactiveCommercialBoundary({verifyPrincipal:async token=>{
   if(typeof token!=='string'||!token.length) throw Error('DENIED');
   const c=await verifyBusinessToken(token,{algorithms:['HS256'],issuer:'alphine-ai',audience:'aca-business'});
@@ -12,8 +13,7 @@ function bindCommercialEvaluation({verifyBusinessToken,query,fixtureStore}) {
   if(rows.length!==1||String(rows[0].tenant_id)!==String(tenantId)) throw Error('DENIED');
   return {tenantId,commercialEvaluationRead:true};
  },readEvaluationStatus:async scope=>{
-  const r=await fixtureStore.status(scope);
-  return {...scope,closed:r.closed,closureDigest:r.closureDigest,evaluationOnly:true};
+  return validateEvidence(scope,await fixtureStore.readEvidence(scope));
  }});
 }
 module.exports={bindCommercialEvaluation};
