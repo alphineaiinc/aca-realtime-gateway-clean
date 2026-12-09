@@ -109,7 +109,7 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
         const grant = await provider.reservePilotGrant(context, request, providerBinding, run, providerOptions);
         if (!grant || (request.quote && request.quote.expiresAt <= Date.now())) return false;
         const result = await run(`UPDATE public.aca_scheduling_transactions SET dispatch_claimed_at=now()
-          WHERE tenant_id=$1 AND id=$2 AND receipt IS NULL AND dispatch_claimed_at IS NULL
+          WHERE tenant_id=$1 AND id=$2 AND receipt IS NULL AND review_request_id IS NULL AND dispatch_claimed_at IS NULL
             AND payload=$3 RETURNING id`, [tenantId, claim.row.id,
           provider.serializeRecoveryContext(claim.row.id, request, providerBinding, grant)]);
         return result.rows.length === 1;
@@ -119,6 +119,7 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
         const row = (await run(byId, [tenantId, claim.row.id])).rows[0];
         if (!row?.dispatch_claimed_at) return uncertain;
         if (row.receipt) return resultFor(row);
+        if (row.review_request_id != null) return uncertain;
         const dispatchPermit = provider.createDispatchPermit(context, request, row.id, run, signal);
         const outcome = await provider.dispatchSchedulingReceipt(context, request, { ...providerOptions, providerBinding, dispatchPermit });
         return recordReceipt(run, tenantId, row, outcome);

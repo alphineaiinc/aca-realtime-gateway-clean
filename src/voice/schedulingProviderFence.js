@@ -6,6 +6,7 @@ const { mutationKey, receiptFenceVersion, validateReceipt } = require("./schedul
 const digest = /^[0-9a-f]{64}$/;
 const callSid = /^CA[0-9a-f]{32}$/i;
 const operations = new Set(["book", "cancel", "reschedule"]);
+const reconciliationFields = ["tenantId", "operation", "mutationOperation", "requestHash", "idempotencyKey", "fenceVersion", "providerBinding"];
 const lookup = `SELECT operation, request_hash, receipt FROM public.aca_provider_scheduling_receipts
   WHERE tenant_id=$1 AND provider_binding=$2 AND idempotency_key=$3`;
 
@@ -29,6 +30,8 @@ function createSchedulingProviderFence({ query, transact, providerBinding, apply
     if (!operations.has(operation)) return null;
     const identity = [authenticatedTenantId, providerBinding, request.idempotencyKey];
     if (reconcile) {
+      if (Object.keys(request).length !== reconciliationFields.length ||
+          !reconciliationFields.every(field => Object.hasOwn(request, field))) return null;
       const { rows } = await query(lookup, identity);
       return matchedReceipt(rows[0], operation, request.requestHash);
     }

@@ -4,7 +4,7 @@ const { createHash } = require("node:crypto");
 const { isValidatedRoutingContext } = require("./tenantResolver");
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
-const verifiedQuotes = new WeakSet();
+const verifiedQuotes = new WeakMap();
 const currencies = new Set(Intl.supportedValuesOf("currency"));
 const outcomes = {
   availability: ["available", "unavailable"],
@@ -161,7 +161,7 @@ async function verifyDispatchClaim(query, context, request, grant, binding, held
   if (held?.context !== context || held?.request !== request) return false;
   const { rows } = await query(`SELECT payload FROM public.aca_scheduling_transactions
     WHERE tenant_id=$1 AND id=$2 AND call_sid=$3 AND operation=$4 AND request_hash=$5 AND idempotency_key=$6
-      AND provider_binding=$7 AND receipt IS NULL AND dispatch_claimed_at IS NOT NULL`,
+      AND provider_binding=$7 AND receipt IS NULL AND review_request_id IS NULL AND dispatch_claimed_at IS NOT NULL`,
   [context.tenantId, held.id, context.callSid, request.operation, request.requestHash, request.idempotencyKey, binding]);
   return rows[0]?.payload === serializeRecoveryContext(held.id, request, binding, grant);
 }
@@ -173,7 +173,8 @@ function matchesContext(context, request) {
 
 function bindMutation(context, request, env) {
   if (!mutations.has(request?.operation) || !matchesContext(context, request)) throw new Error("INVALID_MUTATION");
-  return describeSchedulingEndpoint(context.tenantId, env);
+  const binding = describeSchedulingEndpoint(context.tenantId, env);
+  return request.operation === "book" && verifiedQuotes.get(request.quote) !== binding ? null : binding;
 }
 
 async function postReceipt(endpoint, request, { fetchImpl = globalThis.fetch, timeoutMs = 4000, dispatchSignal }) {
@@ -203,8 +204,8 @@ function validateReceipt(request, receipt, binding) {
       !outcomes[request.operation].includes(receipt.status)) return unconfirmed;
   if (request.operation === "quote" && receipt.status === "available") {
     const quote = readQuote(receipt);
-    if (quote.expiresAt <= Date.now()) return unconfirmed;
-    verifiedQuotes.add(quote);
+    if (!binding || quote.expiresAt <= Date.now()) return unconfirmed;
+    verifiedQuotes.set(quote, binding);
     return { status: receipt.status, quote };
   }
   if (!mutations.has(request.operation)) return { status: receipt.status };
@@ -234,7 +235,10 @@ async function dispatchSchedulingReceipt(context, request, options = {}) {
   try {
     if (!matchesContext(context, request)) return unconfirmed;
     const endpoint = configuredEndpoint(context.tenantId, options.env ?? process.env);
-    if (!endpoint || (options.providerBinding && options.providerBinding !== hash(endpoint.href))) {
+    if (!endpoint) return { status: "not_configured" };
+    const binding = hash(endpoint.href);
+    if ((options.providerBinding && options.providerBinding !== binding) ||
+        (request.operation === "book" && verifiedQuotes.get(request.quote) !== binding)) {
       return { status: "not_configured" };
     }
     const env = options.env ?? process.env;
@@ -243,7 +247,6 @@ async function dispatchSchedulingReceipt(context, request, options = {}) {
     const held = dispatchPermits.get(permit);
     dispatchPermits.delete(permit);
     if (permit && (held?.context !== context || held?.request !== request)) return unconfirmed;
-    const binding = hash(endpoint.href);
     const send = async (query, dispatchSignal, storage) => {
       const grant = await readiness.connectionGrant(context.tenantId, request, binding, env, query, context.schema, storage);
       if (!grant || (mutations.has(request.operation) && (grant.managed || permit) &&
