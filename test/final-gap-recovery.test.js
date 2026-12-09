@@ -108,7 +108,8 @@ test("ACA050 fence orders revocation after active dispatch and permits only orig
       await new Promise(resolve => { finish = resolve; });
       return new Response(null, { status: 202 });
     }
-    assert.deepEqual(Object.keys(body).sort(), ["idempotencyKey", "mutationOperation", "operation", "requestHash", "tenantId"]);
+    assert.deepEqual(Object.keys(body).sort(), ["fenceVersion", "idempotencyKey", "mutationOperation", "operation",
+      "providerBinding", "requestHash", "tenantId"]);
     return new Response(JSON.stringify({ tenantId: 7, operation: "cancel", requestHash: body.requestHash,
       idempotencyKey: body.idempotencyKey, receiptId: "fixture-reconciled", status: "cancelled" }));
   } };
@@ -297,7 +298,8 @@ test("integrated acceptance suppresses preclaim reconciliation and dispatch afte
     const incoming = JSON.parse(input.body);
     operations.push(incoming.operation);
     return new Response(JSON.stringify({ tenantId: 7, operation: "cancel", requestHash: request.requestHash,
-      idempotencyKey: request.idempotencyKey, receiptId: "fixture-provider-terminal-rejection", status: "rejected" }));
+      idempotencyKey: request.idempotencyKey, receiptId: "fixture-provider-terminal-rejection", status: "rejected",
+      fenceVersion: incoming.fenceVersion, providerBinding: incoming.providerBinding, terminalRejectionFenced: true }));
   } };
   const recovered = createSchedulingRecovery({ query, transact, providerOptions: options });
   let transactions = 0;

@@ -71,7 +71,7 @@ function prepareSchedulingRequest(context, intentName, slots, quote = null) {
   // Mutations keep the same key even when details change. The provider must reject
   // a different request hash for an existing key, including after a restart.
   const idempotencyKey = ["availability", "quote", "handoff"].includes(operation) ? requestHash :
-    hash(JSON.stringify([target.tenantId, target.callSid, operation]));
+    mutationKey(target.tenantId, target.callSid, operation);
   return Object.freeze({ ...payload, details: Object.freeze(details), requestHash, idempotencyKey });
 }
 
@@ -95,6 +95,11 @@ async function readReceipt(body) {
 
 const unconfirmed = Object.freeze({ status: "unconfirmed" });
 const mutations = new Set(["book", "cancel", "reschedule"]);
+const receiptFenceVersion = 1;
+
+function mutationKey(tenantId, callSid, operation) {
+  return hash(JSON.stringify([tenantId, callSid, operation]));
+}
 
 function configuredEndpoint(tenantId, env) {
   try {
@@ -191,7 +196,7 @@ async function postReceipt(endpoint, request, { fetchImpl = globalThis.fetch, ti
   });
 }
 
-function validateReceipt(request, receipt) {
+function validateReceipt(request, receipt, binding) {
   if (receipt?.tenantId !== request.tenantId || receipt.operation !== request.operation ||
       receipt.idempotencyKey !== request.idempotencyKey || receipt.requestHash !== request.requestHash ||
       typeof receipt.receiptId !== "string" || !receipt.receiptId.trim() ||
@@ -206,6 +211,11 @@ function validateReceipt(request, receipt) {
 
   const { tenantId, operation, idempotencyKey, requestHash, receiptId, status } = receipt;
   const terminal = { tenantId, operation, idempotencyKey, requestHash, receiptId, status };
+  const fenced = typeof binding === "string" && receipt.fenceVersion === receiptFenceVersion && receipt.providerBinding === binding;
+  if ((Object.hasOwn(receipt, "fenceVersion") || Object.hasOwn(receipt, "providerBinding")) && !fenced) return unconfirmed;
+  if (status === "rejected" && (!fenced || receipt.terminalRejectionFenced !== true)) return unconfirmed;
+  if (fenced) Object.assign(terminal, { fenceVersion: receiptFenceVersion, providerBinding: binding });
+  if (status === "rejected") terminal.terminalRejectionFenced = true;
   if (operation === "book") {
     if (receipt.quoteId !== request.quote.quoteId) return unconfirmed;
     terminal.quoteId = receipt.quoteId;
@@ -243,7 +253,8 @@ async function dispatchSchedulingReceipt(context, request, options = {}) {
       const currentEndpoint = configuredEndpoint(context.tenantId, env);
       if (!currentEndpoint || hash(currentEndpoint.href) !== binding ||
           (request.quote && request.quote.expiresAt <= Date.now())) return unconfirmed;
-      return validateReceipt(request, await postReceipt(endpoint, request, { ...options, dispatchSignal }));
+      const outgoing = mutations.has(request.operation) ? { ...request, fenceVersion: receiptFenceVersion, providerBinding: binding } : request;
+      return validateReceipt(request, await postReceipt(endpoint, outgoing, { ...options, dispatchSignal }), binding);
     };
     if (held) {
       const storage = await readiness.pilotPersistence(held.query);
@@ -267,27 +278,31 @@ async function reconcileSchedulingReceipt(tenantId, row, options = {}) {
     const request = JSON.parse(row.payload);
     if (request.tenantId !== tenantId || row.tenant_id !== tenantId || request.callSid !== row.call_sid ||
         request.operation !== row.operation || !mutations.has(request.operation) ||
+        request.workflowId !== row.workflow_id || request.workflowVersion !== row.workflow_version ||
         request.requestHash !== row.request_hash || request.idempotencyKey !== row.idempotency_key ||
-        hash(JSON.stringify([tenantId, request.callSid, request.operation])) !== request.idempotencyKey) return unconfirmed;
+        mutationKey(tenantId, request.callSid, request.operation) !== request.idempotencyKey) return unconfirmed;
     const env = options.env ?? process.env;
     const endpoint = configuredEndpoint(tenantId, env);
     if (!endpoint || hash(endpoint.href) !== row.provider_binding) return unconfirmed;
     if (request.receiptContextVersion === 1) {
-      if (request.id !== row.id || request.providerBinding !== row.provider_binding ||
-          request.workflowId !== row.workflow_id || request.workflowVersion !== row.workflow_version) return unconfirmed;
+      if (request.id !== row.id || request.providerBinding !== row.provider_binding) return unconfirmed;
       if (Object.hasOwn(request, "revision")) {
         if (!await require("../security/pilotReadiness").hasHistoricalVerification(readinessQuery(options), tenantId, request)) {
           return unconfirmed;
         }
       } else if (await require("../security/pilotReadiness").isManaged(readinessQuery(options), tenantId, env)) return unconfirmed;
     } else {
+      if (Object.hasOwn(request, "receiptContextVersion")) return unconfirmed;
       const { requestHash, idempotencyKey, ...payload } = request;
       if (hash(JSON.stringify(payload)) !== requestHash ||
           await require("../security/pilotReadiness").isManaged(readinessQuery(options), tenantId, env)) return unconfirmed;
     }
+    // The authorization lookup can yield while the operator endpoint map changes.
+    if (configuredEndpoint(tenantId, env)?.href !== endpoint.href) return unconfirmed;
     const { requestHash, idempotencyKey } = request;
-    const lookup = { tenantId, operation: "reconcile", mutationOperation: request.operation, requestHash, idempotencyKey };
-    return validateReceipt(request, await postReceipt(endpoint, lookup, options));
+    const lookup = { tenantId, operation: "reconcile", mutationOperation: request.operation, requestHash, idempotencyKey,
+      fenceVersion: receiptFenceVersion, providerBinding: row.provider_binding };
+    return validateReceipt(request, await postReceipt(endpoint, lookup, options), row.provider_binding);
   } catch {
     return unconfirmed;
   }
@@ -299,4 +314,4 @@ async function dispatchSchedulingRequest(context, request, options) {
   return (await dispatchSchedulingReceipt(context, request, options)).status;
 }
 
-module.exports = { prepareSchedulingRequest, dispatchSchedulingRequest, dispatchSchedulingReceipt, bindMutation, reconcileSchedulingReceipt, describeSchedulingEndpoint, schedulingRequirements, reservePilotGrant, serializeRecoveryContext, createDispatchPermit };
+module.exports = { prepareSchedulingRequest, dispatchSchedulingRequest, dispatchSchedulingReceipt, bindMutation, reconcileSchedulingReceipt, describeSchedulingEndpoint, schedulingRequirements, reservePilotGrant, serializeRecoveryContext, createDispatchPermit, mutationKey, receiptFenceVersion, validateReceipt };

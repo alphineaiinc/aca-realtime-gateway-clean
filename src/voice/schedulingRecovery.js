@@ -17,9 +17,21 @@ function requireTenant(tenantId) {
 const byCall = `SELECT * FROM public.aca_scheduling_transactions WHERE tenant_id=$1 AND call_sid=$2`;
 const byOperation = byCall + " AND operation=$3";
 const byId = `SELECT * FROM public.aca_scheduling_transactions WHERE tenant_id=$1 AND id=$2`;
+const verifiedRejection = `((receipt->>'status' = 'rejected'
+  AND receipt->'terminalRejectionFenced' = 'true'::jsonb AND receipt->'fenceVersion' = '${provider.receiptFenceVersion}'::jsonb
+  AND receipt->'tenantId' = to_jsonb(tenant_id) AND receipt->>'operation' = operation
+  AND receipt->>'providerBinding' = provider_binding AND receipt->>'requestHash' = request_hash
+  AND receipt->>'idempotencyKey' = idempotency_key) IS TRUE)`;
+const unresolved = `(receipt IS NULL OR (receipt->>'status' = 'rejected' AND NOT ${verifiedRejection}))`;
+
 function resultFor(row) {
-  if (!row.receipt) return uncertain;
-  return { status: row.receipt.status, reviewRequested: row.review_request_id != null };
+  const { receipt } = row;
+  if (!receipt) return uncertain;
+  if (receipt.status === "rejected" && (receipt.terminalRejectionFenced !== true ||
+      receipt.fenceVersion !== provider.receiptFenceVersion || receipt.tenantId !== row.tenant_id ||
+      receipt.operation !== row.operation || receipt.providerBinding !== row.provider_binding ||
+      receipt.requestHash !== row.request_hash || receipt.idempotencyKey !== row.idempotency_key)) return uncertain;
+  return { status: receipt.status, reviewRequested: row.review_request_id != null };
 }
 
 function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
@@ -40,7 +52,7 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
     const updated = await run(`UPDATE public.aca_scheduling_transactions
       SET receipt=$3::jsonb,resolved_at=NOW() WHERE tenant_id=$1 AND id=$2 AND receipt IS NULL RETURNING receipt,review_request_id`,
     [tenantId, row.id, JSON.stringify(outcome.receipt)]);
-    if (updated.rows[0]) return resultFor(updated.rows[0]);
+    if (updated.rows[0]) return resultFor({ ...row, ...updated.rows[0] });
     const current = (await run(byId, [tenantId, row.id])).rows[0];
     return current ? resultFor(current) : uncertain;
   }
@@ -68,7 +80,7 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
         const row = (await run(byOperation, [tenantId, callSid, request.operation])).rows[0];
         if (row) return { row };
         if (recoveryOnly) return { outcome: uncertain };
-        const pending = await run(byCall + " AND receipt IS NULL", [tenantId, callSid]);
+        const pending = await run(byCall + ` AND ${unresolved}`, [tenantId, callSid]);
         if (pending.rows.length) return { outcome: uncertain };
         if (!providerBinding) return { outcome: { status: "not_configured" } };
         const grant = await provider.reservePilotGrant(context, request, providerBinding, run, providerOptions);
@@ -118,9 +130,9 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
 
   async function list(tenantId) {
     requireTenant(tenantId);
-    const { rows } = await query(`SELECT id,operation,COALESCE(receipt->>'status','unconfirmed') AS status,
+    const { rows } = await query(`SELECT id,operation,CASE WHEN ${unresolved} THEN 'unconfirmed' ELSE COALESCE(receipt->>'status','unconfirmed') END AS status,
       review_request_id,created_at,resolved_at FROM public.aca_scheduling_transactions
-      WHERE tenant_id=$1 ORDER BY (receipt IS NOT NULL), created_at DESC, id LIMIT 100`, [tenantId]);
+      WHERE tenant_id=$1 ORDER BY (${unresolved}) DESC, created_at DESC, id LIMIT 100`, [tenantId]);
     return rows;
   }
 
@@ -136,7 +148,8 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
       const current = (await run(byId + " FOR UPDATE", [tenantId, row.id])).rows[0];
       if (!current) return null;
       if (current.review_request_id) return { status: "review_requested" };
-      if (current.receipt) return resultFor(current);
+      const outcome = resultFor(current);
+      if (outcome.status !== "unconfirmed") return outcome;
       const requestId = await enqueueCustomerRequest({
         tenantId, callSid: current.call_sid, clusterId: current.workflow_id, workflowVersion: current.workflow_version,
       }, "scheduling_recovery_review", {
@@ -173,7 +186,7 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
   async function saveRequest(context, intent, details) {
     if (!isValidatedRoutingContext(context) || !callPattern.test(context.callSid)) throw new Error("INVALID_REQUEST_CONTEXT");
     return withCall(context.tenantId, context.callSid, async (run) => {
-      const blocking = await run(byCall + " AND (receipt IS NULL OR receipt->>'status' <> 'rejected') LIMIT 1",
+      const blocking = await run(byCall + ` AND NOT ${verifiedRejection} LIMIT 1`,
         [context.tenantId, context.callSid]);
       if (blocking.rows.length) throw new Error("SCHEDULING_REVIEW_REQUIRED");
       return enqueueCustomerRequest(context, intent, details, run);
