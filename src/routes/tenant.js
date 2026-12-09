@@ -236,7 +236,12 @@ router.post("/routing/prepare", ingressRateLimit, requestLimit,async(req,res)=>{
 router.get("/routing/status", ingressRateLimit, requestLimit,verifiedBusiness,async(req,res)=>{
  res.set("Cache-Control","no-store");
  try{
- const {rows}=await pool.query("SELECT c.workflow_id,c.workflow_version,c.is_active AS workflow_active,n.phone_number,n.is_active AS number_active FROM public.tenant_workflow_configs c LEFT JOIN public.tenant_phone_numbers n ON n.tenant_id=c.tenant_id WHERE c.tenant_id=$1 ORDER BY n.phone_number",[req.verifiedTenantId]);
+ const {rows}=await pool.query(`SELECT c.workflow_id,c.workflow_version,
+   (c.is_active AND d.is_active) AS workflow_active,n.phone_number,n.is_active AS number_active
+   FROM public.tenant_workflow_configs c
+   JOIN public.voice_workflow_definitions d ON d.workflow_id=c.workflow_id AND d.version=c.workflow_version
+   LEFT JOIN public.tenant_phone_numbers n ON n.tenant_id=c.tenant_id
+   WHERE c.tenant_id=$1 ORDER BY n.phone_number`,[req.verifiedTenantId]);
  return res.json({ok:true,routing:rows});
  }catch{return res.status(500).json({ok:false,error:"internal_error"});}
 });

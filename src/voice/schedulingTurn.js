@@ -25,6 +25,28 @@ const recoveryEnabled = () => process.env.ACA_SCHEDULING_RECOVERY_ENABLED === "t
 const recoveryPrompt = "I could not verify the previous change. Say yes to check its outcome, or send to staff for review.";
 const price = ({ amount, currency }) => amount + " " + currency;
 
+function recordedMutationReply(request, status) {
+  if (status === "booked" && request.operation === "book") {
+    return say("The provider confirmed your booking at " + price(request.quote) + ".", "scheduling_booked");
+  }
+  if (status === "rejected" || (status === "cancelled" && request.operation === "cancel") ||
+      (status === "rescheduled" && request.operation === "reschedule")) {
+    return say(replies[status], "scheduling_" + status);
+  }
+  return null;
+}
+
+function rememberOutcome(session, turn, reply) {
+  if (session.schedulingTurn !== turn) return reply;
+  turn.uncertain = reply.replyType.endsWith("_unconfirmed");
+  if (!turn.uncertain) {
+    turn.reply = reply;
+    session.workflowStatus = "details_confirmed";
+    session.lastAskedSlot = null;
+  }
+  return reply;
+}
+
 function offerConfirmation(session, request, prompt, staffFallback = false) {
   if (prompt.length > 260) {
     return say("Please give shorter details for this scheduling request.", "scheduling_collect");
@@ -113,10 +135,8 @@ async function executeSchedulingTurn(session, turn) {
       return offerStaffFallback(session, request, status === "rejected" ?
         "The provider declined the booking." : "Booking is currently unavailable.");
     }
-    if (status === "booked") {
-      return say("The provider confirmed your booking at " + price(request.quote) + ".", "scheduling_booked");
-    }
-    return say(durable ? recoveryPrompt : replies.unconfirmed, "scheduling_unconfirmed");
+    return recordedMutationReply(request, status) ??
+      say(durable ? recoveryPrompt : replies.unconfirmed, "scheduling_unconfirmed");
   }
   const status = durable ? (await recover()).status : await dispatchSchedulingRequest(context, request);
   return say(durable && status === "unconfirmed" ? recoveryPrompt : replies[status], "scheduling_" + status);
@@ -136,7 +156,8 @@ async function confirmSchedulingTurn(session, utterance) {
         if (outcome?.status === "review_requested") {
           return say("Staff review was queued to verify the previous change. No new change was sent.", "scheduling_recovery_review");
         }
-        if (outcome) return say("The provider outcome is on record. Say yes to check it.", "scheduling_unconfirmed");
+        const reply = recordedMutationReply(turn.request, outcome?.status);
+        if (reply) return rememberOutcome(session, turn, reply);
       } catch { /* Keep the uncertain action pinned if durable review cannot be verified. */ }
       return say("I could not verify that staff review was queued. The change is still unconfirmed.", "scheduling_unconfirmed");
     })();
@@ -172,17 +193,7 @@ async function confirmSchedulingTurn(session, utterance) {
   }
   if (turn.reply) return turn.reply;
 
-  turn.inFlight = (async () => {
-    const reply = await executeSchedulingTurn(session, turn);
-    if (session.schedulingTurn !== turn) return reply;
-    turn.uncertain = reply.replyType.endsWith("_unconfirmed");
-    if (!turn.uncertain) {
-      turn.reply = reply;
-      session.workflowStatus = "details_confirmed";
-      session.lastAskedSlot = null;
-    }
-    return reply;
-  })();
+  turn.inFlight = executeSchedulingTurn(session, turn).then(reply => rememberOutcome(session, turn, reply));
   try {
     return await turn.inFlight;
   } finally {

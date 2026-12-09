@@ -11,7 +11,7 @@ function fakeClient(challenge, { claimCount = 1, failProvision = false } = {}) {
     async query(sql, params) {
       queries.push({ sql, params });
       if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return {};
-      if (sql.includes('UPDATE onboarding_challenges')) {
+      if (sql.includes('UPDATE public.onboarding_challenges')) {
         return {
           rowCount: claimCount,
           rows: claimCount ? [{

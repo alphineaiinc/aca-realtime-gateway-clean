@@ -148,9 +148,9 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
     return withCall(tenantId, row.call_sid, async (run) => {
       const current = (await run(byId + " FOR UPDATE", [tenantId, row.id])).rows[0];
       if (!current) return null;
-      if (current.review_request_id) return { status: "review_requested" };
       const outcome = resultFor(current);
       if (outcome.status !== "unconfirmed") return outcome;
+      if (current.review_request_id) return { status: "review_requested" };
       const requestId = await enqueueCustomerRequest({
         tenantId, callSid: current.call_sid, clusterId: current.workflow_id, workflowVersion: current.workflow_version,
       }, "scheduling_recovery_review", {
@@ -166,7 +166,10 @@ function createSchedulingRecovery({ query, transact, providerOptions = {} }) {
   }
 
   async function reviewIfUnconfirmed(tenantId, row) {
-    if (row.review_request_id) return { status: "review_requested" };
+    if (row.review_request_id) {
+      const outcome = resultFor(row);
+      return outcome.status === "unconfirmed" ? { status: "review_requested" } : outcome;
+    }
     const outcome = await reconcileRow(tenantId, row);
     return outcome.status === "unconfirmed" ? queueReview(tenantId, row) : outcome;
   }
