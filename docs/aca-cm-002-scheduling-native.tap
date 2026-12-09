@@ -1,0 +1,34 @@
+TAP version 13
+# Subtest: provider rejection is immutable and rolls back attempted effects while duplicate writers and lookup race
+ok 1 - provider rejection is immutable and rolls back attempted effects while duplicate writers and lookup race
+  ---
+  duration_ms: 95.014116
+  type: 'test'
+  ...
+# Subtest: separate gateway workers keep a busy lookup uncertain and recover a committed mutation after lost HTTPS response
+ok 2 - separate gateway workers keep a busy lookup uncertain and recover a committed mutation after lost HTTPS response
+  ---
+  duration_ms: 157.357816
+  type: 'test'
+  ...
+# Subtest: unfenced or mismatched rejection stays review-only across gateway persistence and endpoint changes
+ok 3 - unfenced or mismatched rejection stays review-only across gateway persistence and endpoint changes
+  ---
+  duration_ms: 30.345398
+  type: 'test'
+  ...
+# Subtest: gateway persists a provider-fenced rejection and allows its existing staff fallback
+ok 4 - gateway persists a provider-fenced rejection and allows its existing staff fallback
+  ---
+  duration_ms: 21.483173
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1945.154518
