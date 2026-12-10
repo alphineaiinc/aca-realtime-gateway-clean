@@ -14,8 +14,10 @@ function createPostgresRateLimiter({ pool, scope, windowMs = 60000, max = 60, pu
     const hash = createHash('sha256').update(JSON.stringify(identity)).digest('hex');
     let row;
     try {
-      const result = await pool.query(
-        `INSERT INTO aca_rate_limit_buckets (scope, principal_hash, reset_at, hits)
+      // Checkout has its own pool timeout. Bound the budget statement after dispatch
+      // so maintenance contention cannot keep the protected request waiting indefinitely.
+      const result = await pool.query({
+        text: `INSERT INTO aca_rate_limit_buckets (scope, principal_hash, reset_at, hits)
          VALUES ($1, $2, clock_timestamp() + $3::integer * interval '1 millisecond', 1)
          ON CONFLICT (scope, principal_hash) DO UPDATE SET
            hits = CASE WHEN aca_rate_limit_buckets.reset_at <= clock_timestamp() THEN 1
@@ -24,7 +26,9 @@ function createPostgresRateLimiter({ pool, scope, windowMs = 60000, max = 60, pu
                            THEN clock_timestamp() + $3::integer * interval '1 millisecond'
                            ELSE aca_rate_limit_buckets.reset_at END
          RETURNING hits, GREATEST(1, CEIL(EXTRACT(EPOCH FROM reset_at - clock_timestamp()))) AS retry_after`,
-        [scope, hash, windowMs, max]);
+        values: [scope, hash, windowMs, max],
+        query_timeout: 4000,
+      });
       row = result.rows[0];
       if (!row || !Number.isSafeInteger(Number(row.hits)) || Number(row.hits) < 1) throw new Error('Invalid limiter result');
     } catch {
