@@ -138,3 +138,23 @@ test('dispatch keeps a standalone question separate from a pending slot',async()
   await queue.shift()();
   assert.match(replies[0],/verified hours/i);
 });
+
+test('an hours question cannot become part of the next service answer', async () => {
+  const {context,onFinal}=await harness(1245);
+  context.ws.__pendingVoiceTranscript='what are your hours';
+  onFinal('tire repair');
+  assert.equal(context.ws.__pendingVoiceTranscript,'tire repair');
+});
+
+test('a shorter hours repeat stays separate from a booking', async () => {
+  const route=await setup(1246);
+  assert.match(await speak(route,'Business hours?'),/verified hours/i);
+  assert.match(await speak(route,'Your hours please'),/verified hours/i);
+  assert.equal(require('../src/voice/informationTurn').informationTurn('business hours and book a visit','en'),null);
+});
+
+test('English service clarification fits the default voice reply budget', async () => {
+  const reply=await speak(await setup(1247),'What services do you offer?');
+  assert.ok(reply.length<=80);
+  assert.match(reply,/\?$/);
+});

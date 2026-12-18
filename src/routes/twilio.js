@@ -313,7 +313,8 @@ if (["barge_in", "delivery_failed"].includes(reason) && playback.active && activ
 }
 playback.active = false;
 playback.currentMark = null;
-playback.ignoreInboundUntil = Date.now() + VOICE_PLAYBACK_TAIL_MS;
+// Once the caller interrupts, the triggering media frame is already speech.
+playback.ignoreInboundUntil = reason === "barge_in" ? 0 : Date.now() + VOICE_PLAYBACK_TAIL_MS;
 
     ws.__lastVoiceInputAt = 0;
   ws.__sttBufferBytes = 0;
@@ -1738,12 +1739,14 @@ ws.__sttStream = createStreamingTranscriber({
     expectedSlotName.includes("subject_or_course") ||
     expectedSlotName.includes("pet_name");
 
+  const locale = getCurrentSession()?.routingContext?.languageCode;
   let mergedFinal = cleaned;
 
   if (
     isOpenTextSlot &&
-    !informationTurn(cleaned, getCurrentSession()?.routingContext?.languageCode) &&
     existingPending &&
+    !informationTurn(cleaned, locale) &&
+    !informationTurn(existingPending, locale) &&
     existingPending !== cleaned &&
     !cleaned.startsWith(existingPending)
   ) {
