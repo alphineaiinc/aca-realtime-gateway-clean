@@ -1385,7 +1385,13 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
   const information = informationTurn(utterance, routing.languageCode);
   if (information) {
     pushRecentTurn(session, "caller", utterance);
-    return { shouldSpeak: true, replyText: information, replyType: "information" };
+    return {
+      shouldSpeak: true,
+      replyText: information,
+      replyType: "information",
+      tenantId: routing.tenantId,
+      clusterId: routing.clusterId,
+    };
   }
 
   const askingPhoneConfirm =

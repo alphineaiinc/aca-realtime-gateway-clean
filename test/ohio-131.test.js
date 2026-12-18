@@ -39,6 +39,8 @@ async function speak(route,transcript){
   assert.equal(handleTranscriptFinal(callSid,transcript)?.shouldProcess,true);
   const turn=await handleCallerTurn({callSid,transcript,meta:{routingContext:route}});
   assert.equal(turn.replyType,'information');
+  assert.equal(turn.tenantId,route.tenantId);
+  assert.equal(turn.clusterId,route.clusterId);
   const out=handleProcessingResult(callSid,turn);
   assert.equal(out.shouldSpeak,true);
   assert.equal(out.replyText,turn.replyText);
