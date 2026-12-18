@@ -5,6 +5,7 @@ const console = require("./src/voice/voiceLogger").operationalConsole;
 // Temporary provider swap: OpenAI default, ElevenLabs optional fallback
 // ===============================================
 const axios = require("axios");
+const { streamAudio } = require("./src/voice/phoneAudio");
 const path = require("path");
 const OpenAI = require("openai");
 
@@ -451,18 +452,26 @@ async function synthesizeWithOpenAI(text, langCode = "en-US", options = {}) {
   });
 
   try {
+    const live = requestedFormat === "pcm" && typeof options.onAudio === "function";
     const response = await openai.audio.speech.create(
       {
         model,
         voice,
         input: ctx.processedText,
         response_format: requestedFormat,
+        ...(live && model === "gpt-4o-mini-tts" ? {
+          instructions: "Speak to one person on a phone call. Use a warm, relaxed conversational voice, natural contractions and brief pauses. Say only the supplied words."
+        } : {}),
       },
       {
         timeout: 15000,
+        ...(live ? { signal: options.signal, maxRetries: 0 } : {}),
       }
     );
 
+    if (live && response.body?.[Symbol.asyncIterator]) {
+      return await streamAudio(response.body, pcm24kToMulaw8k, options.onAudio, options.signal);
+    }
     const arrayBuffer = await response.arrayBuffer();
     const rawAudio = Buffer.from(arrayBuffer);
 
@@ -501,6 +510,7 @@ async function synthesizeWithOpenAI(text, langCode = "en-US", options = {}) {
 
     return finalBuffer;
   } catch (err) {
+    if (options.signal?.aborted) throw err;
     const failure = ttsFailure("openai", err);
     console.error("TTS_PROVIDER_FAILURE", { statusCode: failure.statusCode, elapsedMs: Date.now() - startedAt });
     throw failure;
@@ -555,7 +565,8 @@ async function synthesizeWithElevenLabs(text, langCode = "en-US", options = {}) 
     }
   }
 
-  const url = `https://api.elevenlabs.io/v1/text-to-speech/${selectedVoiceId}?output_format=${ctx.outputFormat}`;
+  const live = ctx.outputFormat === "ulaw_8000" && typeof options.onAudio === "function";
+  const url = `https://api.elevenlabs.io/v1/text-to-speech/${selectedVoiceId}${live ? "/stream" : ""}?output_format=${ctx.outputFormat}`;
   console.log("📤 [tts:elevenlabs] API Request:", {
     url,
     model_id: "eleven_multilingual_v2",
@@ -580,10 +591,12 @@ async function synthesizeWithElevenLabs(text, langCode = "en-US", options = {}) 
           Accept: ctx.acceptMime,
           "Content-Type": "application/json",
         },
-        responseType: "arraybuffer",
+        responseType: live ? "stream" : "arraybuffer",
+        ...(live ? { signal: options.signal, timeout: 15000 } : {}),
       }
     );
 
+    if (live) return await streamAudio(response.data, null, options.onAudio, options.signal);
     console.log("✅ [tts:elevenlabs] synthesis complete", {
       bytes: response.data ? response.data.length : 0,
       voiceId: selectedVoiceId,
@@ -601,6 +614,7 @@ async function synthesizeWithElevenLabs(text, langCode = "en-US", options = {}) 
 
     return finalBuffer;
   } catch (err) {
+    if (options.signal?.aborted) throw err;
     const failure = ttsFailure("elevenlabs", err);
     console.error("TTS_PROVIDER_FAILURE", { statusCode: failure.statusCode });
     throw failure;

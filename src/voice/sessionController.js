@@ -528,7 +528,7 @@ function handleTranscriptFinal(callSid, text) {
 
   logEvent(callSid, "TRANSCRIPT_FINAL");
 
-  if (!text || (text.trim().length < 3 && !informationTurn(text,session.routingContext?.languageCode))) {
+  if (!text || (text.trim().length < 3 && !(session.routingContext?.requestBusiness && /^no$/i.test(text.trim())) && !informationTurn(text,session.routingContext?.languageCode))) {
     logDecision(callSid, "Ignoring short/invalid transcript");
     return null;
   }
@@ -1315,6 +1315,7 @@ function isSpeechCurrent(callSid, owner) {
 function cancelSpeech(callSid) {
   const session = getSession(callSid);
   if (!session) return false;
+  session.__speechOwner?.abort?.();
   session.__speechOwner = null;
   if ([STATES.READY_TO_SPEAK, STATES.SPEAKING, STATES.PROCESSING].includes(session.state)) {
     if (!transition(session, STATES.LISTENING, "speech_cancelled")) return false;
@@ -1388,15 +1389,7 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
   if (routing.requestBusiness) {
     // Supervised voice test. Retain the request in this call only. No booking,
     // external delivery, contact capture, or generated business facts.
-    let replyText = information;
-    if (information) return {shouldSpeak:true, replyText, replyType:"information",
-      tenantId:routing.tenantId, clusterId:routing.clusterId};
-    if (!utterance || /^(?:thanks|thank you|goodbye|bye)[.!?]*$/i.test(utterance)) {
-      replyText = "Thanks for calling.";
-    } else {
-      session.slots.request = utterance.slice(0, 500);
-      replyText = "I heard your request. This test call won’t send it or make a booking.";
-    }
+    const replyText = require("./requestConversation").requestReply(session, utterance, information);
     return { shouldSpeak: true, replyText, replyType: "information",
       tenantId: routing.tenantId, clusterId: routing.clusterId };
   }

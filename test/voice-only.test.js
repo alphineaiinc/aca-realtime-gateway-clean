@@ -61,7 +61,11 @@ test('pilot HTTP and WebSocket round trip using simulated speech', {timeout:2000
       assert.equal(req.response_format,'pcm');
       const pcm = expand(samples[replies.length]);
       replies.push(req.input);
-      return {arrayBuffer:async()=>pcm};
+      // Split the recorded transport fixtures mid-sample. The speech provider
+      // is simulated, so prompt assertions are separate from audio integrity.
+      return {body:(async function*(){
+        for(let i=0;i<pcm.length;i+=3743) yield pcm.subarray(i,i+3743);
+      })()};
     }}};} }
   },{OPENAI_API_KEY:'fixture',TTS_PROVIDER:'openai'});
   const audio = new EventEmitter();
@@ -147,11 +151,12 @@ test('pilot HTTP and WebSocket round trip using simulated speech', {timeout:2000
     const ws = await open();
     const events = [];
     const marked = ()=>new Promise(resolve=>{
+      const chunks = [];
       function onMessage(data){
         const frame = JSON.parse(data);
         events.push(frame.event);
-        if(frame.event==='media') received.push(Buffer.from(frame.media.payload,'base64'));
-        if(frame.event==='mark'){ws.off('message',onMessage);resolve();}
+        if(frame.event==='media') chunks.push(Buffer.from(frame.media.payload,'base64'));
+        if(frame.event==='mark'){assert.ok(chunks.length>1);received.push(Buffer.concat(chunks));ws.off('message',onMessage);resolve();}
       }
       ws.on('message',onMessage);
     });
@@ -163,9 +168,9 @@ test('pilot HTTP and WebSocket round trip using simulated speech', {timeout:2000
     const payload=Buffer.from(Array.from({length:160},(_,i)=>i%16<8?0x9e:0x1e)).toString('base64');
     ws.send(JSON.stringify({event:'media',streamSid,media:{payload}}));
     await responseMark;
-    assert.deepEqual(events,['media','mark','clear','media','mark']);
+    assert.deepEqual(events.filter((e,i)=>e!=='media'||events[i-1]!=='media'),['media','mark','clear','media','mark']);
     assert.equal(replies[0],'Thanks for calling Alphine AI. How can I help?');
-    assert.equal(replies[1],'I don’t have verified hours. What would you like to request?');
+    assert.equal(replies[1],'I don’t have verified hours for this location.');
     assert.equal(received.length,2);
     for(let i=0;i<2;i++){
       const media = received[i];
@@ -177,7 +182,7 @@ test('pilot HTTP and WebSocket round trip using simulated speech', {timeout:2000
       console.log('VERIFIED_SPEECH_8KHZ',i,media.length);
     }
     const intent = await controller.handleCallerTurn({callSid,transcript:'Book a visit tomorrow'});
-    assert.match(intent.replyText,/won’t send it or make a booking/);
+    assert.match(intent.replyText,/test line.*can’t book it/);
     assert.equal(getSession(callSid).slots.request,'Book a visit tomorrow');
     const who = await controller.handleCallerTurn({callSid,transcript:'Who is this?'});
     assert.match(who.replyText,/Alphine AI/);
