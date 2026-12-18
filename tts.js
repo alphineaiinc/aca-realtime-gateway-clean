@@ -335,7 +335,7 @@ async function buildVoiceContext(text, langCode, options = {}) {
 
   let voiceProfile = null;
   try {
-    voiceProfile = await getTenantVoiceProfile(tenantId, langCode);
+    voiceProfile = await getTenantVoiceProfile(tenantId, langCode, options.routingContext);
   } catch (profileErr) {
     console.warn(
       "⚠️ [tts] Failed to load tenant voice profile, using defaults:",

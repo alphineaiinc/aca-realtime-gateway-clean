@@ -21,17 +21,21 @@ function cacheKey(tenantId, langCode) {
  * @param {string} langCode
  * @returns {Promise<object|null>}
  */
-async function getTenantVoiceProfile(tenantId, langCode = "en-US") {
+async function getTenantVoiceProfile(tenantId, langCode = "en-US", routingContext) {
   if (!tenantId) return null;
 
-  const key = cacheKey(tenantId, langCode);
+  const inbound = routingContext !== undefined;
+  if (inbound && (!require("../../voice/tenantResolver").isValidatedRoutingContext(routingContext) ||
+      routingContext.tenantId !== tenantId)) throw new Error("INVALID_VOICE_PROFILE_CONTEXT");
+  const source = inbound ? require("../../db/inboundVoice").inboundPool() : pool;
+  const key = (inbound ? "inbound:" : "app:") + cacheKey(tenantId, langCode);
   const now = Date.now();
   const cached = cache.get(key);
   if (cached && now - cached.ts < CACHE_TTL_MS) {
     return cached.data;
   }
 
-  const result = await pool.query(
+  const result = await source.query(
     `
       SELECT tenant_id, lang_code, voice_id, tone_preset,
              stability, similarity_boost, speaking_rate, region_code

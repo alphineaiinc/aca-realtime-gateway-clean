@@ -702,6 +702,7 @@ if (branch === "ack") {
     });
 
     ttsBuffer = await synthesizeSpeech(shapedReply, tenantLangCode, {
+      routingContext: ws.__routingMeta.routingContext,
       tenantId,
       regionCode,
       tonePreset: "friendly",
@@ -1644,7 +1645,7 @@ if (!safeReply) {
 
         try {
           if (getTenantVoiceProfile) {
-            const profile = await getTenantVoiceProfile(tenantId, tenantLangCode);
+            const profile = await getTenantVoiceProfile(tenantId, tenantLangCode, routing);
             if (profile && profile.lang_code) {
               tenantLangCode = profile.lang_code;
               console.log("🌍 [twilio] Using tenant voice language:", {

@@ -135,10 +135,14 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
   }
   return { voiceWebhook, consumeStart, statusCallback };
 }
+void require("../db/inboundVoice").checkBinding();
 let service;
 function getRouting() {
-  if (!service) service = createTwilioRouting({ query: (...args) => require("../db/pool").query(...args),
-    resolve: require("./tenantResolver").resolveTenantFromVoiceContext });
+  if (!service) {
+    const query = (...args) => require("../db/inboundVoice").inboundPool().query(...args);
+    const resolve = require("./tenantResolver").createTenantResolver({ query });
+    service = createTwilioRouting({ query, resolve });
+  }
   return service;
 }
 module.exports = { createTwilioRouting, getRouting };
