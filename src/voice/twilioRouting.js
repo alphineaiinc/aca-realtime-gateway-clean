@@ -1,5 +1,6 @@
 "use strict";
 const crypto = require("node:crypto");
+const { pilotEnabled, NOTICE } = require("./realtimePilot");
 const { logEvent } = require("./voiceLogger");
 const twilio = require("twilio");
 const { isValidatedRoutingContext } = require("./tenantResolver");
@@ -84,6 +85,8 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
     catch { return unavailable(res); }
     if (!context || context.reason === "ROUTING_UNAVAILABLE") return unavailable(res);
     if (!context.ok) return res.status(403).send("Call routing unavailable");
+    let realtime;
+    try { realtime = pilotEnabled(context); } catch { return unavailable(res); }
     const candidate = crypto.randomBytes(32).toString("base64url");
     let token;
     try {
@@ -106,13 +109,15 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
       if (hash(token) !== grants.rows[0].token_hash) throw new Error("INVALID_GRANT");
     } catch { return unavailable(res); }
     const response = new twilio.twiml.VoiceResponse();
+    if (realtime) response.say(NOTICE);
     const stream = response.connect().stream({ url: config.stream, name: "aca-live-stream",
       statusCallback: config.streamStatus,
       statusCallbackMethod: "POST" });
     stream.parameter({ name: "routingToken", value: token });
     // Informational only; the stream consumer never trusts this value.
     stream.parameter({ name: "calledNumber", value: context.calledNumber });
-    response.pause({ length: 60 });
+    if (realtime) response.hangup();
+    else response.pause({ length: 60 });
     return res.status(200).type("text/xml").send(response.toString());
   }
   async function consumeStart(start) {

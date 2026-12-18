@@ -12,6 +12,7 @@ const twilio = require("twilio");
 const WebSocket = require("ws");
 const { retrieveAnswer } = require("../../retriever");
 const { synthesizeSpeech } = require("../../tts");
+const { pilotEnabled, createPilot } = require("../voice/realtimePilot");
 const { deliveryScope } = require("../voice/phoneAudio");
 const { createStreamingTranscriber } = require("../brain/utils/sttGoogle");
 
@@ -840,6 +841,7 @@ async function handleTwilioStream(ws, req) {
   let startSeen = false;
   let connectedSeen = false;
   let routingReady = false;
+  let realtime = null;
   let inputVersion = 0;
   let pendingVersion = 0;
   const pendingMedia = [];
@@ -1589,11 +1591,23 @@ if (!safeReply) {
           pendingMedia.push(msg); return;
         }
       }
+      if (data.event === "dtmf" && startSeen && !routingReady) {
+        if (pendingMedia.length >= 128 || pendingMediaBytes + Buffer.byteLength(msg) > 64 * 1024) {
+          guard.fail(1009, "Initialization buffer full"); return;
+        }
+        pendingMediaBytes += Buffer.byteLength(msg);
+        pendingMedia.push(msg); return;
+      }
       if (data.event === "stop" && startSeen && !routingReady) { guard.fail(1000, "Stream stopped"); return; }
       console.log("📥 [twilio] WS event:", data?.event || "(unknown)");
 
       if (data.event !== "start" && data.event !== "connected" && !routingReady) {
         guard.fail(1008, "Routing required");
+        return;
+      }
+      if (realtime && ["dtmf","media","mark"].includes(data.event)) {
+        if (data.streamSid !== activeStreamSid) { guard.fail(); return; }
+        realtime.accept(data);
         return;
       }
       if (data.event === "dtmf") {
@@ -1656,6 +1670,16 @@ if (!safeReply) {
           streamSid: activeStreamSid,
           source: "twilio",
         });
+        // Only an authenticated, time-limited request pilot may select this
+        // transport. Never run the regular STT/TTS pipeline in parallel.
+        if (pilotEnabled(routing)) {
+          if (!guard.admit()) return;
+          realtime = createPilot({route:routing, streamSid:activeStreamSid, phone:ws, finish:guard.fail});
+          routingReady = true;
+          for (const buffered of pendingMedia.splice(0)) await onMessage(buffered);
+          pendingMediaBytes = 0;
+          return;
+        }
         // Admission stays pending until voice initialization is complete.
 
         if (
@@ -2054,6 +2078,7 @@ return;
   function cleanup() {
     if (cleaned) return;
     cleaned = true;
+    realtime?.close();
     inputVersion += 1;
     cancelSpeech(activeCallSid);
     routingReady = false;
