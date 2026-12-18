@@ -110,11 +110,13 @@ router.get("/profile", authenticate, async (req, res) => {
         use_speaker_boost,
         created_at,
         updated_at
-      FROM tenant_voice_profile
-      WHERE tenant_id = $1
+      FROM public.tenant_voice_profile
+      WHERE tenant_id = $1 AND ($2::text IS NULL OR language_code = $2)
+      ORDER BY (language_code = (SELECT preferred_lang FROM public.master_tenants WHERE id = $1)) DESC NULLS LAST,
+               updated_at DESC, language_code
       LIMIT 1
       `,
-      [tenantId]
+      [tenantId, typeof req.query.language_code === "string" ? req.query.language_code.trim() : null]
     );
 
     if (!rows.length) {
@@ -148,107 +150,24 @@ router.post("/profile", authenticate, async (req, res) => {
   const now = new Date().toISOString();
 
   try {
-    // Check if profile exists for this tenant
-    const existing = await pool.query(
-      `SELECT tenant_id FROM tenant_voice_profile WHERE tenant_id = $1 LIMIT 1`,
-      [tenantId]
+    // Keep language profiles independent, including concurrent first saves.
+    const result = await pool.query(
+      `INSERT INTO public.tenant_voice_profile (
+         tenant_id, tts_provider, language_code, voice_id, stability, similarity_boost,
+         style, speaking_rate, pitch_shift, use_speaker_boost, created_at, updated_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)
+       ON CONFLICT (tenant_id, language_code) DO UPDATE SET
+         tts_provider = EXCLUDED.tts_provider, voice_id = EXCLUDED.voice_id,
+         stability = EXCLUDED.stability, similarity_boost = EXCLUDED.similarity_boost,
+         style = EXCLUDED.style, speaking_rate = EXCLUDED.speaking_rate,
+         pitch_shift = EXCLUDED.pitch_shift, use_speaker_boost = EXCLUDED.use_speaker_boost,
+         updated_at = EXCLUDED.updated_at
+       RETURNING tenant_id, tts_provider, language_code, voice_id, stability, similarity_boost,
+                 style, speaking_rate, pitch_shift, use_speaker_boost, created_at, updated_at`,
+      [tenantId, payload.tts_provider, payload.language_code, payload.voice_id,
+       payload.stability, payload.similarity_boost, payload.style, payload.speaking_rate,
+       payload.pitch_shift, payload.use_speaker_boost, now]
     );
-
-    let result;
-    if (!existing.rows.length) {
-      // Insert new
-      result = await pool.query(
-        `
-        INSERT INTO tenant_voice_profile (
-          tenant_id,
-          tts_provider,
-          language_code,
-          voice_id,
-          stability,
-          similarity_boost,
-          style,
-          speaking_rate,
-          pitch_shift,
-          use_speaker_boost,
-          created_at,
-          updated_at
-        ) VALUES (
-          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11
-        )
-        RETURNING
-          tenant_id,
-          tts_provider,
-          language_code,
-          voice_id,
-          stability,
-          similarity_boost,
-          style,
-          speaking_rate,
-          pitch_shift,
-          use_speaker_boost,
-          created_at,
-          updated_at
-        `,
-        [
-          tenantId,
-          payload.tts_provider,
-          payload.language_code,
-          payload.voice_id,
-          payload.stability,
-          payload.similarity_boost,
-          payload.style,
-          payload.speaking_rate,
-          payload.pitch_shift,
-          payload.use_speaker_boost,
-          now,
-        ]
-      );
-    } else {
-      // Update existing
-      result = await pool.query(
-        `
-        UPDATE tenant_voice_profile
-        SET
-          tts_provider       = $2,
-          language_code      = $3,
-          voice_id           = $4,
-          stability          = $5,
-          similarity_boost   = $6,
-          style              = $7,
-          speaking_rate      = $8,
-          pitch_shift        = $9,
-          use_speaker_boost  = $10,
-          updated_at         = $11
-        WHERE tenant_id = $1
-        RETURNING
-          tenant_id,
-          tts_provider,
-          language_code,
-          voice_id,
-          stability,
-          similarity_boost,
-          style,
-          speaking_rate,
-          pitch_shift,
-          use_speaker_boost,
-          created_at,
-          updated_at
-        `,
-        [
-          tenantId,
-          payload.tts_provider,
-          payload.language_code,
-          payload.voice_id,
-          payload.stability,
-          payload.similarity_boost,
-          payload.style,
-          payload.speaking_rate,
-          payload.pitch_shift,
-          payload.use_speaker_boost,
-          now,
-        ]
-      );
-    }
 
     const savedProfile = result.rows[0];
     return res.json({
