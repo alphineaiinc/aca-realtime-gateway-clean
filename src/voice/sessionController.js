@@ -491,7 +491,9 @@ function handleGreeting(callSid) {
 
   const reply = {
     shouldSpeak: true,
-    replyText: pickPremiumLine(PREMIUM_TONE.greeting, session, "greeting"),
+    replyText: session.routingContext?.requestBusiness
+      ? `Thanks for calling ${session.routingContext.requestBusiness}. How can I help?`
+      : pickPremiumLine(PREMIUM_TONE.greeting, session, "greeting"),
     replyType: "greeting",
   };
 
@@ -1382,7 +1384,22 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
 
   const utterance = normalizeText(transcript);
   session.lastCallerText = utterance;
-  const information = informationTurn(utterance, routing.languageCode);
+  const information = informationTurn(utterance, routing.languageCode, routing.requestBusiness);
+  if (routing.requestBusiness) {
+    // Supervised voice test. Retain the request in this call only. No booking,
+    // external delivery, contact capture, or generated business facts.
+    let replyText = information;
+    if (information) return {shouldSpeak:true, replyText, replyType:"information",
+      tenantId:routing.tenantId, clusterId:routing.clusterId};
+    if (!utterance || /^(?:thanks|thank you|goodbye|bye)[.!?]*$/i.test(utterance)) {
+      replyText = "Thanks for calling.";
+    } else {
+      session.slots.request = utterance.slice(0, 500);
+      replyText = "I heard your request. This test call won’t send it or make a booking.";
+    }
+    return { shouldSpeak: true, replyText, replyType: "information",
+      tenantId: routing.tenantId, clusterId: routing.clusterId };
+  }
   if (information) {
     pushRecentTurn(session, "caller", utterance);
     return {

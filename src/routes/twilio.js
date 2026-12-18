@@ -1198,7 +1198,9 @@ async function dispatchPendingVoiceTurn() {
   let finalVoiceText = normalizeIncomingVoiceText(ws.__pendingVoiceTranscript);
  const session = getCurrentSession();
 
-const isInformation = !!informationTurn(finalVoiceText, session?.routingContext?.languageCode);
+// Request-only pilots must never enter legacy phone capture or booking prompts.
+const isInformation = !!session?.routingContext?.requestBusiness ||
+  !!informationTurn(finalVoiceText, session?.routingContext?.languageCode);
 if (
   session && !isInformation &&
   (session.workflowStatus === "ready_for_confirmation" ||

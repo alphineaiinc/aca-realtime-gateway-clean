@@ -45,7 +45,24 @@ function createTenantResolver({ query }) {
         schema = validateWorkflowSchema(mapping.schema_json);
         if (schema.cluster_id !== mapping.workflow_id || schema.version !== mapping.workflow_version) throw new Error();
       } catch { return failure("INVALID_WORKFLOW_SCHEMA"); }
-      const context = deepFreeze({ ok: true, tenantId: tenant.tenant_id, businessId: null,
+      // This pilot accepts only a separately confirmed, explicitly bound name.
+      // Never use a caller-supplied identity, a tenant default or a shared label.
+      let requestBusiness = null;
+      if (mapping.workflow_id === "request_only") {
+        const proof = await query(`SELECT o.business_name FROM public.aca_voice_owner_confirmations o
+          JOIN public.master_tenants t ON t.id=o.tenant_id AND lower(trim(t.email))=o.owner_email
+          JOIN public.businesses b ON b.id=o.tenant_id AND b.name=o.business_name
+          JOIN public.tenant_phone_numbers p ON p.tenant_id=o.tenant_id AND p.phone_number=o.phone_number
+          WHERE o.phone_number=$1 AND o.tenant_id=$2 AND p.is_active AND o.confirmed_at<=CURRENT_TIMESTAMP
+          LIMIT 2`, [calledNumber, tenant.tenant_id]);
+        if (proof.rows.length !== 1 || !/^en(?:-|$)/i.test(tenant.preferred_lang || "") ||
+            typeof proof.rows[0].business_name !== "string" ||
+            !/^[A-Za-z0-9][A-Za-z0-9 &'’-]{0,38}$/.test(proof.rows[0].business_name)) {
+          return failure("UNVERIFIED_REQUEST_BUSINESS");
+        }
+        requestBusiness = proof.rows[0].business_name;
+      }
+      const context = deepFreeze({ ok: true, requestBusiness, tenantId: tenant.tenant_id, businessId: null,
         clusterId: mapping.workflow_id, workflowVersion: mapping.workflow_version,
         calledNumber, callSid: input.callSid, accountSid: input.accountSid,
         languageCode: tenant.preferred_lang || "en-US", region: tenant.region || null,
