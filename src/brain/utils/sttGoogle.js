@@ -155,6 +155,10 @@ function createStreamingTranscriber({
             speechEventType === "SPEECH_ACTIVITY_BEGIN" ||
             speechEventType === 2
           ) {
+            // A caller may repeat the same question after a pause. Deduplicate
+            // provider updates within this utterance, not across the whole call.
+            lastFinalTranscript = "";
+            lastInterimTranscript = "";
             onSpeechStart(data);
           }
 

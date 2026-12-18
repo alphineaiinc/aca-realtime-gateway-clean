@@ -1,0 +1,13 @@
+{
+  "opening": "^(?:(?:hi|hey|hello|good morning|good afternoon|good evening)\\s+)?",
+  "line": "(?:hello|hi|hey|good morning|good afternoon|good evening|are you there|can you hear me(?: now)?|is anyone there)",
+  "hours": "(?:(?:what (?:are|is) )?(?:the |your )?(?:business |opening |working |office |operating |store )?hours(?: please)?|when (?:do you|are you) (?:open|close|closed)|what time (?:do you|does the business) (?:open|close)|are you open(?: today| now| tomorrow)?)",
+  "identity": "(?:who (?:is this|are you|am i speaking (?:to|with))|what (?:is your business(?: name)?|business is this|company is this)|where have i called)",
+  "services": "(?:what (?:do you do|do you offer|services (?:do you (?:offer|provide)|are available)|can you (?:do|help me with)))",
+  "responses": {
+    "line": "Yes, I can hear you. How can I help?",
+    "hours": "I don’t have verified hours for this line. Which business are you calling about?",
+    "identity": "I’m an automated assistant. Which business were you trying to reach?",
+    "services": "I don’t have a confirmed list of services. Which service do you need?"
+  }
+}

@@ -1,3 +1,4 @@
+const { informationTurn } = require("../voice/informationTurn");
 const console = require("../voice/voiceLogger").operationalConsole;
 // src/routes/twilio.js
 
@@ -312,7 +313,8 @@ if (["barge_in", "delivery_failed"].includes(reason) && playback.active && activ
 }
 playback.active = false;
 playback.currentMark = null;
-playback.ignoreInboundUntil = Date.now() + VOICE_PLAYBACK_TAIL_MS;
+// Once the caller interrupts, the triggering media frame is already speech.
+playback.ignoreInboundUntil = reason === "barge_in" ? 0 : Date.now() + VOICE_PLAYBACK_TAIL_MS;
 
     ws.__lastVoiceInputAt = 0;
   ws.__sttBufferBytes = 0;
@@ -1196,8 +1198,9 @@ async function dispatchPendingVoiceTurn() {
   let finalVoiceText = normalizeIncomingVoiceText(ws.__pendingVoiceTranscript);
  const session = getCurrentSession();
 
+const isInformation = !!informationTurn(finalVoiceText, session?.routingContext?.languageCode);
 if (
-  session &&
+  session && !isInformation &&
   (session.workflowStatus === "ready_for_confirmation" ||
     session.workflowStatus === "completed")
 ) {
@@ -1218,14 +1221,14 @@ if (
   // =========================
   // PHONE CAPTURE (NON-BLOCKING)
   // =========================
-  if (!ws.__capturingPhone && startsPhoneCapture(finalVoiceText, expectedSlot)) {
+  if (!isInformation && !ws.__capturingPhone && startsPhoneCapture(finalVoiceText, expectedSlot)) {
     ws.__capturingPhone = true;
     ws.__phoneCaptureStartedAt = now;
     ws.__phoneCaptureLastUpdatedAt = now;
     ws.__phoneDigits = "";
   }
 
-  if (ws.__capturingPhone) {
+  if (!isInformation && ws.__capturingPhone) {
     if (incomingDigits) {
   appendPhoneDigits(ws, finalVoiceText);
   ws.__phoneCaptureLastUpdatedAt = now;
@@ -1407,7 +1410,7 @@ if (ws.__dispatchInFlight) {
 }
   if (isPlaybackLocked(ws)) return;
 
-if (!isMeaningfulVoiceUtterance(finalVoiceText)) {
+if (!isInformation && !isMeaningfulVoiceUtterance(finalVoiceText)) {
   console.log("[voice][dispatch_blocked_not_meaningful]", {
     callSid: activeCallSid,
     text: finalVoiceText,
@@ -1427,9 +1430,9 @@ if (!isMeaningfulVoiceUtterance(finalVoiceText)) {
     if (!finalResult || !finalResult.shouldProcess) return;
 
     let reply = "";
-
+let turnResult;
 try {
-  const turnResult = await handleCallerTurn({
+  turnResult = await handleCallerTurn({
     callSid: activeCallSid,
     transcript: finalVoiceText,
     meta: ws.__routingMeta || {},
@@ -1453,7 +1456,8 @@ try {
 
 if (dispatchedVersion !== inputVersion || guard.closed || !streamActive) return;
 const controllerReply = handleProcessingResult(activeCallSid, {
-  shouldSpeak: true,
+  replyType: turnResult?.replyType,
+  shouldSpeak: turnResult?.shouldSpeak !== false,
   replyText: reply || "",
 });
 
@@ -1493,7 +1497,7 @@ if (!safeReply) {
     ws.__pendingVoiceTranscriptStartedAt = 0;
     ws.__streamingInterim = "";
     ws.__streamingFinal = "";
-    resetPhoneCapture(ws);
+    if (!isInformation) resetPhoneCapture(ws);
 
   } finally {
     ws.__dispatchInFlight = false;
@@ -1553,7 +1557,7 @@ if (!safeReply) {
         if (guard.closed || ws.readyState !== WebSocket.OPEN) return;
         tenantId = routing.tenantId;
         tenantLangCode = routing.languageCode;
-        ws.__routingMeta = { routingContext: routing };
+        ws.__routingMeta = Object.freeze({ routingContext: routing });
         activeCallSid = data.start.callSid;
         activeStreamSid = data.start.streamSid;
         streamActive = true;
@@ -1735,11 +1739,14 @@ ws.__sttStream = createStreamingTranscriber({
     expectedSlotName.includes("subject_or_course") ||
     expectedSlotName.includes("pet_name");
 
+  const locale = getCurrentSession()?.routingContext?.languageCode;
   let mergedFinal = cleaned;
 
   if (
     isOpenTextSlot &&
     existingPending &&
+    !informationTurn(cleaned, locale) &&
+    !informationTurn(existingPending, locale) &&
     existingPending !== cleaned &&
     !cleaned.startsWith(existingPending)
   ) {

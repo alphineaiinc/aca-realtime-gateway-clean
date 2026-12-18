@@ -1,3 +1,4 @@
+const { informationTurn } = require("./informationTurn");
 const console = require("./voiceLogger").operationalConsole;
 // src/voice/sessionController.js
 
@@ -513,7 +514,7 @@ function handleTranscriptPartial(callSid, text) {
     transition(session, STATES.AWAITING_END_OF_TURN, "user_started_speaking");
   }
 
-  logEvent(callSid, "TRANSCRIPT_PARTIAL", { text });
+  logEvent(callSid, "TRANSCRIPT_PARTIAL");
 }
 
 function handleTranscriptFinal(callSid, text) {
@@ -523,9 +524,9 @@ function handleTranscriptFinal(callSid, text) {
   session.finalTranscriptBuffer = text;
   session.lastUserSpeechAt = Date.now();
 
-  logEvent(callSid, "TRANSCRIPT_FINAL", { text });
+  logEvent(callSid, "TRANSCRIPT_FINAL");
 
-  if (!text || text.trim().length < 3) {
+  if (!text || (text.trim().length < 3 && !informationTurn(text,session.routingContext?.languageCode))) {
     logDecision(callSid, "Ignoring short/invalid transcript");
     return null;
   }
@@ -1241,7 +1242,7 @@ function handleProcessingResult(callSid, brainResult) {
     });
   }
 
-  if (session.confirmationBlocked && !canConfirmNow(getSessionSlotProfile(session), session.slots)) {
+  if (brainResult.replyType !== "information" && session.confirmationBlocked && !canConfirmNow(getSessionSlotProfile(session), session.slots)) {
   const nextMissingSlot = getNextMissingRequiredSlot(
     getSessionSlotProfile(session),
     session.slots || {}
@@ -1264,7 +1265,7 @@ function handleProcessingResult(callSid, brainResult) {
   }
 }
 
-  if (replyText === normalizeText(session.lastAssistantReply)) {
+  if (brainResult.replyType !== "information" && replyText === normalizeText(session.lastAssistantReply)) {
     if (session.lastAskedSlot) {
       replyText = getPremiumNextSlotQuestion(
         session.businessType || "generic",
@@ -1381,6 +1382,17 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
 
   const utterance = normalizeText(transcript);
   session.lastCallerText = utterance;
+  const information = informationTurn(utterance, routing.languageCode);
+  if (information) {
+    pushRecentTurn(session, "caller", utterance);
+    return {
+      shouldSpeak: true,
+      replyText: information,
+      replyType: "information",
+      tenantId: routing.tenantId,
+      clusterId: routing.clusterId,
+    };
+  }
 
   const askingPhoneConfirm =
     /\b(confirm.*(phone|number)|what.*(phone|number)|did you get.*(phone|number))\b/i.test(utterance);
