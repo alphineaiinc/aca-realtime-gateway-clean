@@ -164,3 +164,87 @@ test("signed HTTP and loopback WebSocket carry notice, DTMF, audio and cleanup",
   assert.equal(await routing.consumeStart(start),null);
   const closed=once(ws,"close");send({event:"stop",streamSid});await closed;assert.equal(model.readyState,3);
 });
+
+function fire(r,ms){r.timers.find(timer=>timer.ms===ms).fn();}
+function startReply(r,id,closing=false){
+  r.model.deliver("response.created",{response:{id,metadata:closing?{phase:"closing"}:{}}});
+}
+function finishReply(r,id){
+  r.model.deliver("response.done",{response:{id,status:"completed"}});
+}
+async function inCall(t){
+  const r=await rig(t);
+  r.accept(press("1"));r.model.configure();
+  startReply(r,"hello");r.model.delta("hello",160);finishReply(r,"hello");
+  r.accept(r.phone.sent.at(-1));
+  return r;
+}
+test("5.3 seconds queued at wrap-up finish before goodbye, then final playback closes once",async t=>{
+  const r=await inCall(t),m=r.model;
+  m.deliver("input_audio_buffer.speech_started");m.deliver("input_audio_buffer.speech_stopped");
+  startReply(r,"last");m.delta("last",42400);finishReply(r,"last");
+  fire(r,38000);
+  const last=r.phone.sent.at(-1);
+  r.accept(r.phone.sent.at(-3));
+  assert.equal(m.sent.filter(e=>e.type==="response.create").length,1);
+  r.accept(last);
+  const bye=m.sent.at(-1).response;
+  assert.equal(bye.metadata.phase,"closing");
+  assert.equal(bye.conversation,"none");assert.deepEqual(bye.input,[]);
+  assert.match(bye.instructions,/Goodbye/);
+  r.accept(last);r.accept(media("QUJD"));fire(r,42000);
+  assert.equal(m.sent.filter(e=>e.type==="response.create").length,2);
+  assert.equal(m.sent.at(-1).response,bye);
+  startReply(r,"bye",true);m.delta("bye");finishReply(r,"bye");
+  r.accept(r.phone.sent.at(-3));assert.equal(r.ends.length,0);
+  r.accept(r.phone.sent.at(-1));assert.equal(r.ends[0][0],1000);
+  assert.equal(r.phone.sent.some(e=>e.event==="clear"),false);
+  fire(r,49000);assert.equal(r.ends.length,1);
+});
+test("in-progress speech can finish and pending reply survives wrap-up",async t=>{
+  const r=await inCall(t),m=r.model;
+  m.deliver("input_audio_buffer.speech_started");fire(r,38000);r.accept(media("QUJD"));
+  assert.equal(m.sent.at(-1).audio,"QUJD");
+  m.deliver("input_audio_buffer.speech_stopped");r.accept(media("REVG"));
+  assert.equal(m.sent.at(-1).audio,"QUJD");
+  startReply(r,"last");m.delta("last",160);r.accept(r.phone.sent.at(-1));
+  assert.equal(m.sent.at(-1).audio,"QUJD");
+  finishReply(r,"last");assert.equal(m.sent.at(-1).response.metadata.phase,"closing");
+  startReply(r,"bye",true);m.delta("bye");r.accept(r.phone.sent.at(-1));
+  assert.equal(r.ends.length,0);finishReply(r,"bye");assert.equal(r.ends.length,1);
+});
+test("late automatic responses cannot replace or interrupt the sign-off",async t=>{
+  const r=await inCall(t),m=r.model;
+  m.deliver("input_audio_buffer.speech_started");fire(r,38000);fire(r,42000);
+  assert.equal(m.sent.at(-1).response.metadata.phase,"closing");
+  const n=r.phone.sent.length;
+  m.deliver("input_audio_buffer.speech_stopped");startReply(r,"late");m.delta("late",42400);
+  finishReply(r,"late");assert.equal(r.phone.sent.length,n);
+  startReply(r,"bye",true);m.delta("bye",160);
+  m.deliver("input_audio_buffer.speech_started");
+  assert.equal(r.phone.sent.at(-1).event,"mark");
+  finishReply(r,"bye");r.accept(r.phone.sent.at(-1));assert.equal(r.ends.length,1);
+});
+test("missing acknowledgments cannot extend the 49-second cap or produce a false goodbye",async t=>{
+  const records=capture(t),r=await inCall(t);
+  fire(r,38000);startReply(r,"bye",true);r.model.delta("bye",160);finishReply(r,"bye");
+  assert.equal(r.ends.length,0);fire(r,49000);r.accept(r.phone.sent.at(-1));
+  assert.equal(r.ends.length,1);assert.match(JSON.stringify(records),/RT_LIMIT/);
+  assert.doesNotMatch(JSON.stringify(records),/RT_GOODBYE_PLAYED/);
+});
+test("generation twelve is reserved for the closing message",async t=>{
+  const r=await inCall(t),m=r.model;
+  for(let n=2;n<=11;n++){
+    const id="reply"+n;
+    m.deliver("input_audio_buffer.speech_started");m.deliver("input_audio_buffer.speech_stopped");
+    startReply(r,id);m.delta(id,160);finishReply(r,id);r.accept(r.phone.sent.at(-1));
+  }
+  assert.equal(m.sent.at(-1).response.metadata.phase,"closing");
+  startReply(r,"bye",true);m.delta("bye",160);finishReply(r,"bye");r.accept(r.phone.sent.at(-1));
+  assert.equal(r.ends.length,1);assert.equal(r.ends[0][0],1000);
+});
+test("wrap timers never start a provider before consent or after teardown",async t=>{
+  const r=await rig(t);fire(r,38000);fire(r,42000);assert.equal(r.opens.length,0);
+  const active=await inCall(t);active.close();fire(active,38000);fire(active,42000);
+  assert.equal(active.model.sent.filter(e=>e.type==="response.create").length,1);
+});

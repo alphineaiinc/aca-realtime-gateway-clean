@@ -6,7 +6,7 @@ const booleans = new Set(["hasAudio", "hasReply", "completed", "isProcessing", "
 const enums = {
   state: new Set(["idle", "greeting", "listening", "awaiting_end_of_turn", "processing", "ready_to_speak", "speaking", "awaiting_input", "task_in_progress", "ready_for_confirmation", "completed", "ended", "failed"]),
   workflowStatus: new Set(["idle", "collecting", "ready_for_confirmation", "completed", "handoff_required"]),
-  branch: new Set(["main", "ack", "greeting"]),
+  branch: new Set(["main", "ack", "greeting", "closing"]),
   status: new Set(["queued", "initiated", "ringing", "in-progress", "completed", "busy", "failed", "no-answer", "canceled"]),
   streamEvent: new Set(["stream-started", "stream-stopped", "stream-error"]),
 };
@@ -34,7 +34,7 @@ const decisions = new Map([
   ["Workflow state computation failed", "WORKFLOW_STATE_FAILED"], ["Sending greeting", "GREETING_PREPARED"],
 ]);
 const events = new Set([
-  "RT_FIRST_MEDIA", "RT_INTERRUPT", "RT_CONSENT", "RT_NO_CONSENT", "RT_TIMEOUT", "RT_READY",
+  "RT_WRAP_UP", "RT_GOODBYE_PLAYED", "RT_FIRST_MEDIA", "RT_INTERRUPT", "RT_CONSENT", "RT_NO_CONSENT", "RT_TIMEOUT", "RT_READY",
   "RT_TURN_END", "RT_REPLY_SENT", "RT_PROVIDER_ERROR", "RT_CONFIG_ERROR", "RT_TRANSPORT_ERROR",
   "RT_DISCONNECTED", "RT_LIMIT", "VOICE_FIRST_MEDIA", "VOICE_END_TO_MEDIA", "VOICE_STREAM_SENT", "VOICE_DELIVERY_FAILED", "CALL_STARTED", "CALL_ENDED", "TRANSCRIPT_PARTIAL", "TRANSCRIPT_FINAL", "STATUS_CALLBACK", "STREAM_STATUS_CALLBACK"]);
 const codes = new Set(["ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "ENOTFOUND", "ROUTING_UNAVAILABLE", "PROVIDER_ERROR"]);

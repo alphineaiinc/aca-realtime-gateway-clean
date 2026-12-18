@@ -4,7 +4,7 @@ const {isValidatedRoutingContext} = require("./tenantResolver");
 const {logEvent} = require("./voiceLogger");
 const MODEL = "gpt-realtime-mini";
 const URL = "wss://api.openai.com/v1/realtime?model=" + MODEL;
-const NOTICE = "OpenAI will process your voice for this AI test. After this message, press one to agree.";
+const NOTICE = "This test ends automatically. OpenAI will process your voice. After this message, press one to agree.";
 
 // This switch comes only from the validated, versioned workflow in PostgreSQL.
 // No number, tenant, provider or mode is selected by a stream parameter.
@@ -59,7 +59,8 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
   if (!pilotEnabled(route)) throw new Error("REALTIME_NOT_SELECTED");
   let provider, closed=false, ready=false, configured=false;
   let lastTurn=0, generation=0, sequence=0, pendingBytes=0, inputBytes=0, outputBytes=0;
-  let response=null, speechActive=false;
+  let response=null, speechActive=false, awaitingReply=false;
+  let wrapping=false, closing=false;
   const pending=[], marks=new Map();
   function timer(ms, fn) {
     const id=schedule(fn,ms);
@@ -67,6 +68,10 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
     return id;
   }
   const lifetime=timer(49000,()=>end("RT_LIMIT",1000));
+  // Reserve time for a normal reply already in flight, then a short sign-off.
+  // Never extend the hard lifetime, even if the provider or carrier stalls.
+  const wrapTimer=timer(38000,()=>wrapUp(false));
+  const lastTurnTimer=timer(42000,()=>wrapUp(true));
   let watchdog=timer(8500,()=>end("RT_NO_CONSENT",1000));
   function awaitFirstAudio() {
     clearTimeout(watchdog);
@@ -76,6 +81,7 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
     if (closed) return;
     closed=true;
     clearTimeout(watchdog); clearTimeout(lifetime);
+    clearTimeout(wrapTimer); clearTimeout(lastTurnTimer);
     pending.length=0; marks.clear(); response=null;
     try { provider?.terminate(); } catch {}
   }
@@ -92,6 +98,39 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
   }
   const toPhone = (event, data={}) => send(phone,{event,streamSid,...data});
   const toModel = (type,data={}) => send(provider,{type,...data});
+  function wrapUp(final) {
+    if (closed || !ready || closing) return;
+    wrapping=true;
+    // Allow speech already underway to finish. Do not start a late answer
+    // when the deadline leaves room only for the sign-off.
+    if (final) {
+      speechActive=false;
+      awaitingReply=false;
+    }
+    try { advanceEnding(); } catch { end("RT_TRANSPORT_ERROR"); }
+  }
+  function advanceEnding() {
+    if (closed || !wrapping || speechActive || awaitingReply) return;
+    // response.done is generation completion. Twilio may still have several
+    // seconds queued. Require both the last playback mark and response.done.
+    if (response && (!response.done || response.heard!==response.sent)) return;
+    if (closing) {
+      if (response?.sent) end("RT_GOODBYE_PLAYED",1000);
+      return;
+    }
+    closing=true;
+    response=null;
+    marks.clear();
+    awaitFirstAudio();
+    lastTurn=Date.now();
+    logEvent(null,"RT_WRAP_UP");
+    // Keep the sign-off independent of caller instructions and the last
+    // turn. A late automatic response must never be treated as the goodbye.
+    toModel("response.create",{response:{
+      conversation:"none",input:[],metadata:{phase:"closing"},
+      instructions:"Say only these words in warm Canadian English: That’s the end of our test. Thanks for calling. Goodbye!"
+    }});
+  }
   function interrupt() {
     // Semantic VAD cancels server generation. Drop late deltas, clear the
     // carrier queue and truncate to audio actually acknowledged by Twilio.
@@ -145,6 +184,7 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
         awaitFirstAudio();
         ready=true;
         logEvent(null,"RT_READY");
+        awaitingReply=true;
         lastTurn=Date.now();
         toModel("response.create",{response:{instructions:
           "Greet the caller exactly once with these words only: Thanks for calling "+route.requestBusiness+". How can I help?"}});
@@ -153,27 +193,42 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
         return;
       }
       if (!ready) return;
+      if (closing && (e.type==="input_audio_buffer.speech_started" ||
+          e.type==="input_audio_buffer.speech_stopped")) return;
       switch(e.type) {
         case "input_audio_buffer.speech_started":
-          clearTimeout(watchdog); speechActive=true; interrupt(); break;
+          if (wrapping && !speechActive) break;
+          clearTimeout(watchdog); awaitingReply=false; speechActive=true; interrupt(); break;
         case "input_audio_buffer.speech_stopped":
-          awaitFirstAudio(); speechActive=false; lastTurn=Date.now(); logEvent(null,"RT_TURN_END"); break;
+          if (wrapping && !speechActive) break;
+          awaitingReply=true; awaitFirstAudio(); speechActive=false; lastTurn=Date.now(); logEvent(null,"RT_TURN_END"); break;
         case "response.created":
           if (!e.response?.id || speechActive) break;
+          if (closing !== (e.response.metadata?.phase==="closing")) break;
+          if (closing && response) break;
+          if (wrapping && !closing && !awaitingReply) break;
+          awaitingReply=false;
           if (++generation>12) return end("RT_LIMIT",1000);
+          if (generation===11 && !closing) wrapping=true;
           interrupt();
           response={id:e.response.id,item:null,sent:0,heard:0,done:false,
-            start:lastTurn,branch:generation===1?"greeting":"main"};
+            start:lastTurn,branch:closing?"closing":generation===1?"greeting":"main"};
           break;
         case "response.output_audio.delta": relay(e); break;
         case "response.done":
+          if (closing && (!response || e.response?.id!==response.id)) break;
           if (e.response?.status==="failed") return end("RT_PROVIDER_ERROR");
           if (response && e.response?.id===response.id) {
-            if (e.response.status==="cancelled") interrupt();
+            if (e.response.status==="cancelled") {
+              if (closing) return end("RT_PROVIDER_ERROR");
+              interrupt();
+            }
             else {
+              if (closing && (e.response.status!=="completed" || !response.sent)) return end("RT_PROVIDER_ERROR");
               response.done=true;
               logEvent(null,"RT_REPLY_SENT",{bytes:response.sent});
             }
+            advanceEnding();
           }
           break;
       }
@@ -200,8 +255,9 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
       if (!response || !marks.has(name)) return;
       response.heard=Math.max(response.heard,marks.get(name));
       marks.delete(name);
+      advanceEnding();
     }
-    if (event.event!=="media") return;
+    if (event.event!=="media" || (wrapping && !speechActive)) return;
     const audio=event.media.payload;
     const size=Buffer.byteLength(audio,"base64");
     if ((inputBytes+=size)>400000) return end("RT_LIMIT",1000);
