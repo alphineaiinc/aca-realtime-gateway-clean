@@ -78,6 +78,10 @@ test('shared application signed HTTP and WebSocket round trip', {timeout:40000},
   Object.defineProperty(TestAI,'OpenAI',{value:TestAI});
   Object.defineProperty(TestAI,'default',{value:TestAI});
   fake('openai', TestAI);
+  const originals=[];
+  const prosody = require('../src/brain/utils/prosodyEngine');
+  const shape = prosody.applyProsody;
+  prosody.applyProsody=(text,opts)=>{ originals.push(text); return shape(text,opts); };
   let server;
   const listen=http.Server.prototype.listen;
   http.Server.prototype.listen=function(port,cb){
@@ -179,8 +183,11 @@ test('shared application signed HTTP and WebSocket round trip', {timeout:40000},
     ws.send(JSON.stringify({event:'media',streamSid,media:{payload}}));
     await responseMark;console.log('SHARED_RESPONSE_RECEIVED');
     assert.deepEqual(events,['media','mark','clear','media','mark']);
-    assert.equal(replies[0],'Thanks for calling Alphine AI. How can I help?');
-    assert.equal(replies[1],'I don’t have verified hours. What would you like to request?');
+    assert.equal(originals[0],'Thanks for calling Alphine AI. How can I help?');
+    assert.equal(replies[0],'Thanks for calling Alphine AI. ... How can I help?');
+    assert.equal(originals[1],'I don’t have verified hours. What would you like to request?');
+    assert.equal(replies[1],'I don’t have verified hours. ... What would you like to request?');
+    console.log('SHARED_GREETING_AND_PAUSES_VERIFIED');
     assert.equal(received.length,2);
     for(let i=0;i<2;i++){
       const media = received[i];
