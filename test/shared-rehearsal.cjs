@@ -75,8 +75,8 @@ test('shared application signed HTTP and WebSocket round trip', {timeout:40000},
       };
     }
   }
-  TestAI.OpenAI=TestAI;
-  TestAI.default=TestAI;
+  Object.defineProperty(TestAI,'OpenAI',{value:TestAI});
+  Object.defineProperty(TestAI,'default',{value:TestAI});
   fake('openai', TestAI);
   let server;
   const listen=http.Server.prototype.listen;
