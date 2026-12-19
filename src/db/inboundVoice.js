@@ -36,14 +36,18 @@ function inboundPool() {
 
 // Prove the actual runtime can see its routing schema before a paid test.
 // Do not select identifiers, mint a stream grant, or switch on any line.
-async function checkBinding() {
+async function checkBinding(retry=true) {
   if (!ohio) return;
   try {
     const result = await inboundPool().query(`
       SELECT current_database() = 'aca_main' AND
         bool_and(has_table_privilege(relation_name, 'SELECT')) AND
         has_table_privilege('public.voice_stream_grants','INSERT') AND
-        has_table_privilege('public.voice_stream_grants','UPDATE') AS ready
+        has_table_privilege('public.voice_stream_grants','UPDATE') AS ready,
+        CASE WHEN to_regclass('public.aca_realtime_admission') IS NULL THEN false
+             ELSE has_table_privilege(to_regclass('public.aca_realtime_admission'),'SELECT')
+              AND has_table_privilege(to_regclass('public.aca_realtime_admission'),'UPDATE')
+        END AS line_ready
       FROM unnest(ARRAY[
         'public.tenant_phone_numbers', 'public.master_tenants',
         'public.tenant_workflow_configs', 'public.voice_workflow_definitions',
@@ -52,7 +56,14 @@ async function checkBinding() {
       ]) AS required(relation_name)`);
     if (result.rows[0]?.ready !== true) throw new Error();
     console.info({ event: "INBOUND_VOICE_SCHEMA_READY" });
+    if (result.rows[0].line_ready) console.info({ event: "REALTIME_ADMISSION_READY" });
   } catch {
+    // One bounded retry for a suspended database waking up during startup.
+    if (retry) {
+      console.warn({ event: "INBOUND_VOICE_SCHEMA_RETRY" });
+      await new Promise(resolve=>setTimeout(resolve,1000));
+      return checkBinding(false);
+    }
     console.error({ event: "INBOUND_VOICE_SCHEMA_UNAVAILABLE" });
   }
 }

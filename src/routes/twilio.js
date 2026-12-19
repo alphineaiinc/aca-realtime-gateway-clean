@@ -12,6 +12,7 @@ const twilio = require("twilio");
 const WebSocket = require("ws");
 const { retrieveAnswer } = require("../../retriever");
 const { synthesizeSpeech } = require("../../tts");
+const { informationLine } = require("../voice/realtimeLine");
 const { pilotEnabled, createPilot } = require("../voice/realtimePilot");
 const { deliveryScope } = require("../voice/phoneAudio");
 const { createStreamingTranscriber } = require("../brain/utils/sttGoogle");
@@ -1672,7 +1673,7 @@ if (!safeReply) {
         });
         // Only an authenticated, time-limited request pilot may select this
         // transport. Never run the regular STT/TTS pipeline in parallel.
-        if (pilotEnabled(routing)) {
+        if (informationLine(routing) || pilotEnabled(routing)) {
           if (!guard.admit()) return;
           realtime = createPilot({route:routing, streamSid:activeStreamSid, phone:ws, finish:guard.fail});
           routingReady = true;
@@ -2079,6 +2080,12 @@ return;
     if (cleaned) return;
     cleaned = true;
     realtime?.close();
+    const inboundRoute=ws.__routingMeta?.routingContext;
+    if (inboundRoute?.schema?.realtime_line) {
+      // A dropped connection is bounded by the database lease even if
+      // this worker stops before it can release its own slot.
+      getRouting().release(inboundRoute).catch(()=>console.warn("Line release deferred"));
+    }
     inputVersion += 1;
     cancelSpeech(activeCallSid);
     routingReady = false;

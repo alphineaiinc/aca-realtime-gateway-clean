@@ -25,6 +25,7 @@ function fixture(p=marker()){
       if(!grant||!v.every((x,i)=>x===grant[i]))return {rows:[]};
       grant=null;return {rows:[{tenant_id:4,called_number:line}]};
     }
+    if(sql.includes("tenant_voice_profile"))return {rows:[]};
     if(sql.includes("owner_confirmations"))return {rows:[{business_name:"Example"}]};
     if(sql.includes("tenant_phone_numbers"))return {rows:[{tenant_id:4,is_active:true,preferred_lang:"en-CA"}]};
     if(sql.includes("tenant_workflow_configs"))return {rows:[{workflow_id:"request_only",workflow_version:1,

@@ -62,7 +62,19 @@ function createTenantResolver({ query }) {
         }
         requestBusiness = proof.rows[0].business_name;
       }
-      const context = deepFreeze({ ok: true, requestBusiness, tenantId: tenant.tenant_id, businessId: null,
+      let realtimeVoice=null;
+      if (schema.realtime_line || schema.realtime_pilot) {
+        // Use the verified inbound tenant and locale only. Do not copy
+        // profiles by numeric ID between the shared and inbound databases.
+        const profiles=await query(`SELECT voice_id,tts_provider FROM public.tenant_voice_profile
+          WHERE tenant_id=$1 AND language_code=$2 LIMIT 2`,[tenant.tenant_id,tenant.preferred_lang]);
+        if (profiles.rows.length>1) return failure("AMBIGUOUS_VOICE");
+        const profile=profiles.rows[0];
+        if (profile?.tts_provider==="openai" && typeof profile.voice_id==="string") {
+          realtimeVoice=profile.voice_id.trim().toLowerCase() || null;
+        }
+      }
+      const context = deepFreeze({ ok: true, requestBusiness, realtimeVoice, tenantId: tenant.tenant_id, businessId: null,
         clusterId: mapping.workflow_id, workflowVersion: mapping.workflow_version,
         calledNumber, callSid: input.callSid, accountSid: input.accountSid,
         languageCode: tenant.preferred_lang || "en-US", region: tenant.region || null,
