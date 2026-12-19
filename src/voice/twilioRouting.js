@@ -2,6 +2,7 @@
 const crypto = require("node:crypto");
 const { pilotEnabled, NOTICE } = require("./realtimePilot");
 const { informationLine, INFO_NOTICE, reserveSQL, confirmLease, releaseLine } = require("./realtimeLine");
+const {offerPreview,MENU_NOTICE}=require("./demoPreview");
 const { logEvent } = require("./voiceLogger");
 const twilio = require("twilio");
 const { isValidatedRoutingContext } = require("./tenantResolver");
@@ -118,6 +119,8 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
     if (permanent && context.reception) {
       const {notice,noticeLanguage}=context.reception;
       response.say({language:noticeLanguage},notice);
+    } else if (permanent && await offerPreview(query,context)) {
+      response.say(MENU_NOTICE);
     } else if (realtime) response.say(permanent ? INFO_NOTICE : NOTICE);
     const stream = response.connect().stream({ url: config.stream, name: "aca-live-stream",
       statusCallback: config.streamStatus,
@@ -145,6 +148,7 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
       const context = await resolve({ calledNumber: grant.called_number, callSid: start.callSid, accountSid: start.accountSid });
       if (!isValidatedRoutingContext(context) || context.tenantId !== grant.tenant_id) return null;
       if (!await confirmLease(query,context)) return null;
+      await offerPreview(query,context);
       return context;
     } catch { return null; }
   }

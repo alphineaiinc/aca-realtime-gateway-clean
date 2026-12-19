@@ -235,14 +235,26 @@ for (const preview of [false,true]) test("signed public voice webhook through ph
     body:new URLSearchParams(body)});
   assert.equal(res.status,200);const xml=await res.text();
   assert.match(xml,/OpenAI/);assert.doesNotMatch(xml,/This test/);
+  assert.equal(xml.includes("press two"),preview);
   const routingToken=xml.match(/name="routingToken" value="([^"]+)"/)[1];
   const ws=new WebSocket("ws://"+host+"/ws/twilio-stream");
   t.after(()=>ws.terminate());await once(ws,"open");
   const ready=once(providerReady,"open");
   const send=e=>ws.send(JSON.stringify({...e,streamSid}));
+  const cue=preview?once(ws,"message"):null;
   send({event:"start",start:{streamSid,callSid,accountSid,customParameters:{routingToken}}});
   send({event:"media",media:{payload:"QUJD"}});
-  for (const digit of (preview?"*234567891":"1")) send({event:"dtmf",dtmf:{digit}});
+  if (preview) {
+    const {readyCue,entryCue}=require("../src/voice/demoPreview");
+    assert.equal(JSON.parse((await cue)[0]).media.payload,readyCue);
+    assert.notEqual(readyCue,entryCue);
+    const next=once(ws,"message");
+    send({event:"dtmf",dtmf:{digit:"2"}});
+    assert.equal(JSON.parse((await next)[0]).media.payload,entryCue);
+    for(const digit of "23456789")send({event:"dtmf",dtmf:{digit}});
+    assert.equal(requests.length,0);
+  }
+  send({event:"dtmf",dtmf:{digit:"1"}});
   await ready;
   const deliver=(type,details={})=>model.emit("message",JSON.stringify({type,...details}));
   deliver("session.created");
@@ -368,4 +380,41 @@ test("one-use keypad preview on an admitted demo stream",async t=>{
     assert.equal((await query("SELECT * FROM tenant_phone_numbers")).rows.length,1);
     await assert.rejects(()=>claimPreview({...route},digits,query));
   });
+});
+
+test("preview menu accepts a correction after 1, preserves demo and waits for final consent",async t=>{
+  const {db,query,post,routing}=await setup(t);
+  await db.exec("UPDATE aca_realtime_admission SET enabled=true");
+  await db.exec(readFileSync(join(__dirname,"../migrations/024_demo_preview_slot.sql"),"utf8"));
+  await db.query(`INSERT INTO aca_demo_previews(phone_number,tenant_id,digest,expires_at,display_name,public_profile)
+    VALUES ($1,41,$2,now()+interval '10 minutes','Sample Shop','{"industry":"retail","services":"Repairs"}')`,
+    [phone,require("node:crypto").createHash("sha256").update("11111222").digest("hex")]);
+  const first=await post(80);
+  assert.match(first.xml,/press two.*second beep.*eight digits.*one to agree/);
+  const route=await routing.consumeStart(first.start);
+  function simulateMenu() {
+    let opens=0;
+    const timers=[],sent=[],ends=[];
+    const phone={readyState:1,bufferedAmount:0,send(s,cb){sent.push(JSON.parse(s));cb();}};
+    const c=createPilot({route,streamSid,phone,previewQuery:query,open(){opens++;return new EventEmitter();},
+      finish(code){ends.push(code);},schedule(fn,ms){timers.push({fn,ms});return {};}});
+    t.after(c.close);
+    return {dial(s){for(const digit of s)c.accept({event:"dtmf",dtmf:{digit}});},sent,timers,ends,opens:()=>opens};
+  }
+  for(const key of ["*","2"]) {
+    const c=simulateMenu();c.dial("1"+key+"11111222");
+    assert.equal(c.sent.length,2);
+    c.timers.find(x=>x.ms===3000).fn();
+    assert.equal(c.opens(),0);
+    assert.equal(c.timers.at(-1).ms,45000);
+    c.timers.at(-1).fn();assert.deepEqual(c.ends,[1000]);assert.equal(c.opens(),0);
+  }
+  const ordinary=simulateMenu();ordinary.dial("1");ordinary.timers.at(-1).fn();
+  assert.equal(ordinary.opens(),1);assert.equal(ordinary.sent.length,1);
+  const testCall=simulateMenu();testCall.dial("1211111222");
+  assert.equal(testCall.opens(),0);testCall.dial("1");
+  await query("SELECT 1");await new Promise(r=>setImmediate(r));
+  assert.equal(testCall.opens(),1);
+  await routing.release(route);
+  assert.doesNotMatch((await post(81)).xml,/press two/);
 });

@@ -5,7 +5,7 @@ const {logEvent} = require("./voiceLogger");
 const {voiceDefaults} = require("./voiceDefaults");
 const {informationLine, remainingMs, voiceFor} = require("./realtimeLine");
 const {businessInstructions,opening}=require("./businessReception");
-const {eligible,claimPreview}=require("./demoPreview");
+const {eligible,claimPreview,hasMenu,readyCue,entryCue}=require("./demoPreview");
 const MODEL = voiceDefaults.realtimeModel;
 const URL = "wss://api.openai.com/v1/realtime?model=" + MODEL;
 // Only the owner-verified public information line can offer this demo.
@@ -116,7 +116,9 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
   // Never extend the hard lifetime, even if the provider or carrier stalls.
   const wrapTimer=timer(duration-11000,()=>wrapUp(false));
   const lastTurnTimer=timer(duration-7000,()=>wrapUp(true));
-  let watchdog=timer(8500,()=>end("RT_NO_CONSENT",1000));
+  const menu=hasMenu(route);
+  let demoPending=false;
+  let watchdog=timer(menu?20000:8500,()=>end("RT_NO_CONSENT",1000));
   function awaitFirstAudio() {
     clearTimeout(watchdog);
     watchdog=timer(6500,()=>end("RT_TIMEOUT"));
@@ -315,10 +317,12 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
     if (!provider) {
       if (event.event!=="dtmf") return; // Discard all pre-consent audio.
       const digit=event.dtmf?.digit;
-      if (digits===null && digit==="*" && eligible(route)) {
+      if (digits===null && ((digit==="*" && eligible(route)) || (menu && digit==="2"))) {
+        demoPending=false;
         digits="";
         clearTimeout(watchdog);
-        watchdog=timer(25000,()=>end("RT_NO_CONSENT",1000));
+        watchdog=timer(45000,()=>end("RT_NO_CONSENT",1000));
+        if (menu) toPhone("media",{media:{payload:entryCue}});
         return;
       }
       if (digits!==null) {
@@ -341,6 +345,16 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
         return;
       }
       if (digit!=="1" || (!permanent && Date.now()>=route.schema.realtime_pilot.end_ms)) return end("RT_NO_CONSENT",1000);
+      // A tester following the familiar press-one instruction can still
+      // correct it before the regular demo opens. Never restart this timer.
+      if (menu) {
+        if (!demoPending) {
+          demoPending=true;
+          clearTimeout(watchdog);
+          watchdog=timer(3000,()=>{ if (demoPending && !closed) startProvider(); });
+        }
+        return;
+      }
       return startProvider();
     }
     if (event.event==="mark") {
@@ -359,6 +373,7 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
       pending.push(audio);
     } else toModel("input_audio_buffer.append",{audio});
   }
+  if (menu) toPhone("media",{media:{payload:readyCue}});
   return {accept,close};
 }
 module.exports={createPilot,pilotEnabled,NOTICE};
