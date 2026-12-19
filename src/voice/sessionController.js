@@ -491,7 +491,9 @@ function handleGreeting(callSid) {
 
   const reply = {
     shouldSpeak: true,
-    replyText: pickPremiumLine(PREMIUM_TONE.greeting, session, "greeting"),
+    replyText: session.routingContext?.requestBusiness
+      ? `Thanks for calling ${session.routingContext.requestBusiness}. How can I help?`
+      : pickPremiumLine(PREMIUM_TONE.greeting, session, "greeting"),
     replyType: "greeting",
   };
 
@@ -526,7 +528,7 @@ function handleTranscriptFinal(callSid, text) {
 
   logEvent(callSid, "TRANSCRIPT_FINAL");
 
-  if (!text || (text.trim().length < 3 && !informationTurn(text,session.routingContext?.languageCode))) {
+  if (!text || (text.trim().length < 3 && !(session.routingContext?.requestBusiness && /^no$/i.test(text.trim())) && !informationTurn(text,session.routingContext?.languageCode))) {
     logDecision(callSid, "Ignoring short/invalid transcript");
     return null;
   }
@@ -1313,6 +1315,7 @@ function isSpeechCurrent(callSid, owner) {
 function cancelSpeech(callSid) {
   const session = getSession(callSid);
   if (!session) return false;
+  session.__speechOwner?.abort?.();
   session.__speechOwner = null;
   if ([STATES.READY_TO_SPEAK, STATES.SPEAKING, STATES.PROCESSING].includes(session.state)) {
     if (!transition(session, STATES.LISTENING, "speech_cancelled")) return false;
@@ -1382,7 +1385,14 @@ async function handleCallerTurn({ callSid, businessId = null, transcript, meta =
 
   const utterance = normalizeText(transcript);
   session.lastCallerText = utterance;
-  const information = informationTurn(utterance, routing.languageCode);
+  const information = informationTurn(utterance, routing.languageCode, routing.requestBusiness);
+  if (routing.requestBusiness) {
+    // Supervised voice test. Retain the request in this call only. No booking,
+    // external delivery, contact capture, or generated business facts.
+    const replyText = require("./requestConversation").requestReply(session, utterance, information);
+    return { shouldSpeak: true, replyText, replyType: "information",
+      tenantId: routing.tenantId, clusterId: routing.clusterId };
+  }
   if (information) {
     pushRecentTurn(session, "caller", utterance);
     return {

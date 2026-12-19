@@ -4,6 +4,7 @@
 // Central helper for fetching per-tenant voice settings.
 // ----------------------------------------------------
 const pool = require("../../db/pool");
+const {speechProvider} = require("../../voice/voiceDefaults");
 
 // Simple in-memory cache to avoid hitting DB on every TTS call.
 // Key: `${tenantId}:${langCode}`
@@ -21,19 +22,23 @@ function cacheKey(tenantId, langCode) {
  * @param {string} langCode
  * @returns {Promise<object|null>}
  */
-async function getTenantVoiceProfile(tenantId, langCode = "en-US") {
+async function getTenantVoiceProfile(tenantId, langCode = "en-US", routingContext) {
   if (!tenantId) return null;
 
-  const key = cacheKey(tenantId, langCode);
+  const inbound = routingContext !== undefined;
+  if (inbound && (!require("../../voice/tenantResolver").isValidatedRoutingContext(routingContext) ||
+      routingContext.tenantId !== tenantId)) throw new Error("INVALID_VOICE_PROFILE_CONTEXT");
+  const source = inbound ? require("../../db/inboundVoice").inboundPool() : pool;
+  const key = (inbound ? "inbound:" : "app:") + cacheKey(tenantId, langCode);
   const now = Date.now();
   const cached = cache.get(key);
   if (cached && now - cached.ts < CACHE_TTL_MS) {
     return cached.data;
   }
 
-  const result = await pool.query(
+  const result = await source.query(
     `
-      SELECT tenant_id, lang_code, voice_id, tone_preset,
+      SELECT tenant_id, lang_code, tts_provider, voice_id, tone_preset,
              stability, similarity_boost, speaking_rate, region_code
       FROM tenant_voice_profile
       WHERE tenant_id = $1 AND lang_code = $2
@@ -47,6 +52,7 @@ async function getTenantVoiceProfile(tenantId, langCode = "en-US") {
       tenant_id: tenantId,
       lang_code: langCode,
       language_code: langCode,
+      tts_provider: speechProvider(process.env),
       voice_id: null,
       tone_preset: "friendly",
       stability: 0.4,

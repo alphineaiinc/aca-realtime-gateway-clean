@@ -19,46 +19,45 @@ const $ = (id) => document.getElementById(id);
 
 const els = {
   // JWT + controls
-  jwt: $("jwtInput"),
-  btnToggleToken: $("toggleJwtVisibilityBtn"),
-  jwtStatusDot: $("jwtStatusDot"),
-  jwtStatusText: $("jwtStatusText"),
+  jwt: $("jwt-token"),
+  btnToggleToken: $("btn-toggle-token"),
+  voiceHint: $("voice-hint"),
 
   // Profile controls
-  ttsProvider: $("ttsProviderSelect"),
-  languageCode: $("languageSelect"),
-  voiceId: $("voiceIdInput"),
+  ttsProvider: $("tts-provider"),
+  languageCode: $("language-code"),
+  voiceId: $("voice-id"),
 
-  stability: $("stabilitySlider"),
-  stabilityValue: $("stabilityValue"),
-  similarityBoost: $("similaritySlider"),
-  similarityBoostValue: $("similarityValue"),
-  style: $("styleSlider"),
-  styleValue: $("styleValue"),
-  speakingRate: $("rateSlider"),
-  speakingRateValue: $("rateValue"),
-  pitchShift: $("pitchSlider"),
-  pitchShiftValue: $("pitchValue"),
-  useSpeakerBoost: $("speakerBoostCheckbox"),
+  stability: $("stability"),
+  stabilityValue: $("stability-value"),
+  similarityBoost: $("similarity-boost"),
+  similarityBoostValue: $("similarity-boost-value"),
+  style: $("style"),
+  styleValue: $("style-value"),
+  speakingRate: $("speaking-rate"),
+  speakingRateValue: $("speaking-rate-value"),
+  pitchShift: $("pitch-shift"),
+  pitchShiftValue: $("pitch-shift-value"),
+  useSpeakerBoost: $("use-speaker-boost"),
 
-  btnLoad: $("loadProfileBtn"),
-  btnSave: $("saveProfileBtn"),
-  btnReset: $("resetDefaultsBtn"),
+  btnLoad: $("btn-load"),
+  btnSave: $("btn-save"),
+  btnReset: $("btn-reset"),
 
-  statusDotProfile: $("profileStatusDot"),
-  statusTextProfile: $("profileStatusText"),
+  statusDotProfile: $("status-dot-profile"),
+  statusTextProfile: $("status-text-profile"),
 
   // Preview + logs
-  previewText: $("previewText"),
-  btnPreview: $("generatePreviewBtn"),
+  previewText: $("preview-text"),
+  btnPreview: $("btn-preview"),
   btnStop: $("btn-stop"),
-  audio: $("previewAudio"),
+  audio: $("preview-audio"),
   previewCaptionLeft: $("preview-caption-left"),
   previewRouteLabel: $("preview-route-label"),
-  statusDotPreview: $("previewStatusDot"),
-  statusTextPreview: $("previewStatusText"),
+  statusDotPreview: $("status-dot-preview"),
+  statusTextPreview: $("status-text-preview"),
 
-  logShell: $("logPanel"),
+  logShell: $("log-shell"),
 };
 
 // -----------------------------
@@ -151,34 +150,11 @@ function setPreviewStatus(mode, text) {
   label.textContent = text;
 }
 
-function setJwtStatus(mode, text) {
-  // mode: "idle" | "ok" | "warn" | "err"
-  const dot = els.jwtStatusDot;
-  const label = els.jwtStatusText;
-  if (!dot || !label) return;
-
-  dot.classList.remove("ok", "warn", "err");
-
-  switch (mode) {
-    case "ok":
-      dot.classList.add("ok");
-      break;
-    case "warn":
-      dot.classList.add("warn");
-      break;
-    case "err":
-      dot.classList.add("err");
-      break;
-    default:
-      // idle = grey
-      break;
-  }
-
-  label.textContent = text;
-}
-
 function setButtonsDisabled(disabled) {
-  if (els.btnLoad) els.btnLoad.disabled = disabled || state.loadingProfile;
+  disabled = disabled || state.loadingProfile || state.savingProfile || state.previewing;
+  els.languageCode.disabled = disabled;
+  els.ttsProvider.disabled = disabled;
+  if (els.btnLoad) els.btnLoad.disabled = disabled;
   if (els.btnSave) els.btnSave.disabled = disabled || state.savingProfile;
   if (els.btnReset) els.btnReset.disabled = disabled;
   if (els.btnPreview) els.btnPreview.disabled = disabled || state.previewing;
@@ -192,7 +168,6 @@ function setButtonsDisabled(disabled) {
 function ensureJwtOrWarn() {
   const raw = (els.jwt.value || "").trim();
   if (!raw) {
-    setJwtStatus("err", "Missing JWT – paste tenant token and try again.");
     setProfileStatus("warn", "Missing JWT. Paste a valid tenant token first.");
     setPreviewStatus("warn", "Missing JWT. Paste a valid tenant token first.");
     log("Missing JWT when trying to call an API.", "err");
@@ -240,9 +215,17 @@ function updateSliderDisplays() {
 // Profile (get / save / reset)
 // -----------------------------
 
+function updateVoiceHint() {
+  const openai = els.ttsProvider.value === "openai";
+  els.voiceId.placeholder = openai ? "Marin (default)" : "ElevenLabs voice ID";
+  els.voiceHint.textContent = openai
+    ? "Leave blank for the default voice. ACA uses Marin unless a different voice is configured."
+    : "Use the voice ID from your configured ElevenLabs account.";
+}
+
 function getProfilePayloadFromUi() {
   return {
-    tts_provider: els.ttsProvider.value || "elevenlabs",
+    tts_provider: els.ttsProvider.value || "openai",
     language_code: els.languageCode.value || "en-US",
     voice_id: (els.voiceId.value || "").trim() || null,
     stability: Number(els.stability.value),
@@ -257,9 +240,10 @@ function getProfilePayloadFromUi() {
 function applyProfileToUi(profile) {
   if (!profile) return;
 
-  if (profile.tts_provider) els.ttsProvider.value = profile.tts_provider;
+  els.ttsProvider.value = profile.tts_provider || "openai";
   if (profile.language_code) els.languageCode.value = profile.language_code;
-  if (profile.voice_id) els.voiceId.value = profile.voice_id;
+  els.voiceId.value = profile.voice_id || "";
+  updateVoiceHint();
 
   if (typeof profile.stability === "number") {
     els.stability.value = profile.stability;
@@ -284,8 +268,8 @@ function applyProfileToUi(profile) {
 }
 
 function resetProfileToDefaults() {
-  els.ttsProvider.value = "elevenlabs";
-  els.languageCode.value = "en-US";
+  els.ttsProvider.value = "openai";
+  updateVoiceHint();
   els.voiceId.value = "";
 
   els.stability.value = 0.5;
@@ -303,7 +287,7 @@ function resetProfileToDefaults() {
 async function loadProfileFromServer() {
   if (!ensureJwtOrWarn()) return;
 
-  const url = "/api/voice/profile";
+  const url = "/api/voice/profile?language_code=" + encodeURIComponent(els.languageCode.value);
 
   try {
     state.loadingProfile = true;
@@ -332,7 +316,6 @@ async function loadProfileFromServer() {
         }`,
         "err"
       );
-      setJwtStatus("err", "JWT accepted by browser but API returned an error.");
       return;
     }
 
@@ -353,10 +336,17 @@ async function loadProfileFromServer() {
       const msg = (body && (body.error || body.message)) || "Unknown error";
       setProfileStatus("err", `Error from API: ${msg}`);
       log(`API error while loading profile: ${msg}`, "err");
-      setJwtStatus("err", "JWT accepted by server but profile load failed.");
       return;
     }
 
+    if (body.profile === null) {
+      resetProfileToDefaults();
+      els.ttsProvider.value = body.defaults?.tts_provider || "openai";
+      updateVoiceHint();
+      if (body.defaults?.voice_id) els.voiceId.placeholder = body.defaults.voice_id + " (default)";
+      setProfileStatus("idle", "No saved voice for this language. Showing defaults.");
+      return;
+    }
     const profile = body.profile || body.data || body;
     applyProfileToUi(profile);
 
@@ -366,7 +356,6 @@ async function loadProfileFromServer() {
     state.lastProfileUpdatedAt = ts;
 
     setProfileStatus("ok", "Profile loaded from tenant.");
-    setJwtStatus("ok", "JWT accepted and tenant profile loaded.");
     log("Profile successfully loaded from tenant.", "ok");
   } catch (err) {
     console.error(err);
@@ -374,7 +363,6 @@ async function loadProfileFromServer() {
       "err",
       "Unexpected error while loading profile. Check console/logs."
     );
-    setJwtStatus("err", "Unexpected error while calling profile API.");
     log(`Unexpected error while loading profile: ${String(err)}`, "err");
   } finally {
     state.loadingProfile = false;
@@ -393,7 +381,6 @@ async function saveProfileToServer() {
     setButtonsDisabled(false);
     setProfileStatus("idle", "Saving voice profile to tenant...");
     log(`POST ${url}`, "dim");
-    log(`Payload: ${JSON.stringify(payload)}`, "dim");
 
     const res = await fetch(url, {
       method: "POST",
@@ -504,7 +491,8 @@ async function generatePreview() {
         "err",
         `Preview failed (${res.status}). See log for details.`
       );
-      if (els.previewCaptionLeft) els.previewCaptionLeft.textContent = "Preview failed.";
+      if (els.previewCaptionLeft) els.previewCaptionLeft.textContent = res.status === 409
+        ? "This provider is not enabled for previews on this server." : "Preview failed.";
       log(
         `Error generating preview [${res.status}]: ${
           textBody.slice(0, 400) || "<no body>"
@@ -622,6 +610,15 @@ function wireEvents() {
     // we just keep in DOM; ensureJwtOrWarn() reads it
   });
 
+  els.ttsProvider.addEventListener("change", () => {
+    els.voiceId.value = "";
+    updateVoiceHint();
+  });
+  els.languageCode.addEventListener("change", () => {
+    resetProfileToDefaults();
+    setProfileStatus("idle", "Load this language’s saved profile or choose a new voice.");
+  });
+
   // Sliders
   [
     els.stability,
@@ -672,10 +669,7 @@ function init() {
     "idle",
     "Idle — enter text and click Generate preview."
   );
-  setJwtStatus(
-    "warn",
-    "JWT not validated yet. Paste a token and load the profile."
-  );
+  updateVoiceHint();
   log("Voice Studio dashboard loaded.", "info");
   wireEvents();
 }

@@ -2,9 +2,10 @@ const console = require("./src/voice/voiceLogger").operationalConsole;
 // ===============================================
 // tts.js — Alphine AI Text-to-Speech Handler
 // Story 9.3 / 9.5 / 10.3 Integration + Global 113-language layer
-// Temporary provider swap: OpenAI default, ElevenLabs optional fallback
+// ACA uses OpenAI by default. Never retry text with another processor.
 // ===============================================
 const axios = require("axios");
+const { streamAudio } = require("./src/voice/phoneAudio");
 const path = require("path");
 const OpenAI = require("openai");
 
@@ -83,12 +84,11 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-const DEFAULT_TTS_PROVIDER = String(process.env.TTS_PROVIDER || "openai")
-  .trim()
-  .toLowerCase();
+const { voiceDefaults, speechProvider, normalizeOpenAiVoice, defaultSpeechVoice } = require("./src/voice/voiceDefaults");
+const DEFAULT_TTS_PROVIDER = speechProvider(process.env);
 
 // ------------------------------------------------------
-// ElevenLabs voice mapping (kept for later switch-back)
+// ElevenLabs voice mapping for explicitly configured deployments
 // ------------------------------------------------------
 const voiceMap = {
   "en-US": "21m00Tcm4TlvDq8ikWAM",
@@ -107,7 +107,8 @@ function resolveVoiceId(langCode, voiceProfile, explicitVoiceId) {
     return explicitVoiceId.trim();
   }
 
-  if (voiceProfile && typeof voiceProfile.voice_id === "string") {
+  if (voiceProfile && voiceProfile.tts_provider !== voiceDefaults.provider &&
+      typeof voiceProfile.voice_id === "string") {
     const trimmed = voiceProfile.voice_id.trim();
     if (trimmed) return trimmed;
   }
@@ -134,38 +135,6 @@ function resolveVoiceId(langCode, voiceProfile, explicitVoiceId) {
 // ------------------------------------------------------
 // OpenAI voice mapping
 // ------------------------------------------------------
-const openAiVoiceMap = {
-  "en-US": process.env.OPENAI_TTS_VOICE_EN_US || process.env.OPENAI_TTS_VOICE || "marin",
-  "en-IN": process.env.OPENAI_TTS_VOICE_EN_IN || process.env.OPENAI_TTS_VOICE || "marin",
-  "ta-IN": process.env.OPENAI_TTS_VOICE_TA_IN || process.env.OPENAI_TTS_VOICE || "marin",
-  "fr-FR": process.env.OPENAI_TTS_VOICE_FR_FR || process.env.OPENAI_TTS_VOICE || "marin",
-  "fr-CA": process.env.OPENAI_TTS_VOICE_FR_CA || process.env.OPENAI_TTS_VOICE || "marin",
-  "es-ES": process.env.OPENAI_TTS_VOICE_ES_ES || process.env.OPENAI_TTS_VOICE || "marin",
-  "hi-IN": process.env.OPENAI_TTS_VOICE_HI_IN || process.env.OPENAI_TTS_VOICE || "marin",
-};
-
-const SUPPORTED_OPENAI_VOICES = new Set([
-  "alloy",
-  "echo",
-  "fable",
-  "onyx",
-  "nova",
-  "shimmer",
-  "coral",
-  "verse",
-  "ballad",
-  "ash",
-  "sage",
-  "marin",
-  "cedar",
-]);
-
-function normalizeOpenAiVoice(value) {
-  const trimmed = String(value || "").trim().toLowerCase();
-  if (!trimmed) return null;
-  return SUPPORTED_OPENAI_VOICES.has(trimmed) ? trimmed : null;
-}
-
 function resolveOpenAiVoice(langCode, voiceProfile, explicitVoiceId) {
   const explicitOpenAiVoice = normalizeOpenAiVoice(explicitVoiceId);
   if (explicitOpenAiVoice) {
@@ -173,20 +142,14 @@ function resolveOpenAiVoice(langCode, voiceProfile, explicitVoiceId) {
   }
 
   const profileOpenAiVoice = normalizeOpenAiVoice(
-    voiceProfile && (voiceProfile.openai_voice || voiceProfile.openai_voice_id)
+    voiceProfile && (voiceProfile.openai_voice || voiceProfile.openai_voice_id ||
+      (voiceProfile.tts_provider === voiceDefaults.provider ? voiceProfile.voice_id : null))
   );
   if (profileOpenAiVoice) {
     return profileOpenAiVoice;
   }
 
-  const mappedOpenAiVoice = normalizeOpenAiVoice(
-    langCode && openAiVoiceMap[langCode]
-  );
-  if (mappedOpenAiVoice) {
-    return mappedOpenAiVoice;
-  }
-
-  return normalizeOpenAiVoice(process.env.OPENAI_TTS_VOICE) || "marin";
+  return defaultSpeechVoice(process.env, langCode);
 }
 function safePreview(value, max = 80) {
   const str = typeof value === "string" ? value : String(value ?? "");
@@ -335,12 +298,18 @@ async function buildVoiceContext(text, langCode, options = {}) {
 
   let voiceProfile = null;
   try {
-    voiceProfile = await getTenantVoiceProfile(tenantId, langCode);
+    voiceProfile = await getTenantVoiceProfile(tenantId, langCode, options.routingContext);
   } catch (profileErr) {
     console.warn(
       "⚠️ [tts] Failed to load tenant voice profile, using defaults:",
       profileErr.message
     );
+  }
+
+  // Blank input in an explicit preview means use the product/locale
+  // default, even when a different saved voice is still in the cache.
+  if (options.previewDefault && voiceProfile) {
+    voiceProfile = {...voiceProfile, voice_id:null, openai_voice:null, openai_voice_id:null};
   }
 
   if (voiceProfile) {
@@ -413,7 +382,7 @@ async function synthesizeWithOpenAI(text, langCode = "en-US", options = {}) {
   }
 
   const ctx = await buildVoiceContext(text, langCode, options);
-  const model = String(process.env.OPENAI_TTS_MODEL || "gpt-4o-mini-tts").trim();
+  const model = String(process.env.OPENAI_TTS_MODEL || voiceDefaults.speechModel).trim();
   const voice = resolveOpenAiVoice(langCode, ctx.voiceProfile, ctx.explicitVoiceId);
 
   console.log("🎙 [tts:openai] Voice resolution detail:", {
@@ -451,18 +420,26 @@ async function synthesizeWithOpenAI(text, langCode = "en-US", options = {}) {
   });
 
   try {
+    const live = requestedFormat === "pcm" && typeof options.onAudio === "function";
     const response = await openai.audio.speech.create(
       {
         model,
         voice,
         input: ctx.processedText,
         response_format: requestedFormat,
+        ...(live && model === "gpt-4o-mini-tts" ? {
+          instructions: "Speak to one person on a phone call. Use a warm, relaxed conversational voice, natural contractions and brief pauses. Say only the supplied words."
+        } : {}),
       },
       {
         timeout: 15000,
+        ...(live ? { signal: options.signal, maxRetries: 0 } : {}),
       }
     );
 
+    if (live && response.body?.[Symbol.asyncIterator]) {
+      return await streamAudio(response.body, pcm24kToMulaw8k, options.onAudio, options.signal);
+    }
     const arrayBuffer = await response.arrayBuffer();
     const rawAudio = Buffer.from(arrayBuffer);
 
@@ -501,6 +478,7 @@ async function synthesizeWithOpenAI(text, langCode = "en-US", options = {}) {
 
     return finalBuffer;
   } catch (err) {
+    if (options.signal?.aborted) throw err;
     const failure = ttsFailure("openai", err);
     console.error("TTS_PROVIDER_FAILURE", { statusCode: failure.statusCode, elapsedMs: Date.now() - startedAt });
     throw failure;
@@ -555,7 +533,8 @@ async function synthesizeWithElevenLabs(text, langCode = "en-US", options = {}) 
     }
   }
 
-  const url = `https://api.elevenlabs.io/v1/text-to-speech/${selectedVoiceId}?output_format=${ctx.outputFormat}`;
+  const live = ctx.outputFormat === "ulaw_8000" && typeof options.onAudio === "function";
+  const url = `https://api.elevenlabs.io/v1/text-to-speech/${selectedVoiceId}${live ? "/stream" : ""}?output_format=${ctx.outputFormat}`;
   console.log("📤 [tts:elevenlabs] API Request:", {
     url,
     model_id: "eleven_multilingual_v2",
@@ -580,10 +559,12 @@ async function synthesizeWithElevenLabs(text, langCode = "en-US", options = {}) 
           Accept: ctx.acceptMime,
           "Content-Type": "application/json",
         },
-        responseType: "arraybuffer",
+        responseType: live ? "stream" : "arraybuffer",
+        ...(live ? { signal: options.signal, timeout: 15000 } : {}),
       }
     );
 
+    if (live) return await streamAudio(response.data, null, options.onAudio, options.signal);
     console.log("✅ [tts:elevenlabs] synthesis complete", {
       bytes: response.data ? response.data.length : 0,
       voiceId: selectedVoiceId,
@@ -601,6 +582,7 @@ async function synthesizeWithElevenLabs(text, langCode = "en-US", options = {}) 
 
     return finalBuffer;
   } catch (err) {
+    if (options.signal?.aborted) throw err;
     const failure = ttsFailure("elevenlabs", err);
     console.error("TTS_PROVIDER_FAILURE", { statusCode: failure.statusCode });
     throw failure;
@@ -620,7 +602,7 @@ async function synthesizeSpeech(text, langCode = "en-US", options = {}) {
     optionKeys: Object.keys(options || {}),
   });
 
-  const provider = String(options.provider || DEFAULT_TTS_PROVIDER || "openai")
+  const provider = String(options.provider || DEFAULT_TTS_PROVIDER)
     .trim()
     .toLowerCase();
 

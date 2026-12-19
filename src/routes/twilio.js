@@ -12,6 +12,9 @@ const twilio = require("twilio");
 const WebSocket = require("ws");
 const { retrieveAnswer } = require("../../retriever");
 const { synthesizeSpeech } = require("../../tts");
+const { informationLine } = require("../voice/realtimeLine");
+const { pilotEnabled, createPilot } = require("../voice/realtimePilot");
+const { deliveryScope } = require("../voice/phoneAudio");
 const { createStreamingTranscriber } = require("../brain/utils/sttGoogle");
 
 
@@ -39,7 +42,7 @@ const {
 
 const { getSession } = require("../voice/voiceSessionStore");
 const { getRouting } = require("../voice/twilioRouting");
-const { sanitizeMetadata } = require("../voice/voiceLogger");
+const { sanitizeMetadata, logEvent } = require("../voice/voiceLogger");
 const { acquireStream, MAX_MESSAGE_BYTES } = require("../voice/streamSecurity");
 
 console.log("🧩 [twilio->tts] resolved module:", require.resolve("../../tts"));
@@ -687,6 +690,33 @@ if (branch === "ack") {
 
   const owner = claimSpeech(activeCallSid);
   if (!owner) return false;
+  const pilot = !!ws.__routingMeta?.routingContext?.requestBusiness;
+  const scope = pilot ? deliveryScope() : null;
+  if (scope) owner.abort = scope.abort;
+  const current = () => isSpeechCurrent(activeCallSid, owner) && ws.readyState === WebSocket.OPEN;
+  const started = Date.now();
+  const speechEnd = ws.__lastSpeechEndAt;
+  let sent = 0;
+  async function onAudio(frame) {
+    if (!current() || scope.signal.aborted) throw new Error("SPEECH_CANCELLED");
+    if (!sent) {
+      if (!handleSpeak(activeCallSid, owner)) throw new Error("SPEECH_CANCELLED");
+      beginPlaybackLock(ws, activeCallSid, activeStreamSid, frame, branch);
+      // New caller speech must not be merged into the turn already playing.
+      ws.__streamingFinal = "";
+      ws.__streamingInterim = "";
+    }
+    await sendTwilioFrame(ws, { event:"media", streamSid:activeStreamSid,
+      media:{payload:frame.toString("base64")} });
+    if (!current()) throw new Error("SPEECH_CANCELLED");
+    if (!sent) {
+      logEvent(null, "VOICE_FIRST_MEDIA", {branch, elapsedMs:Date.now()-started});
+      if (branch === "main" && speechEnd && speechEnd <= started) {
+        logEvent(null, "VOICE_END_TO_MEDIA", {elapsedMs:Date.now()-speechEnd});
+      }
+    }
+    sent += frame.length;
+  }
   let ttsBuffer = null;
   try {
     console.log("🗣️ [twilio] about to call synthesizeSpeech", {
@@ -701,7 +731,9 @@ if (branch === "ack") {
       branch,
     });
 
-    ttsBuffer = await synthesizeSpeech(shapedReply, tenantLangCode, {
+    const synthesis = synthesizeSpeech(shapedReply, tenantLangCode, {
+      routingContext: ws.__routingMeta.routingContext,
+      ...(scope ? { onAudio, signal:scope.signal } : {}),
       tenantId,
       regionCode,
       tonePreset: "friendly",
@@ -710,6 +742,18 @@ if (branch === "ack") {
       acceptMime: "audio/mpeg",
     });
 
+    ttsBuffer = await (scope ? scope.waitFor(synthesis) : synthesis);
+    if (sent) {
+      if (!current()) return false;
+      if (scope.signal.aborted || sent !== ttsBuffer?.streamedBytes) throw new Error("INCOMPLETE_DELIVERY");
+      const playback = ensurePlaybackState(ws);
+      ws.__playbackSequence = (ws.__playbackSequence || 0) + 1;
+      const name = `aca_tts_${Date.now()}_${ws.__playbackSequence}`;
+      playback.currentMark = name;
+      await sendTwilioFrame(ws, {event:"mark", streamSid:activeStreamSid, mark:{name}});
+      logEvent(null, "VOICE_STREAM_SENT", {branch, bytes:sent, elapsedMs:Date.now()-started});
+      return current();
+    }
     console.log("📥 [twilio] synthesizeSpeech returned", {
       callSid: activeCallSid,
       streamSid: activeStreamSid,
@@ -718,12 +762,22 @@ if (branch === "ack") {
       branch,
     });
   } catch (ttsErr) {
+    if (!current()) return false;
+    if (scope) {
+      scope.abort();
+      if (sent || ensurePlaybackState(ws).active) endPlaybackLock(ws, activeCallSid, activeStreamSid, "delivery_failed");
+      logEvent(null, "VOICE_DELIVERY_FAILED", {branch, bytes:sent});
+      handleSpeechFailed(activeCallSid, owner);
+      return false;
+    }
     console.error("❌  TTS synthesis failed:", ttsErr.message);
     pushTwilioDebug("tts_error", {
       callSid: activeCallSid,
       error: ttsErr.message,
       branch,
     });
+  } finally {
+    scope?.finish();
   }
 
   if (ttsBuffer && activeStreamSid && ws.readyState === WebSocket.OPEN && getSession(activeCallSid)) {
@@ -788,6 +842,7 @@ async function handleTwilioStream(ws, req) {
   let startSeen = false;
   let connectedSeen = false;
   let routingReady = false;
+  let realtime = null;
   let inputVersion = 0;
   let pendingVersion = 0;
   const pendingMedia = [];
@@ -1198,7 +1253,9 @@ async function dispatchPendingVoiceTurn() {
   let finalVoiceText = normalizeIncomingVoiceText(ws.__pendingVoiceTranscript);
  const session = getCurrentSession();
 
-const isInformation = !!informationTurn(finalVoiceText, session?.routingContext?.languageCode);
+// Request-only pilots must never enter legacy phone capture or booking prompts.
+const isInformation = !!session?.routingContext?.requestBusiness ||
+  !!informationTurn(finalVoiceText, session?.routingContext?.languageCode);
 if (
   session && !isInformation &&
   (session.workflowStatus === "ready_for_confirmation" ||
@@ -1535,11 +1592,23 @@ if (!safeReply) {
           pendingMedia.push(msg); return;
         }
       }
+      if (data.event === "dtmf" && startSeen && !routingReady) {
+        if (pendingMedia.length >= 128 || pendingMediaBytes + Buffer.byteLength(msg) > 64 * 1024) {
+          guard.fail(1009, "Initialization buffer full"); return;
+        }
+        pendingMediaBytes += Buffer.byteLength(msg);
+        pendingMedia.push(msg); return;
+      }
       if (data.event === "stop" && startSeen && !routingReady) { guard.fail(1000, "Stream stopped"); return; }
       console.log("📥 [twilio] WS event:", data?.event || "(unknown)");
 
       if (data.event !== "start" && data.event !== "connected" && !routingReady) {
         guard.fail(1008, "Routing required");
+        return;
+      }
+      if (realtime && ["dtmf","media","mark"].includes(data.event)) {
+        if (data.streamSid !== activeStreamSid) { guard.fail(); return; }
+        realtime.accept(data);
         return;
       }
       if (data.event === "dtmf") {
@@ -1602,6 +1671,16 @@ if (!safeReply) {
           streamSid: activeStreamSid,
           source: "twilio",
         });
+        // Only an authenticated, time-limited request pilot may select this
+        // transport. Never run the regular STT/TTS pipeline in parallel.
+        if (informationLine(routing) || pilotEnabled(routing)) {
+          if (!guard.admit()) return;
+          realtime = createPilot({route:routing, streamSid:activeStreamSid, phone:ws, finish:guard.fail});
+          routingReady = true;
+          for (const buffered of pendingMedia.splice(0)) await onMessage(buffered);
+          pendingMediaBytes = 0;
+          return;
+        }
         // Admission stays pending until voice initialization is complete.
 
         if (
@@ -1642,7 +1721,7 @@ if (!safeReply) {
 
         try {
           if (getTenantVoiceProfile) {
-            const profile = await getTenantVoiceProfile(tenantId, tenantLangCode);
+            const profile = await getTenantVoiceProfile(tenantId, tenantLangCode, routing);
             if (profile && profile.lang_code) {
               tenantLangCode = profile.lang_code;
               console.log("🌍 [twilio] Using tenant voice language:", {
@@ -1770,13 +1849,21 @@ ws.__sttStream = createStreamingTranscriber({
         error: err?.message || String(err),
       });
     }
-  }, isOpenTextSlot ? 220 : 90);
+  }, isOpenTextSlot ? 220 : (getCurrentSession()?.routingContext?.requestBusiness &&
+      informationTurn(cleaned, locale) ? 25 : 90));
 },
 
   onSpeechStart: () => {
     if (!streamActive || !routingReady || guard.closed) return;
-    inputVersion += 1;
-    handleSpeechInterrupted(activeCallSid);
+    // A voice-activity edge alone (for example a click while the greeting
+    // loads) is not a transcript. Interim/final speech still cancels it.
+    if (getCurrentSession()?.routingContext?.requestBusiness) {
+      ws.__lastSpeechEndAt = 0;
+    }
+    if (!getCurrentSession()?.routingContext?.requestBusiness || isPlaybackLocked(ws)) {
+      inputVersion += 1;
+      handleSpeechInterrupted(activeCallSid);
+    }
     console.log("[stt][speech_start]", {
   callSid: activeCallSid,
 });
@@ -1883,6 +1970,7 @@ const audioCheckFast = analyzeMulawAudio(payloadBuffer);
 // if real speech detected → INTERRUPT immediately
 if (
   userTalkingWhileAssistant &&
+  (!session?.routingContext?.requestBusiness || audioCheckFast.voicedSamples >= VOICE_MIN_VOICED_SAMPLES) &&
   (audioCheckFast.rms > Math.max(VOICE_MIN_AUDIO_RMS, 260) ||
    audioCheckFast.peak > Math.max(VOICE_MIN_AUDIO_PEAK, 1400))
 ) {
@@ -1991,6 +2079,13 @@ return;
   function cleanup() {
     if (cleaned) return;
     cleaned = true;
+    realtime?.close();
+    const inboundRoute=ws.__routingMeta?.routingContext;
+    if (inboundRoute?.schema?.realtime_line) {
+      // A dropped connection is bounded by the database lease even if
+      // this worker stops before it can release its own slot.
+      getRouting().release(inboundRoute).catch(()=>console.warn("Line release deferred"));
+    }
     inputVersion += 1;
     cancelSpeech(activeCallSid);
     routingReady = false;
