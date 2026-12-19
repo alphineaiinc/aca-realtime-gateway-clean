@@ -249,3 +249,33 @@ test("wrap timers never start a provider before consent or after teardown",async
   const active=await inCall(t);active.close();fire(active,38000);fire(active,42000);
   assert.equal(active.model.sent.filter(e=>e.type==="response.create").length,1);
 });
+
+test("pilot retains the smaller cap and marks playback only after both completion and final acknowledgment",async t=>{
+  const records=capture(t),r=await inCall(t);
+  assert.equal(r.model.sent[0].session.max_output_tokens,180);
+  const played=()=>records.filter(l=>l.args[0]?.event==="RT_REPLY_PLAYED").length;
+  assert.equal(played(),1);
+  startReply(r,"x");r.model.delta("x");r.accept(r.phone.sent.at(-1));
+  assert.equal(played(),1);
+  finishReply(r,"x");r.accept(r.phone.sent.at(-1));
+  assert.equal(played(),2);
+});
+test("incomplete audio is never reported as a completed reply, retried or logged with content",async t=>{
+  const records=capture(t),r=await inCall(t);
+  for(const reason of ["max_output_tokens","content_filter","private-data"]){
+    records.length=0;
+    const id="reply-"+reason;
+    startReply(r,id);r.model.delta(id,54400);
+    r.model.deliver("response.done",{response:{id,status:"incomplete",status_details:{reason},output:["private-data"]}});
+    r.accept(r.phone.sent.at(-1));
+    const events=records.map(l=>l.args[0]?.event);
+    assert.ok(events.includes(reason==="max_output_tokens"?"RT_TOKEN_LIMIT":"RT_INCOMPLETE"));
+    assert.ok(!events.includes("RT_REPLY_SENT")&&!events.includes("RT_REPLY_PLAYED"));
+    assert.doesNotMatch(JSON.stringify(records),/private-data/);
+    assert.equal(r.model.sent.filter(e=>e.type==="response.create").length,1);
+    assert.equal(r.ends.length,0);
+  }
+  startReply(r,"retry-by-caller");r.model.delta("retry-by-caller");finishReply(r,"retry-by-caller");
+  r.accept(r.phone.sent.at(-1));
+  assert.ok(records.some(l=>l.args[0]?.event==="RT_REPLY_PLAYED"));
+});

@@ -65,7 +65,7 @@ function simulate(t,route) {
   const deliver=(type,message={})=>socket.emit("message",JSON.stringify({type,...message}));
   deliver("session.created");const session=sent[0].session;
   deliver("session.updated",{session});
-  return {session,sent,ends,timers,deliver};
+  return {session,sent,ends,timers,deliver,accept:stream.accept};
 }
 
 test("public line with database-backed admission and simulated OpenAI",async t=>{
@@ -121,6 +121,32 @@ test("public line with database-backed admission and simulated OpenAI",async t=>
     assert.equal(session.audio.output.voice,"marin");
     assert.match(sent[1].response.instructions,/Bella, your AI receptionist.*How can I help you today/);
     assert.doesNotMatch(sent[1].response.instructions,/dental|demo|hotel/);
+  });
+  await t.test("a resort question gets room for a full answer beyond the old 6.8 second cutoff",sub=>{
+    const logs=require("./helpers/isolated.cjs").capture(sub);
+    const {session,sent,ends,deliver,accept}=simulate(sub,ctx);
+    assert.equal(session.max_output_tokens,768);
+    assert.match(session.instructions,/resort/i);
+    assert.match(session.instructions,/complete thought/i);
+    const speak=(id,bytes)=>{
+      deliver("response.created",{response:{id}});
+      for(let n=0;n<bytes;n+=8000)deliver("response.output_audio.delta",{
+        response_id:id,item_id:id+"-item",content_index:0,
+        delta:Buffer.alloc(Math.min(8000,bytes-n),42).toString("base64")});
+      deliver("response.done",{response:{id,status:"completed"}});
+      accept(sent.at(-1));
+    };
+    speak("hello",40000);
+    const start=sent.length;
+    deliver("input_audio_buffer.speech_started");
+    deliver("input_audio_buffer.speech_stopped");
+    speak("resort",102400);
+    const media=sent.slice(start).filter(e=>e.event==="media");
+    assert.equal(media.reduce((n,e)=>n+Buffer.from(e.media.payload,"base64").length,0),102400);
+    assert.equal(sent.some(e=>e.event==="clear"),false);
+    assert.equal(sent.filter(e=>e.type==="response.create").length,1);
+    assert.equal(logs.filter(l=>l.args[0]?.event==="RT_REPLY_PLAYED").length,2);
+    assert.deepEqual(ends,[]);
   });
   await t.test("100-call boundary, no reopening from replay, Toronto month reset",async()=>{
     await routing.release(ctx);
