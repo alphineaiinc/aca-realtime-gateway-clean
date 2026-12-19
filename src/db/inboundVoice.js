@@ -47,7 +47,9 @@ async function checkBinding(retry=true) {
         CASE WHEN to_regclass('public.aca_realtime_admission') IS NULL THEN false
              ELSE has_table_privilege(to_regclass('public.aca_realtime_admission'),'SELECT')
               AND has_table_privilege(to_regclass('public.aca_realtime_admission'),'UPDATE')
-        END AS line_ready
+        END AS line_ready,
+        has_table_privilege(to_regclass('public.aca_realtime_businesses'),'SELECT')
+          AND has_table_privilege(to_regclass('public.aca_realtime_markets'),'SELECT') AS shared_ready
       FROM unnest(ARRAY[
         'public.tenant_phone_numbers', 'public.master_tenants',
         'public.tenant_workflow_configs', 'public.voice_workflow_definitions',
@@ -57,6 +59,7 @@ async function checkBinding(retry=true) {
     if (result.rows[0]?.ready !== true) throw new Error();
     console.info({ event: "INBOUND_VOICE_SCHEMA_READY" });
     if (result.rows[0].line_ready) console.info({ event: "REALTIME_ADMISSION_READY" });
+    if (result.rows[0].shared_ready) console.info({ event: "SHARED_RECEPTION_READY" });
   } catch {
     // One bounded retry for a suspended database waking up during startup.
     if (retry) {

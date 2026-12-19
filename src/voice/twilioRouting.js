@@ -115,7 +115,10 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
       if (hash(token) !== grants.rows[0].token_hash) throw new Error("INVALID_GRANT");
     } catch { return unavailable(res); }
     const response = new twilio.twiml.VoiceResponse();
-    if (realtime) response.say(permanent ? INFO_NOTICE : NOTICE);
+    if (permanent && context.reception) {
+      const {notice,noticeLanguage}=context.reception;
+      response.say({language:noticeLanguage},notice);
+    } else if (realtime) response.say(permanent ? INFO_NOTICE : NOTICE);
     const stream = response.connect().stream({ url: config.stream, name: "aca-live-stream",
       statusCallback: config.streamStatus,
       statusCallbackMethod: "POST" });

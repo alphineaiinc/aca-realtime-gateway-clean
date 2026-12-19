@@ -4,6 +4,7 @@ const {isValidatedRoutingContext} = require("./tenantResolver");
 const {logEvent} = require("./voiceLogger");
 const {voiceDefaults} = require("./voiceDefaults");
 const {informationLine, remainingMs, voiceFor} = require("./realtimeLine");
+const {businessInstructions,opening}=require("./businessReception");
 const MODEL = voiceDefaults.realtimeModel;
 const URL = "wss://api.openai.com/v1/realtime?model=" + MODEL;
 // Only the owner-verified public information line can offer this demo.
@@ -42,7 +43,7 @@ function pilotEnabled(route, now = Date.now()) {
 
 function configuration(route, permanent) {
   const business=route.requestBusiness;
-  const publicFacts=[
+  const publicFacts=route.reception ? businessInstructions(route) : [
     ...(route.schema.realtime_line?.assistant_name==="Bella" ?
       ["Your assistant name is Bella. This is an assistant name, not a human identity. Speak with your own warm, clear voice."] : []),
     "You are the AI phone assistant for Alphine AI. Speak in warm, conversational Canadian English. Use short sentences, a calm pace and a friendly, confident tone. Vary phrasing. Never imitate a real person.",
@@ -175,7 +176,9 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
     // turn. A late automatic response must never be treated as the goodbye.
     toModel("response.create",{response:{
       conversation:"none",input:[],metadata:{phase:"closing"},
-      instructions:permanent
+      instructions:route.reception
+        ? "In "+route.languageCode+", briefly thank the caller and say goodbye. Do not add anything else."
+        : permanent
         ? "Say only these words in warm Canadian English: Thanks for calling Alphine AI. Goodbye!"
         : "Say only these words in warm Canadian English: That’s the end of our test. Thanks for calling. Goodbye!"
     }});
@@ -236,7 +239,7 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
         awaitingReply=true;
         lastTurn=Date.now();
         toModel("response.create",{response:{instructions:
-          "Greet the caller exactly once with these words only: Thanks for calling "+route.requestBusiness+
+          route.reception ? opening(route) : "Greet the caller exactly once with these words only: Thanks for calling "+route.requestBusiness+
           (permanent && route.schema.realtime_line.assistant_name==="Bella" ? ". I’m Bella, your AI receptionist. How can I help you today?" : ". How can I help?")}});
         for(const audio of pending) toModel("input_audio_buffer.append",{audio});
         pending.length=0;

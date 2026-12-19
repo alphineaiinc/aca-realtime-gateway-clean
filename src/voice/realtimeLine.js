@@ -1,5 +1,6 @@
 "use strict";
 const {isValidatedRoutingContext}=require("./tenantResolver");
+const {VERSION,sharedSchema}=require("./businessReception");
 const {voiceDefaults}=require("./voiceDefaults");
 
 // A public information line must never use the test prompt or an unrelated
@@ -13,6 +14,12 @@ function voiceFor(route) {
 }
 function informationLine(route) {
   const line=route?.schema?.realtime_line;
+  if (route?.clusterId==="request_only" && route.workflowVersion===VERSION) {
+    if (!isValidatedRoutingContext(route) || !sharedSchema(route.schema) ||
+        !route.requestBusiness || !route.reception) throw Error("UNVERIFIED_INFORMATION_LINE");
+    voiceFor(route);
+    return true;
+  }
   const reserved=route?.clusterId==="request_only" && route.workflowVersion===2;
   if (!reserved && line===undefined) return false;
   if (!isValidatedRoutingContext(route) || !reserved || !line || route.schema.realtime_pilot!==undefined ||

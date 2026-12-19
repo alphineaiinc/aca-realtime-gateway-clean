@@ -7,7 +7,7 @@ const {join}=require('node:path');
 const express=require('express');
 const {PGlite}=require('@electric-sql/pglite');
 const {isolated}=require('./helpers/isolated.cjs');
-const {prepareRequestPilot}=require('../scripts/prepare-request-pilot.cjs');
+const {prepareSupervisedPilot}=require('../scripts/prepare-request-pilot.cjs');
 const {createTenantResolver}=require('../src/voice/tenantResolver');
 
 test('legacy identity paths cannot read accounts, provision, or mint credentials',async t=>{
@@ -52,20 +52,20 @@ test('operator preparation preserves the original tenant, issues no login and st
   const resolve=createTenantResolver({query});
   const status=()=>resolve({calledNumber:args.phone});
   await query("INSERT INTO aca_pending_voice_enrollments VALUES('Example','owner@example.test',$1,now())",[args.phone]);
-  await assert.rejects(prepareRequestPilot(db,args));
+  await assert.rejects(prepareSupervisedPilot(db,args));
   await query('INSERT INTO aca_voice_owner_confirmations SELECT phone_number,business_name,owner_email,now(),$1,NULL FROM aca_pending_voice_enrollments',[args.receipt]);
-  await assert.rejects(prepareRequestPilot(db,{...args,receipt:'b'.repeat(64)}));
+  await assert.rejects(prepareSupervisedPilot(db,{...args,receipt:'b'.repeat(64)}));
   await db.exec("INSERT INTO businesses(id,name) VALUES(2,'Do not change')");
-  await assert.rejects(prepareRequestPilot(db,args));
+  await assert.rejects(prepareSupervisedPilot(db,args));
   assert.equal((await query('SELECT count(*)::int n FROM master_tenants')).rows[0].n,1);
   assert.equal((await query('SELECT name FROM businesses WHERE id=2')).rows[0].name,'Do not change');
   assert.equal((await status()).reason,'UNKNOWN_NUMBER');
-  const prepared=await prepareRequestPilot(db,args);
+  const prepared=await prepareSupervisedPilot(db,args);
   assert.equal(prepared.active,false);
   assert.equal((await status()).reason,'INACTIVE_NUMBER');
   const row=(await query('SELECT t.api_key,t.jwt_secret,b.name FROM master_tenants t JOIN businesses b USING(id) WHERE t.id=$1',[prepared.tenantId])).rows[0];
   assert.deepEqual(row,{api_key:null,jwt_secret:null,name:'Example'});
-  await assert.rejects(prepareRequestPilot(db,args));
+  await assert.rejects(prepareSupervisedPilot(db,args));
   // Test data only. No activation path is exported by the operator library.
   await db.exec("UPDATE tenant_phone_numbers SET is_active=true");
   assert.equal((await status()).reason,'INACTIVE_WORKFLOW');
