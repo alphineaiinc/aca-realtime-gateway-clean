@@ -17,7 +17,7 @@ const env={TWILIO_ACCOUNT_SID:accountSid,TWILIO_AUTH_TOKEN:"fixture",
 const schema={cluster_id:"request_only",version:2,slot_definitions:{request:{type:"string"}},
   intents:[{intent:"request",required_slots:["request"],optional_slots:[],confirmation_slots:["request"]}],
   intake_profile:{required:["request"],optional:[],slotQuestions:{request:"How can I help?"}},
-  realtime_line:{kind:"alphine_public_info",assistant_name:"Bella",tenant_id:41,number:phone}};
+  realtime_line:{kind:"alphine_public_info",assistant_name:"Bella",demo:"industry_preview_v1",tenant_id:41,number:phone}};
 async function setup(t) {
   const db=new PGlite();t.after(()=>db.close());
   await db.exec("CREATE TABLE master_tenants(id integer PRIMARY KEY,email text,preferred_lang text,region text); CREATE TABLE businesses(id integer PRIMARY KEY,name text)");
@@ -101,12 +101,26 @@ test("public line with database-backed admission and simulated OpenAI",async t=>
     assert.match(session.instructions,/under development/);
     assert.match(session.instructions,/alphineai.com\/contact/);
     assert.doesNotMatch(session.instructions,/practice call|AI voice test/);
-    assert.match(sent[1].response.instructions,/Alphine AI.*Bella, your AI assistant/);
+    assert.match(sent[1].response.instructions,/Alphine AI.*Bella, your AI receptionist/);
     assert.ok(timers[0].ms>155000 && timers[0].ms<=176000);
     timers[1].fn();timers[2].fn();
     assert.match(sent.at(-1).response.instructions,/Thanks for calling Alphine AI/);
     assert.doesNotMatch(sent.at(-1).response.instructions,/test/);
     timers[0].fn();assert.deepEqual(ends,[1000]);
+  });
+  await t.test("industry preview is scoped to Bella’s verified information session",()=>{
+    const {session,sent}=simulate(t,ctx);
+    assert.match(session.instructions,/Offer the demo once/);
+    assert.match(session.instructions,/Reuse the business type/);
+    assert.match(session.instructions,/fictional details/);
+    assert.match(session.instructions,/dental office.*repair shop.*hotel/i);
+    assert.match(session.instructions,/nothing was submitted/);
+    assert.match(session.instructions,/Never collect personal, health, financial or contact details/);
+    assert.match(session.instructions,/Leave immediately on request/);
+    assert.equal(session.tool_choice,"none");
+    assert.equal(session.audio.output.voice,"marin");
+    assert.match(sent[1].response.instructions,/Bella, your AI receptionist.*How can I help you today/);
+    assert.doesNotMatch(sent[1].response.instructions,/dental|demo|hotel/);
   });
   await t.test("100-call boundary, no reopening from replay, Toronto month reset",async()=>{
     await routing.release(ctx);
@@ -142,18 +156,19 @@ test("public line with database-backed admission and simulated OpenAI",async t=>
     assert.equal(await routing.consumeStart(newer.start),null);
   });
   await t.test("an unnamed assistant still gets native Marin with no synthetic persona",async()=>{
-    const noName={...schema,realtime_line:{...schema.realtime_line,assistant_name:undefined}};
+    const noName={...schema,realtime_line:{...schema.realtime_line,assistant_name:undefined,demo:undefined}};
     await query("UPDATE voice_workflow_definitions SET schema_json=$1",[JSON.stringify(noName)]);
     await db.exec("UPDATE aca_realtime_admission SET enabled=true, active_until=NULL,active_call=NULL");
     const unnamed=await routing.consumeStart((await post(13)).start);
     const {session,sent}=simulate(t,unnamed);
     assert.equal(session.audio.output.voice,"marin");
-    assert.doesNotMatch(JSON.stringify(sent),/Bella/);
+    assert.doesNotMatch(JSON.stringify(sent),/Bella|fictional phone demonstration/);
     await routing.release(unnamed);
   });
   await t.test("incorrect tenant, wrong number, missing line marker or pilot overlap fails closed",async()=>{
     for (const changed of [{...schema,realtime_line:{...schema.realtime_line,tenant_id:42}},
         {...schema,realtime_line:{...schema.realtime_line,number:"+14165550111"}},
+        {...schema,realtime_line:{...schema.realtime_line,demo:"unapproved"}},
         {...schema,realtime_line:undefined},{...schema,realtime_pilot:{}}]) {
       await query("UPDATE voice_workflow_definitions SET schema_json=$1",[JSON.stringify(changed)]);
       assert.equal((await post(12)).code,503);

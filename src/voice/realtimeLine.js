@@ -16,7 +16,8 @@ function informationLine(route) {
   const reserved=route?.clusterId==="request_only" && route.workflowVersion===2;
   if (!reserved && line===undefined) return false;
   if (!isValidatedRoutingContext(route) || !reserved || !line || route.schema.realtime_pilot!==undefined ||
-      line.kind!=="alphine_public_info" || ![undefined,"Bella"].includes(line.assistant_name) || line.tenant_id!==route.tenantId || line.number!==route.calledNumber ||
+      line.kind!=="alphine_public_info" || ![undefined,"industry_preview_v1"].includes(line.demo) ||
+      ![undefined,"Bella"].includes(line.assistant_name) || line.tenant_id!==route.tenantId || line.number!==route.calledNumber ||
       route.requestBusiness!=="Alphine AI" || route.region!=="CA" || route.languageCode!=="en-CA") {
     throw Error("UNVERIFIED_INFORMATION_LINE");
   }
