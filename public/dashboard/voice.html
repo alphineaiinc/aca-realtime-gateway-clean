@@ -656,7 +656,7 @@
         <div class="badge-row">
           <div class="pill-badge">
             <span class="pill-dot"></span>
-            EPIC 9 &middot; Story 9.5 &mdash; Per-Tenant Voice Profile
+            Voice settings by language
           </div>
           <div class="pill-badge-soft">
             <span>Secure by design &mdash; token never leaves browser</span>
@@ -684,7 +684,7 @@
           </div>
           <div class="badge-mini">
             <span class="badge-mini-dot"></span>
-            Live profile
+            Tenant profile
           </div>
         </div>
 
@@ -734,13 +734,14 @@
                 <label for="tts-provider" class="field-label">
                   TTS Provider
                 </label>
-                <span class="field-hint">Currently ElevenLabs in ACA</span>
+                <span class="field-hint">ACA default · OpenAI</span>
               </div>
               <select id="tts-provider" class="select">
+                <option value="openai" selected>OpenAI</option>
                 <option value="elevenlabs">ElevenLabs</option>
               </select>
               <div class="panel-inline">
-                <span>Provider config lives in server-side .env.</span>
+                <span>A provider must be enabled on the server for previews and calls.</span>
               </div>
             </div>
 
@@ -830,8 +831,7 @@
                 </optgroup>
               </select>
               <div class="hint-subtle">
-                ACA will still run language detection &amp; fallback; this is
-                the <strong>preferred</strong> tenant voice locale.
+                Load or save a separate voice profile for each language.
               </div>
             </div>
           </div>
@@ -842,7 +842,7 @@
                 Base voice ID
               </label>
               <span class="field-hint">
-                ElevenLabs Voice ID (or provider-specific reference)
+                Optional voice override
               </span>
             </div>
             <input
@@ -850,12 +850,11 @@
               class="input"
               type="text"
               autocomplete="off"
-              placeholder="e.g. 21m00Tcm4TlvDq8ikWAM"
+              placeholder="Marin (default)"
             />
             <div class="panel-inline">
-              <span>TIP:</span>
-              <span>
-                Use a neutral, human assistant voice tuned for call centers.
+              <span id="voice-hint">
+                Leave blank for the default voice. ACA uses Marin unless a different voice is configured.
               </span>
             </div>
           </div>
@@ -941,8 +940,7 @@
               <span class="toggle-label">Enable speaker boost</span>
             </label>
             <div class="hint-subtle">
-              For call-center style voices, a <strong>stable</strong> profile
-              with mild style and speaker boost usually works best.
+              Available adjustments depend on the selected provider.
             </div>
           </div>
 

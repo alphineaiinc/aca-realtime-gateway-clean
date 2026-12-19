@@ -4,6 +4,7 @@
 // Central helper for fetching per-tenant voice settings.
 // ----------------------------------------------------
 const pool = require("../../db/pool");
+const {speechProvider} = require("../../voice/voiceDefaults");
 
 // Simple in-memory cache to avoid hitting DB on every TTS call.
 // Key: `${tenantId}:${langCode}`
@@ -37,7 +38,7 @@ async function getTenantVoiceProfile(tenantId, langCode = "en-US", routingContex
 
   const result = await source.query(
     `
-      SELECT tenant_id, lang_code, voice_id, tone_preset,
+      SELECT tenant_id, lang_code, tts_provider, voice_id, tone_preset,
              stability, similarity_boost, speaking_rate, region_code
       FROM tenant_voice_profile
       WHERE tenant_id = $1 AND lang_code = $2
@@ -51,6 +52,7 @@ async function getTenantVoiceProfile(tenantId, langCode = "en-US", routingContex
       tenant_id: tenantId,
       lang_code: langCode,
       language_code: langCode,
+      tts_provider: speechProvider(process.env),
       voice_id: null,
       tone_preset: "friendly",
       stability: 0.4,

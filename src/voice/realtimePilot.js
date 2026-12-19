@@ -2,7 +2,8 @@
 const WebSocket = require("ws");
 const {isValidatedRoutingContext} = require("./tenantResolver");
 const {logEvent} = require("./voiceLogger");
-const MODEL = "gpt-realtime-mini";
+const {voiceDefaults} = require("./voiceDefaults");
+const MODEL = voiceDefaults.realtimeModel;
 const URL = "wss://api.openai.com/v1/realtime?model=" + MODEL;
 const NOTICE = "This test ends automatically. OpenAI will process your voice. After this message, press one to agree.";
 
@@ -30,7 +31,7 @@ function configuration(business) {
       input:{format:{type:"audio/pcmu"},turn_detection:{
         type:"semantic_vad",eagerness:"auto",create_response:true,interrupt_response:true
       }},
-      output:{format:{type:"audio/pcmu"},voice:"marin",speed:1}
+      output:{format:{type:"audio/pcmu"},voice:voiceDefaults.voice,speed:1}
     },
     instructions:[
       "You are the automated phone assistant for the verified business named " + JSON.stringify(business) + ". Speak in friendly, natural Canadian English.",
