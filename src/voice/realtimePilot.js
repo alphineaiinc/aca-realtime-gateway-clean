@@ -5,6 +5,7 @@ const {logEvent} = require("./voiceLogger");
 const {voiceDefaults} = require("./voiceDefaults");
 const {informationLine, remainingMs, voiceFor} = require("./realtimeLine");
 const {businessInstructions,opening}=require("./businessReception");
+const {eligible,claimPreview}=require("./demoPreview");
 const MODEL = voiceDefaults.realtimeModel;
 const URL = "wss://api.openai.com/v1/realtime?model=" + MODEL;
 // Only the owner-verified public information line can offer this demo.
@@ -41,9 +42,12 @@ function pilotEnabled(route, now = Date.now()) {
   return true;
 }
 
-function configuration(route, permanent) {
+function configuration(route, permanent, preview) {
   const business=route.requestBusiness;
-  const publicFacts=route.reception ? businessInstructions(route) : [
+  const publicFacts=preview ? [
+    ...businessInstructions(preview),
+    "This is a supervised test of a draft. Never imply a live business is answering. No actions or personal details."
+  ] : route.reception ? businessInstructions(route) : [
     ...(route.schema.realtime_line?.assistant_name==="Bella" ?
       ["Your assistant name is Bella. This is an assistant name, not a human identity. Speak with your own warm, clear voice."] : []),
     "You are the AI phone assistant for Alphine AI. Speak in warm, conversational Canadian English. Use short sentences, a calm pace and a friendly, confident tone. Vary phrasing. Never imitate a real person.",
@@ -90,12 +94,13 @@ function connect() {
 
 // One provider connection per admitted, consenting caller. Only PCMU is
 // relayed. Do not forward Twilio headers, identifiers, DTMF or other metadata.
-function createPilot({route, streamSid, phone, finish, open = connect, schedule = setTimeout}) {
+function createPilot({route, streamSid, phone, finish, open = connect, schedule = setTimeout, previewQuery}) {
   const permanent=informationLine(route);
   if (!permanent && !pilotEnabled(route)) throw new Error("REALTIME_NOT_SELECTED");
   const duration=permanent ? remainingMs(route) : 49000;
   const maxGenerations=permanent ? 36 : 12;
   const byteLimit=permanent ? 1440000 : 400000;
+  let preview, digits=null, claiming=false;
   let provider, closed=false, ready=false, configured=false;
   let lastTurn=0, generation=0, sequence=0, pendingBytes=0, inputBytes=0, outputBytes=0;
   let response=null, speechActive=false, awaitingReply=false;
@@ -118,7 +123,7 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
   }
   function close() {
     if (closed) return;
-    closed=true;
+    closed=true; digits=null; preview=null;
     clearTimeout(watchdog); clearTimeout(lifetime);
     clearTimeout(wrapTimer); clearTimeout(lastTurnTimer);
     pending.length=0; marks.clear(); response=null;
@@ -176,7 +181,7 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
     // turn. A late automatic response must never be treated as the goodbye.
     toModel("response.create",{response:{
       conversation:"none",input:[],metadata:{phase:"closing"},
-      instructions:route.reception
+      instructions:preview || route.reception
         ? "In "+route.languageCode+", briefly thank the caller and say goodbye. Do not add anything else."
         : permanent
         ? "Say only these words in warm Canadian English: Thanks for calling Alphine AI. Goodbye!"
@@ -224,7 +229,7 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
       if (e.type==="error") return end("RT_PROVIDER_ERROR");
       if (e.type==="session.created" && !configured) {
         configured=true;
-        toModel("session.update",{session:configuration(route, permanent)});
+        toModel("session.update",{session:configuration(route, permanent, preview)});
         return;
       }
       if (e.type==="session.updated" && configured && !ready) {
@@ -239,6 +244,7 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
         awaitingReply=true;
         lastTurn=Date.now();
         toModel("response.create",{response:{instructions:
+          preview ? "First say this is a test preview. "+opening(preview) :
           route.reception ? opening(route) : "Greet the caller exactly once with these words only: Thanks for calling "+route.requestBusiness+
           (permanent && route.schema.realtime_line.assistant_name==="Bella" ? ". I’m Bella, your AI receptionist. How can I help you today?" : ". How can I help?")}});
         for(const audio of pending) toModel("input_audio_buffer.append",{audio});
@@ -292,21 +298,50 @@ function createPilot({route, streamSid, phone, finish, open = connect, schedule 
       }
     } catch { end("RT_TRANSPORT_ERROR"); }
   }
-  function accept(event) {
+  function startProvider() {
     if (closed) return;
+    clearTimeout(watchdog);
+    watchdog=timer(6500,()=>end("RT_TIMEOUT"));
+    try {
+      provider=open();
+      provider.on("error",()=>end("RT_PROVIDER_ERROR"));
+      provider.on("close",()=>end("RT_DISCONNECTED"));
+      provider.on("message",receive);
+      logEvent(null,"RT_CONSENT");
+    } catch { end("RT_PROVIDER_ERROR"); }
+  }
+  function accept(event) {
+    if (closed || claiming) return;
     if (!provider) {
       if (event.event!=="dtmf") return; // Discard all pre-consent audio.
-      if (event.dtmf?.digit!=="1" || (!permanent && Date.now()>=route.schema.realtime_pilot.end_ms)) return end("RT_NO_CONSENT",1000);
-      clearTimeout(watchdog);
-      watchdog=timer(6500,()=>end("RT_TIMEOUT"));
-      try {
-        provider=open();
-        provider.on("error",()=>end("RT_PROVIDER_ERROR"));
-        provider.on("close",()=>end("RT_DISCONNECTED"));
-        provider.on("message",receive);
-        logEvent(null,"RT_CONSENT");
-      } catch { end("RT_PROVIDER_ERROR"); }
-      return;
+      const digit=event.dtmf?.digit;
+      if (digits===null && digit==="*" && eligible(route)) {
+        digits="";
+        clearTimeout(watchdog);
+        watchdog=timer(25000,()=>end("RT_NO_CONSENT",1000));
+        return;
+      }
+      if (digits!==null) {
+        if (digits.length<8 && typeof digit==="string" && /^[0-9]$/.test(digit)) {
+          digits+=digit;
+          return;
+        }
+        // The last, separate 1 is always the explicit consent key.
+        if (digits.length!==8 || digit!=="1") return end("RT_NO_CONSENT",1000);
+        claiming=true;
+        claimPreview(route,digits,previewQuery).then(snapshot=>{
+          if (closed) return;
+          if (!snapshot) return end("RT_NO_CONSENT",1000);
+          preview=snapshot;
+          logEvent(null,"RT_PREVIEW");
+          startProvider();
+          claiming=false;
+        }).catch(()=>end("RT_NO_CONSENT",1000));
+        digits=null;
+        return;
+      }
+      if (digit!=="1" || (!permanent && Date.now()>=route.schema.realtime_pilot.end_ms)) return end("RT_NO_CONSENT",1000);
+      return startProvider();
     }
     if (event.event==="mark") {
       const name=event.mark?.name;

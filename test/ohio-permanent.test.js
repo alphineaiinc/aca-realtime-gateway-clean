@@ -202,13 +202,19 @@ test("public line with database-backed admission and simulated OpenAI",async t=>
   });
 });
 
-test("signed public voice webhook through physical loopback sockets with lease release on hangup", {timeout:20000},async t=>{
+for (const preview of [false,true]) test("signed public voice webhook through physical loopback sockets with lease release on hangup"+(preview?" (keypad preview)":""), {timeout:20000},async t=>{
   const {once}=require("node:events");
   const WebSocket=require("ws");
   const {isolated}=require("./helpers/isolated.cjs");
   const {createVoiceServer}=require("../voice-only");
   const {db,routing,state}=await setup(t);
   await db.exec("UPDATE aca_realtime_admission SET enabled=true");
+  if (preview) {
+    await db.exec(readFileSync(join(__dirname,"../migrations/024_demo_preview_slot.sql"),"utf8"));
+    await db.query(`INSERT INTO aca_demo_previews(phone_number,tenant_id,digest,expires_at,display_name,public_profile)
+      VALUES ($1,41,$2,now()+interval '10 minutes','Example Shop','{"industry":"shop","services":"Repairs"}')`,
+      [phone,require("node:crypto").createHash("sha256").update("23456789").digest("hex")]);
+  }
   const controller=isolated("src/voice/sessionController.js",{"./workflowExtractor":{},"./workflowReplyComposer":{}});
   const model=new EventEmitter();
   const requests=[];
@@ -218,7 +224,7 @@ test("signed public voice webhook through physical loopback sockets with lease r
   const route=isolated("src/routes/twilio.js",{
     dotenv:{config(){}}, "../../retriever":{}, "../../tts":{}, "../voice/sessionController":controller,
     "../voice/twilioRouting":{getRouting:()=>routing}, "../brain/utils/sttGoogle":{}, "../brain/utils/voiceProfileLoader":{},
-    "../voice/realtimePilot":{pilotEnabled:()=>false,createPilot:opts=>createPilot({...opts,open:()=>{providerReady.emit("open");return model;}})}
+    "../voice/realtimePilot":{pilotEnabled:()=>false,createPilot:opts=>createPilot({...opts,previewQuery:(sql,args)=>db.query(sql,args),open:()=>{providerReady.emit("open");return model;}})}
   });
   const server=createVoiceServer(route);server.listen(0,"127.0.0.1");await once(server,"listening");
   t.after(()=>server.close());
@@ -236,13 +242,13 @@ test("signed public voice webhook through physical loopback sockets with lease r
   const send=e=>ws.send(JSON.stringify({...e,streamSid}));
   send({event:"start",start:{streamSid,callSid,accountSid,customParameters:{routingToken}}});
   send({event:"media",media:{payload:"QUJD"}});
-  send({event:"dtmf",dtmf:{digit:"1"}});
+  for (const digit of (preview?"*234567891":"1")) send({event:"dtmf",dtmf:{digit}});
   await ready;
   const deliver=(type,details={})=>model.emit("message",JSON.stringify({type,...details}));
   deliver("session.created");
   assert.equal(requests[0].session.audio.output.voice,"marin");
   deliver("session.updated",{session:requests[0].session});
-  assert.equal(requests.length,2);assert.match(requests[1].response.instructions,/Bella/);
+  assert.equal(requests.length,2);assert.match(requests[1].response.instructions,preview?/test preview.*Example Shop/:/Bella/);
   const media=once(ws,"message");
   deliver("response.created",{response:{id:"first"}});
   deliver("response.output_audio.delta",{response_id:"first",item_id:"one",content_index:0,delta:Buffer.alloc(160,17).toString("base64")});
@@ -270,4 +276,96 @@ test("startup checks line privileges after one transient connection failure",asy
   assert.equal(tries,2);
   assert.match(JSON.stringify(logs),/REALTIME_ADMISSION_READY/);
   assert.doesNotMatch(JSON.stringify(logs),/INBOUND_VOICE_SCHEMA_UNAVAILABLE/);
+});
+
+test("one-use keypad preview on an admitted demo stream",async t=>{
+  const {db,query,post,routing,state}=await setup(t);
+  const {claimPreview}=require("../src/voice/demoPreview");
+  const {createHash}=require("node:crypto");
+  await db.exec(readFileSync(join(__dirname,"../migrations/024_demo_preview_slot.sql"),"utf8"));
+  await db.exec("UPDATE aca_realtime_admission SET enabled=true");
+  const route=await routing.consumeStart((await post(60)).start);
+  const digits="10293041";
+  async function issue(industry="bakery") {
+    await db.exec("DELETE FROM aca_demo_previews");
+    await query(`INSERT INTO aca_demo_previews
+      (phone_number,tenant_id,digest,expires_at,display_name,public_profile)
+      VALUES($1,41,$2,now()+interval '10 minutes','Example Shop',$3)`,
+      [phone,createHash("sha256").update(digits).digest("hex"),JSON.stringify({industry,services:"Test service"})]);
+  }
+  function call(previewQuery=query) {
+    const sent=[],ends=[],timers=[],socket=new EventEmitter();
+    let opens=0;
+    socket.readyState=1; socket.bufferedAmount=0; socket.terminate=()=>{};
+    socket.send=(data,cb)=>{sent.push(JSON.parse(data));cb();};
+    const stream=createPilot({route,streamSid,phone:socket,previewQuery,open(){opens++;return socket;},
+      schedule(fn,ms){timers.push({fn,ms});return {};},finish(code){ends.push(code);}});
+    t.after(stream.close);
+    return {...stream,sent,ends,timers,opens:()=>opens,
+      dial(keys){for(const digit of keys)stream.accept({event:"dtmf",dtmf:{digit}});},
+      handshake(){
+        socket.emit("message",JSON.stringify({type:"session.created"}));
+        socket.emit("message",JSON.stringify({type:"session.updated",session:sent[0].session}));
+      }};
+  }
+  const settle=async()=>{await query("SELECT 1");await new Promise(r=>setImmediate(r));};
+  await issue();
+  await t.test("ordinary consent never queries a slot and cannot switch mid-call",()=>{
+    let reads=0;
+    const c=call(()=>{reads++;});
+    c.dial("1*"+digits+"1");c.handshake();
+    assert.equal(c.opens(),1);assert.equal(reads,0);
+    assert.match(c.sent[1].response.instructions,/Alphine AI/);
+    assert.doesNotMatch(JSON.stringify(c.sent),/Example Shop|Test service/);
+  });
+  await t.test("separate consent after the eighth digit, single provider, no buffered audio or keypad data",async()=>{
+    const c=call();c.dial("*"+digits);
+    c.accept({event:"media",media:{payload:"QUJD"}});
+    assert.equal(c.opens(),0);
+    c.dial("11");await settle();assert.equal(c.opens(),1);
+    c.handshake();
+    assert.equal(c.sent.length,2);
+    assert.deepEqual(c.sent[0].session.tools,[]);
+    assert.match(c.sent[0].session.instructions,/Test service/);
+    assert.match(c.sent[1].response.instructions,/test preview.*Example Shop/);
+    assert.doesNotMatch(JSON.stringify(c.sent),/QUJD|10293041|Alphine AI/);
+    assert.equal(c.timers[0].ms<=176000,true);
+    assert.equal(route.requestBusiness,"Alphine AI");
+  });
+  async function deny(keys="*"+digits+"1",read=query) {
+    const c=call(read);c.dial(keys);await settle();
+    assert.equal(c.opens(),0);assert.deepEqual(c.ends,[1000]);
+  }
+  await t.test("replay and incorrect consent are closed",async()=>{
+    await deny();await issue();await deny("*"+digits+"2");await deny("*12#");
+    const c=call();c.dial("*"+digits);c.timers.at(-1).fn();c.dial("1");
+    assert.equal(c.opens(),0);assert.deepEqual(c.ends,[1000]);
+  });
+  await t.test("wrong digits exhaust the slot without exposing facts",async()=>{
+    await issue();
+    for(let i=0;i<3;i++)await deny("*999999991");
+    await deny();
+    assert.equal((await query("SELECT attempts_left FROM aca_demo_previews")).rows[0].attempts_left,0);
+  });
+  await t.test("expired slot, stale lease, invalid facts and unavailable storage fail closed",async()=>{
+    await issue();
+    await db.exec("UPDATE aca_demo_previews SET issued_at=now()-interval '2 minutes',expires_at=now()-interval '1 minute'");
+    await deny();
+    await issue();await db.exec("UPDATE aca_realtime_admission SET active_call='another'");await deny();
+    await query("UPDATE aca_realtime_admission SET active_call=$1",[route.callSid]);
+    await db.exec(`UPDATE aca_demo_previews SET public_profile='{"customer_id":"private"}'`);await deny();
+    await deny(undefined,async()=>{throw Error("no storage");});
+  });
+  await t.test("a disconnect during lookup cannot open a provider",async()=>{
+    await issue();const c=call();c.dial("*"+digits+"1");c.close();await settle();
+    assert.equal(c.opens(),0);
+  });
+  await t.test("only one atomic redemption, no new lease or customer route",async()=>{
+    await issue();
+    const results=await Promise.all([claimPreview(route,digits,query),claimPreview(route,digits,query)]);
+    assert.equal(results.filter(Boolean).length,1);
+    assert.deepEqual(await state(),{admitted:1,active_call:route.callSid});
+    assert.equal((await query("SELECT * FROM tenant_phone_numbers")).rows.length,1);
+    await assert.rejects(()=>claimPreview({...route},digits,query));
+  });
 });
