@@ -38,9 +38,9 @@ async function setup(t) {
   await db.exec("INSERT INTO tenant_workflow_configs VALUES(41,'request_only',2,true)");
   const resolve=createTenantResolver({query});
   const routing=createTwilioRouting({query,resolve,env});
-  async function post(n,signed=true) {
+  async function post(n,signed=true,to=phone) {
     const callSid="CA"+String(n).padStart(32,"0");
-    const body={To:phone,CallSid:callSid,AccountSid:accountSid};
+    const body={To:to,CallSid:callSid,AccountSid:accountSid};
     const signature=twilio.getExpectedTwilioSignature(env.TWILIO_AUTH_TOKEN,env.TWILIO_VOICE_WEBHOOK_URL,body);
     const res={status(code){this.code=code;return this;},type(){return this;},send(xml){this.xml=xml;return this;}};
     await routing.voiceWebhook({body,headers:{"x-twilio-signature":signed?signature:""}},res);
@@ -417,4 +417,45 @@ test("preview menu accepts a correction after 1, preserves demo and waits for fi
   assert.equal(testCall.opens(),1);
   await routing.release(route);
   assert.doesNotMatch((await post(81)).xml,/press two/);
+});
+
+test("verified additional number uses its own destination and one shared lease, without the demo", async t=>{
+  const {db,query,post,routing,state}=await setup(t);
+  const other="+14165550195";
+  await db.exec(readFileSync(join(__dirname,"../migrations/025_verified_additional_voice_lines.sql"),"utf8"));
+  await db.exec(`UPDATE aca_realtime_admission SET enabled=true;
+    INSERT INTO tenant_phone_numbers VALUES ('${other}',41,true)`);
+  const incoming=n=>post(n,true,other);
+  assert.equal((await incoming(1)).code,403);
+  await db.exec(`INSERT INTO aca_voice_additional_lines
+    VALUES ('${other}',41,'${phone}',repeat('a',64),repeat('b',64),now(),false)`);
+  assert.equal((await incoming(2)).code,403);
+  await db.exec("UPDATE aca_voice_additional_lines SET enabled=true,tenant_id=42");
+  assert.equal((await incoming(3)).code,403);
+  await db.exec("UPDATE aca_voice_additional_lines SET tenant_id=41");
+  assert.equal((await post(4,false,other)).code,403);
+  const first=await incoming(5);
+  assert.match(first.xml,/OpenAI/);assert.doesNotMatch(first.xml,/demo|press two/i);
+  assert.ok(first.token);assert.equal((await incoming(5)).token,first.token);
+  assert.match((await post(6)).xml,/Reject/);
+  const route=await routing.consumeStart(first.start);
+  assert.equal(route.calledNumber,other);
+  assert.equal(route.admissionNumber,phone);
+  assert.equal(route.schema.realtime_line.demo,undefined);
+  const pilot=simulate(t,route);
+  assert.equal(pilot.session.audio.output.voice,"marin");
+  assert.ok(remainingMs(route)<=180000);
+  assert.equal((await state()).admitted,1);
+  await routing.release(route);
+  const primary=await post(7);
+  assert.ok(primary.token);assert.match((await incoming(8)).xml,/Reject/);
+  const original=await routing.consumeStart(primary.start);
+  assert.equal(original.schema.realtime_line.demo,"industry_preview_v1");
+  await routing.release(original);
+  const pending=await incoming(9);
+  await db.exec("UPDATE aca_voice_additional_lines SET enabled=false");
+  assert.equal(await routing.consumeStart(pending.start),null);
+  await db.exec("UPDATE aca_voice_additional_lines SET enabled=true;UPDATE aca_realtime_admission SET active_call=NULL,active_until=NULL,admitted=100");
+  assert.match((await incoming(10)).xml,/Reject/);
+  assert.match((await post(11)).xml,/Reject/);
 });

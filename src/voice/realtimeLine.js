@@ -34,7 +34,8 @@ function informationLine(route) {
 
 // A single UPDATE serializes workers. Repeated deliveries of the same
 // pending CallSid reuse its grant and do not renew the lease or spend quota.
-const reserveSQL=`
+function reservationSQL(additional) {
+  return `
 WITH reservation AS (
  UPDATE public.aca_realtime_admission a SET
    admitted=CASE WHEN active_call=$2 THEN admitted
@@ -44,7 +45,7 @@ WITH reservation AS (
                     ELSE date_trunc('month',statement_timestamp() AT TIME ZONE 'America/Toronto')::date END,
    active_call=$2,
    active_until=CASE WHEN active_call=$2 THEN active_until ELSE statement_timestamp()+interval '180 seconds' END
- WHERE enabled AND a.tenant_id=$4 AND a.phone_number=$5 AND (
+ WHERE enabled AND a.tenant_id=$4 AND a.phone_number=${additional ? "$7" : "$5"} AND (
    (active_call=$2 AND active_until>statement_timestamp()) OR
    ((active_call IS NULL OR active_until<=statement_timestamp()) AND
     (usage_month IS DISTINCT FROM date_trunc('month',statement_timestamp() AT TIME ZONE 'America/Toronto')::date OR admitted<monthly_limit)
@@ -53,12 +54,16 @@ WITH reservation AS (
 )
 INSERT INTO public.voice_stream_grants AS existing
  (token_hash,call_sid,account_sid,tenant_id,called_number,expires_at,token_ciphertext)
- SELECT $1,$2,$3,tenant_id,phone_number,statement_timestamp()+interval '60 seconds',$6 FROM reservation
+ SELECT $1,$2,$3,tenant_id,$5::text,statement_timestamp()+interval '60 seconds',$6 FROM reservation
  ON CONFLICT (call_sid) DO UPDATE SET call_sid=existing.call_sid
  WHERE existing.account_sid=EXCLUDED.account_sid AND existing.tenant_id=EXCLUDED.tenant_id
  AND existing.called_number=EXCLUDED.called_number AND existing.consumed_at IS NULL
  AND existing.expires_at>statement_timestamp()
  RETURNING token_hash,token_ciphertext`;
+
+}
+const reserveSQL=reservationSQL(false);
+const additionalReserveSQL=reservationSQL(true);
 
 const deadlines=new WeakMap();
 async function confirmLease(query,route) {
@@ -66,7 +71,7 @@ async function confirmLease(query,route) {
   const started=Date.now();
   const result=await query(`SELECT floor(1000*extract(epoch FROM active_until-clock_timestamp()))::integer AS left_ms
     FROM public.aca_realtime_admission WHERE tenant_id=$1 AND phone_number=$2 AND active_call=$3 AND enabled`,
-    [route.tenantId,route.calledNumber,route.callSid]);
+    [route.tenantId,route.admissionNumber,route.callSid]);
   const remaining=result.rows[0]?.left_ms;
   if (!Number.isInteger(remaining) || remaining<15000 || remaining>180000) return false;
   // Leave headroom for the carrier to process the hangup.
@@ -82,6 +87,6 @@ async function releaseLine(query,route) {
   if (!deadlines.has(route)) return;
   deadlines.delete(route);
   await query(`UPDATE public.aca_realtime_admission SET active_call=NULL,active_until=NULL
-    WHERE tenant_id=$1 AND phone_number=$2 AND active_call=$3`,[route.tenantId,route.calledNumber,route.callSid]);
+    WHERE tenant_id=$1 AND phone_number=$2 AND active_call=$3`,[route.tenantId,route.admissionNumber,route.callSid]);
 }
-module.exports={INFO_NOTICE,informationLine,voiceFor,reserveSQL,confirmLease,remainingMs,releaseLine};
+module.exports={INFO_NOTICE,informationLine,voiceFor,reserveSQL,additionalReserveSQL,confirmLease,remainingMs,releaseLine};
