@@ -1,7 +1,7 @@
 "use strict";
 const crypto = require("node:crypto");
 const { pilotEnabled, NOTICE } = require("./realtimePilot");
-const { informationLine, INFO_NOTICE, reserveSQL, confirmLease, releaseLine } = require("./realtimeLine");
+const { informationLine, INFO_NOTICE, reserveSQL, additionalReserveSQL, confirmLease, releaseLine } = require("./realtimeLine");
 const {offerPreview,MENU_NOTICE}=require("./demoPreview");
 const { logEvent } = require("./voiceLogger");
 const twilio = require("twilio");
@@ -94,7 +94,10 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
     try {
       // Concurrent/retried signed requests get the SAME still-pending capability.
       // No rotation, expiry extension or second admission, even across workers.
-      const grants = await query(permanent ? reserveSQL : `INSERT INTO public.voice_stream_grants AS existing
+      const additional = permanent && context.admissionNumber !== context.calledNumber;
+      const params = [hash(candidate), context.callSid, context.accountSid, context.tenantId, context.calledNumber, seal(candidate)];
+      if (additional) params.push(context.admissionNumber);
+      const grants = await query(permanent ? (additional ? additionalReserveSQL : reserveSQL) : `INSERT INTO public.voice_stream_grants AS existing
         (token_hash, call_sid, account_sid, tenant_id, called_number, expires_at, token_ciphertext)
         VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP + INTERVAL '60 seconds', $6)
         ON CONFLICT (call_sid) DO UPDATE SET call_sid = existing.call_sid
@@ -102,7 +105,7 @@ function createTwilioRouting({ query, resolve, env = process.env }) {
           AND existing.called_number = EXCLUDED.called_number AND existing.consumed_at IS NULL
           AND existing.expires_at > CURRENT_TIMESTAMP
         RETURNING token_hash, token_ciphertext`,
-      [hash(candidate), context.callSid, context.accountSid, context.tenantId, context.calledNumber, seal(candidate)]);
+      params);
       if (grants.rows.length !== 1) {
         if (permanent) {
           const busy = new twilio.twiml.VoiceResponse();

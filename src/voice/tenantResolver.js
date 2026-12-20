@@ -53,13 +53,34 @@ function createTenantResolver({ query }) {
       // Require a separately confirmed, explicitly bound name.
       // Never use a caller-supplied identity, a tenant default or a shared label.
       let requestBusiness = null;
+      let admissionNumber = calledNumber;
       if (mapping.workflow_id === "request_only") {
+        const line = schema.realtime_line;
+        // Only an explicitly confirmed secondary information line can use the
+        // primary owner's receipt. Keep the signed destination on the grant.
+        if (mapping.workflow_version === 2 && line && line.number !== calledNumber) {
+          if (line?.kind !== "alphine_public_info" || line.tenant_id !== tenant.tenant_id ||
+              ![undefined,"industry_preview_v1"].includes(line.demo) ||
+              ![undefined,"Bella"].includes(line.assistant_name) ||
+              !normalizePhoneNumber(line.number)) return failure("ROUTING_UNAVAILABLE");
+          const additional = await query(`SELECT 1 FROM public.aca_voice_additional_lines x
+            JOIN public.aca_voice_owner_confirmations o ON o.phone_number=x.primary_number
+              AND o.tenant_id=x.tenant_id AND o.evidence_sha256=x.primary_evidence
+            WHERE x.phone_number=$1 AND x.tenant_id=$2 AND x.primary_number=$3
+              AND x.enabled AND x.confirmed_at<=CURRENT_TIMESTAMP
+              AND NOT EXISTS (SELECT FROM public.aca_voice_owner_confirmations WHERE phone_number=$1)
+            LIMIT 2`, [calledNumber,tenant.tenant_id,line.number]);
+          if (additional.rows.length !== 1) return failure("UNVERIFIED_REQUEST_BUSINESS");
+          admissionNumber = line.number;
+          // The additional line has no demo menu, preview codes or assistant nickname.
+          schema = {...schema, realtime_line:{kind:line.kind, tenant_id:line.tenant_id, number:calledNumber}};
+        }
         const proof = await query(`SELECT o.business_name FROM public.aca_voice_owner_confirmations o
           JOIN public.master_tenants t ON t.id=o.tenant_id AND lower(trim(t.email))=o.owner_email
           JOIN public.businesses b ON b.id=o.tenant_id AND b.name=o.business_name
           JOIN public.tenant_phone_numbers p ON p.tenant_id=o.tenant_id AND p.phone_number=o.phone_number
           WHERE o.phone_number=$1 AND o.tenant_id=$2 AND p.is_active AND o.confirmed_at<=CURRENT_TIMESTAMP
-          LIMIT 2`, [calledNumber, tenant.tenant_id]);
+          LIMIT 2`, [admissionNumber, tenant.tenant_id]);
         if (proof.rows.length !== 1 || (!shared && !/^en(?:-|$)/i.test(tenant.preferred_lang || "")) ||
             typeof proof.rows[0].business_name !== "string" ||
             !(shared ? spokenName : /^[A-Za-z0-9][A-Za-z0-9 &'’-]{0,38}$/).test(proof.rows[0].business_name)) {
@@ -86,7 +107,7 @@ function createTenantResolver({ query }) {
       }
       const context = deepFreeze({ ok: true, requestBusiness, realtimeVoice, reception, tenantId: tenant.tenant_id, businessId: null,
         clusterId: mapping.workflow_id, workflowVersion: mapping.workflow_version,
-        calledNumber, callSid: input.callSid, accountSid: input.accountSid,
+        calledNumber, admissionNumber, callSid: input.callSid, accountSid: input.accountSid,
         languageCode: tenant.preferred_lang || "en-US", region: tenant.region || null,
         schema: JSON.parse(JSON.stringify(schema)) });
       validated.add(context);
